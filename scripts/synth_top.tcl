@@ -3,7 +3,8 @@
 #   vivado -mode batch -source scripts/synth_top.tcl                   ;# power sweep only
 #   vivado -mode batch -source scripts/synth_top.tcl -tclargs sdf      ;# + single-duty SDF sign-off
 #   vivado -mode batch -source scripts/synth_top.tcl -tclargs force    ;# re-run synth/place/route
-#   (args combine: -tclargs sdf force)
+#   vivado -mode batch -source scripts/synth_top.tcl -tclargs nohold   ;# disable baseline_hold sweep
+#   (args combine: -tclargs sdf force nohold)
 #
 # Per variant:
 #   synth -> opt -> place -> route -> OOC timing sign-off checks -> routed funcsim netlist
@@ -36,9 +37,10 @@ set sdf_timeout_s 900
 
 set run_sdf    0
 set force_impl 0
+set run_hold   1             ;# also simulate the BASELINE netlist with held operands -> baseline_hold_d<duty>.saif
 if {[info exists argv]} {
     foreach a $argv {
-        switch -- $a { sdf {set run_sdf 1} force {set force_impl 1} }
+        switch -- $a { sdf {set run_sdf 1} force {set force_impl 1} nohold {set run_hold 0} }
     }
 }
 
@@ -94,6 +96,7 @@ puts $fh "set tb_burst    $tb_burst"
 puts $fh "set duties      {$duties}"
 puts $fh "set run_sdf     $run_sdf"
 puts $fh "set sdf_duties  {$sdf_duties}"
+puts $fh "set run_hold    $run_hold"
 close $fh
 
 puts "=============================== METHODOLOGY ================================"
@@ -194,11 +197,12 @@ proc run_bounded {cmd timeout_s} {
 }
 
 # One isolated xvlog->xelab->xsim run for one duty. Returns {ok msg}
-proc sim_one {name mode d net sdf want_saif} {
+proc sim_one {name mode d net sdf want_saif {hold 0}} {
     global is_win OUT period_ns tb_burst root tb_warm tb_ncyc sdf_warm sdf_ncyc sdf_timeout_s
     if {$mode eq "sdf"} { set warm $sdf_warm; set ncyc $sdf_ncyc } else { set warm $tb_warm; set ncyc $tb_ncyc }
-    set tag  ${mode}_d$d
-    set sdir [file normalize $OUT/sim_${name}/$tag]
+    set sn   [expr {$hold ? "${name}_hold" : $name}]
+    set tag  ${mode}[expr {$hold ? "_hold" : ""}]_d$d
+    set sdir [file normalize $OUT/sim_${sn}/$tag]
     file delete -force $sdir
     file mkdir $sdir
 
@@ -212,7 +216,7 @@ proc sim_one {name mode d net sdf want_saif} {
     set pps     [expr {int(round($period_ns * 1000))}]
     set warm_ns [format %.3f [expr {$warm * $period_ns}]]
     set win_ns  [format %.3f [expr {$ncyc * $period_ns}]]
-    set saif    [file normalize $OUT/${name}_d${d}.saif]
+    set saif    [file normalize $OUT/${sn}_d${d}.saif]
 
     # ---- xsim batch script
     set fh [open $sdir/run.tcl w]
@@ -257,7 +261,7 @@ proc sim_one {name mode d net sdf want_saif} {
     } else {
         set libs "-L unisims_ver -L secureip"
     }
-    set gens "-generic_top \"PERIOD_PS=$pps\" -generic_top \"DUTY_PCT=$d\" -generic_top \"BURST=$tb_burst\" -generic_top \"WARM=$warm\" -generic_top \"NCYC=$ncyc\""
+    set gens "-generic_top \"PERIOD_PS=$pps\" -generic_top \"DUTY_PCT=$d\" -generic_top \"BURST=$tb_burst\" -generic_top \"WARM=$warm\" -generic_top \"NCYC=$ncyc\" -generic_top \"HOLD_IDLE=$hold\""
     set xvlog [tool_path xvlog]; set xelab [tool_path xelab]; set xsim [tool_path xsim]
     set nullin [expr {$is_win ? "nul" : "/dev/null"}]
     set steps [list \
@@ -296,11 +300,11 @@ proc sim_one {name mode d net sdf want_saif} {
     }
 
     set t [read_file $sdir/xsim_run.log]
-    if {![regexp {TB_RESULT: duty=(\d+) burst=(\d+) checked=(\d+) data_err=(\d+) vld_err=(\d+) idle_cycles=(\d+) idle_toggles=(\d+) period_ps=(\d+) warm=(\d+) ncyc=(\d+) chk_start=(\d+)} $t -> dd bb c de ve ic it pp ww nn cs]} {
+    if {![regexp {TB_RESULT: duty=(\d+) burst=(\d+) checked=(\d+) data_err=(\d+) vld_err=(\d+) idle_cycles=(\d+) idle_toggles=(\d+) period_ps=(\d+) warm=(\d+) ncyc=(\d+) chk_start=(\d+) hold=(\d+)} $t -> dd bb c de ve ic it pp ww nn cs hh]} {
         return [list 0 "no TB_RESULT in $sdir/xsim_run.log (stale TB? window too short?)"]
     }
-    set msg [format "checked=%d data_err=%d vld_err=%d idle_cycles=%d idle_toggles=%d | tb: period=%dps warm=%d ncyc=%d chk_start=%d" $c $de $ve $ic $it $pp $ww $nn $cs]
-    if {$dd != $d || $pp != $pps || $ww != $warm || $nn != $ncyc || $bb != $tb_burst} {
+    set msg [format "checked=%d data_err=%d vld_err=%d idle_cycles=%d idle_toggles=%d | tb: period=%dps warm=%d ncyc=%d chk_start=%d hold=%d" $c $de $ve $ic $it $pp $ww $nn $cs $hh]
+    if {$dd != $d || $pp != $pps || $ww != $warm || $nn != $ncyc || $bb != $tb_burst || $hh != $hold} {
         return [list 0 "TB ran with different methodology than configured: $msg"]
     }
     if {$c == 0 || $de > 0 || $ve > 0} { return [list 0 "scoreboard FAILED: $msg"] }
@@ -331,7 +335,7 @@ proc sim_one {name mode d net sdf want_saif} {
 # ------------------------------ per-variant flow ---------------------------
 proc do_variant {name gated} {
     global part top out_dir OUT root period_ns ref_ns scale duties force_impl run_sdf sdf_duties
-    global tb_warm tb_ncyc sdf_warm sdf_ncyc sdf_timeout_s ce_fanout_limit min_ce_regs
+    global tb_warm tb_ncyc sdf_warm sdf_ncyc sdf_timeout_s ce_fanout_limit min_ce_regs run_hold
     set impl $OUT/impl_${name}.dcp
     set fnet [file normalize $OUT/${name}_routed_funcsim.v]
     set tnet [file normalize $OUT/${name}_timesim.v]
@@ -422,6 +426,16 @@ proc do_variant {name gated} {
         puts "   D=[format %3d $d]%  [expr {$ok ? {OK  } : {FAIL}}]  $msg"
         lappend so "func D=$d: [expr {$ok ? {PASS} : {FAIL}}] $msg"
         if {!$ok} { lappend fails "$name D=$d: $msg" }
+    }
+
+    if {!$gated && $run_hold} {
+        foreach d $duties {
+            puts "== \[$name\] func sim D=${d}% (HOLD_IDLE=1: data-quiet baseline)"
+            lassign [sim_one $name func $d $fnet "" 1 1] ok msg
+            puts "   D=[format %3d $d]%  [expr {$ok ? {OK  } : {FAIL}}]  $msg"
+            lappend so "func-hold D=$d: [expr {$ok ? {PASS} : {FAIL}}] $msg"
+            if {!$ok} { lappend fails "$name hold D=$d: $msg" }
+        }
     }
 
     if {$run_sdf} {

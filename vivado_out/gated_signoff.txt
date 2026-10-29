@@ -3,8 +3,8 @@ analysis: OOC, reg-to-reg only, NO I/O delays, single clock 'clk' @ 4.0 ns; repo
 timing: WNS=1.639 TNS=0.000 WHS=0.071 THS=0.000 WPWS=1.500 TPWS=0.000
 structure: DSP48E1=16 LUT=0 CE-driver-FFs=19 max-CE-net-loads=4 (limit 16)
 saif window: warm=640 cycles, window=2560 cycles; zero-delay routed funcsim vectors
-func D=100: PASS checked=3167 data_err=0 vld_err=0 idle_cycles=0 idle_toggles=0 | tb: period=4000ps warm=640 ncyc=2560 chk_start=33 | SAIF: top=tb_top net-records=4017 size=405KB sanitized=1
-func D=50: PASS checked=1572 data_err=0 vld_err=0 idle_cycles=1280 idle_toggles=0 | tb: period=4000ps warm=640 ncyc=2560 chk_start=33 | SAIF: top=tb_top net-records=4017 size=402KB sanitized=1
-func D=20: PASS checked=612 data_err=0 vld_err=0 idle_cycles=2048 idle_toggles=0 | tb: period=4000ps warm=640 ncyc=2560 chk_start=33 | SAIF: top=tb_top net-records=4017 size=402KB sanitized=0
-func D=5: PASS checked=132 data_err=0 vld_err=0 idle_cycles=2432 idle_toggles=0 | tb: period=4000ps warm=640 ncyc=2560 chk_start=33 | SAIF: top=tb_top net-records=4017 size=399KB sanitized=1
+func D=100: PASS checked=3167 data_err=0 vld_err=0 idle_cycles=0 idle_toggles=0 | tb: period=4000ps warm=640 ncyc=2560 chk_start=33 hold=0 | SAIF: top=tb_top net-records=4017 size=405KB sanitized=1
+func D=50: PASS checked=1572 data_err=0 vld_err=0 idle_cycles=1280 idle_toggles=0 | tb: period=4000ps warm=640 ncyc=2560 chk_start=33 hold=0 | SAIF: top=tb_top net-records=4017 size=402KB sanitized=1
+func D=20: PASS checked=612 data_err=0 vld_err=0 idle_cycles=2048 idle_toggles=0 | tb: period=4000ps warm=640 ncyc=2560 chk_start=33 hold=0 | SAIF: top=tb_top net-records=4017 size=402KB sanitized=0
+func D=5: PASS checked=132 data_err=0 vld_err=0 idle_cycles=2432 idle_toggles=0 | tb: period=4000ps warm=640 ncyc=2560 chk_start=33 hold=0 | SAIF: top=tb_top net-records=4017 size=399KB sanitized=1
 sdf: NOT RUN (zero-delay functional sign-off only)

@@ -25,7 +25,8 @@ module tb_top #(
     parameter DUTY_PCT  = 20,     // 100 / 50 / 20 / 5
     parameter BURST     = 32,     // consecutive en=1 cycles per frame
     parameter WARM      = 640,    // cycles before SAIF window
-    parameter NCYC      = 2560    // SAIF window length (cycles)
+    parameter NCYC      = 2560,   // SAIF window length (cycles)
+    parameter HOLD_IDLE = 0       // 1: operands freeze when the qualifier en=0 (data-quiet baseline)
 );
     localparam N      = 16;
     localparam AW     = N*25;
@@ -87,11 +88,14 @@ module tb_top #(
 
     always @(posedge clk) begin
         #(T_DRV);
-        for (i = 0; i < AWORDS; i = i + 1) a_tmp[i*32 +: 32] = $random(seed);
-        for (i = 0; i < BWORDS; i = i + 1) b_tmp[i*32 +: 32] = $random(seed);
-        a_flat = a_tmp[AW-1:0];
-        b_flat = b_tmp[BW-1:0];
-        // 'en' still holds last cycle's value = qualifier for THIS operand set (captured at edge cyc+1)
+        // 'en' still holds last cycle's value = qualifier for THIS operand set.
+        // HOLD_IDLE=1: keep the previous operands when the qualifier is low.
+        if (!HOLD_IDLE || en) begin
+            for (i = 0; i < AWORDS; i = i + 1) a_tmp[i*32 +: 32] = $random(seed);
+            for (i = 0; i < BWORDS; i = i + 1) b_tmp[i*32 +: 32] = $random(seed);
+            a_flat = a_tmp[AW-1:0];
+            b_flat = b_tmp[BW-1:0];
+        end
         for (lane = 0; lane < N; lane = lane + 1)
             exp_tmp[lane*48 +: 48] = mac(a_flat[lane*25 +: 25], b_flat[lane*18 +: 18]);
         h_exp[(cyc+1) & 15] = exp_tmp;
@@ -126,8 +130,8 @@ module tb_top #(
         end
         p_prev = p_flat;
         if (cyc == WARM + NCYC - 1)
-            $display("TB_RESULT: duty=%0d burst=%0d checked=%0d data_err=%0d vld_err=%0d idle_cycles=%0d idle_toggles=%0d period_ps=%0d warm=%0d ncyc=%0d chk_start=%0d",
+            $display("TB_RESULT: duty=%0d burst=%0d checked=%0d data_err=%0d vld_err=%0d idle_cycles=%0d idle_toggles=%0d period_ps=%0d warm=%0d ncyc=%0d chk_start=%0d hold=%0d",
                      DUTY_PCT, BURST, checked, data_err, vld_err, idle_cycles, idle_toggles,
-                     PERIOD_PS, WARM, NCYC, CHK_START);
+                     PERIOD_PS, WARM, NCYC, CHK_START, HOLD_IDLE);
     end
 endmodule

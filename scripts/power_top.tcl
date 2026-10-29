@@ -10,7 +10,10 @@ source ${out_dir}/flow.cfg
 foreach k {period_ns ref_ns scale tb_warm tb_ncyc tb_burst duties run_sdf} {
     if {![info exists $k]} { error "flow.cfg lacks '$k': rerun synth_top.tcl (current version) to regenerate it" }
 }
-set variants  {baseline gated}
+if {![info exists run_hold]} { set run_hold 0 }
+set variants {baseline gated}
+if {$run_hold} { set variants {baseline baseline_hold gated} }
+
 set strips    {tb_top/dut tb_top dut ""}
 set min_match 90.0
 set tj_c      40.0
@@ -71,7 +74,7 @@ array set LB {}
 
 foreach v $variants {
     foreach d $duties {
-        set dcp  ${out_dir}/impl_${v}.dcp
+        set dcp  ${out_dir}/impl_[string map {_hold {}} $v].dcp
         set saif ${out_dir}/${v}_d${d}.saif
         foreach f [list $dcp $saif] { if {![file exists $f]} { error "missing $f (run synth_top.tcl first)" } }
 
@@ -150,6 +153,23 @@ foreach d $duties {
 }
 puts [string repeat - 104]
 puts "'~0 (<=q)' = gated-vs-baseline delta within one print quantum: no measurable difference (neither a saving nor a penalty)."
+
+# ---------------- Table 1.5: Gated vs BOTH baselines ----------------
+if {$run_hold} {
+    puts ""
+    puts [format "=== Gated vs BOTH baselines @ %.0f MHz-normalized (mW), q=%.2f ===" [expr {1000.0/$ref_ns}] $quant]
+    puts [format "%5s | %9s %9s %9s | %12s %12s | %12s" "D%" BaseRand BaseHold GateDyn "Sav vs Rand" "Sav vs Hold" "TotSav vs Hold"]
+    puts [string repeat - 90]
+    foreach d $duties {
+        puts [format "%5d | %9s %9s %9s | %12s %12s | %12s" $d \
+              [fmt baseline $d Dyn] [fmt baseline_hold $d Dyn] [fmt gated $d Dyn] \
+              [sav $R(baseline,$d,Dyn) $R(gated,$d,Dyn)] \
+              [sav $R(baseline_hold,$d,Dyn) $R(gated,$d,Dyn)] \
+              [sav $R(baseline_hold,$d,Total) $R(gated,$d,Total)]]
+    }
+    puts [string repeat - 90]
+    puts "BaseRand = CE tied high, fresh random operands every cycle. BaseHold = CE tied high, operands frozen when idle."
+}
 
 # ---------------- Table 2: component breakdown ----------------
 set fd [expr {[lsearch -exact $duties $focus] >= 0 ? $focus : [lindex $duties 0]}]
