@@ -1,0 +1,32 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date         : Thu Oct 29 14:09:07 2026
+| Host         : LAPTOP-VM089JVN running 64-bit major release  (build 9200)
+| Command      : report_high_fanout_nets -max_nets 10 -file D:/Shoumik/wt-phase3/vivado_out/baseline_fanout.rpt
+| Design       : accel_top
+| Device       : xc7a35t
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+High Fan-out Nets Information
+
+1. Summary
+----------
+
++-------------+--------+-------------+
+| Net Name    | Fanout | Driver Type |
++-------------+--------+-------------+
+| a_flat[24]  |      6 | PORT        |
+| a_flat[274] |      6 | PORT        |
+| a_flat[299] |      6 | PORT        |
+| a_flat[324] |      6 | PORT        |
+| a_flat[349] |      6 | PORT        |
+| a_flat[374] |      6 | PORT        |
+| a_flat[399] |      6 | PORT        |
+| a_flat[49]  |      6 | PORT        |
+| a_flat[74]  |      6 | PORT        |
+| a_flat[99]  |      6 | PORT        |
++-------------+--------+-------------+
+
+
