@@ -51,8 +51,8 @@
 
   // FC scores (acc + B) exactly as the board computes them; prediction = first maximum
   function scores(net, fcin) {
-    const s = new Array(10);
-    for (let n = 0; n < 10; n++) {
+    const k = net.fc.B.length, s = new Array(k);       // number of classes (10 digits, or 20 = digits + doodles)
+    for (let n = 0; n < k; n++) {
       let acc = 0;
       const wb = n * 400;
       for (let i = 0; i < 400; i++) acc += fcin[i] * net.fc.w[wb + i];

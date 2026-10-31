@@ -1,0 +1,163 @@
+/* dashboard/css/app.css
+   Visual language: a printed circuit board. Solder-mask green ground, silkscreen-white type,
+   ENIG-gold for "ours" (the 2:4 core), dim silkscreen for "standard" (the dense core).
+   Type: Big Shoulders Display (tall, industrial) for display + numbers; Archivo for reading. */
+
+@font-face { font-family: "Shoulders"; src: url("../fonts/big-shoulders-display-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Shoulders"; src: url("../fonts/big-shoulders-display-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Shoulders"; src: url("../fonts/big-shoulders-display-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("../fonts/archivo-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("../fonts/archivo-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("../fonts/archivo-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --mask:      #0f3a30;   /* solder mask */
+  --mask-deep: #0a2a22;   /* mask over ground plane */
+  --mask-up:   #154a3d;   /* raised surface */
+  --trace:     #1d5a4a;   /* copper under the mask */
+  --silk:      #eef2ee;   /* silkscreen */
+  --silk-dim:  #a6bdb4;   /* secondary text, "standard" core */
+  --gold:      #d6ab47;   /* ENIG pads, "ours" */
+  --gold-hi:   #f1cf72;
+  --alarm:     #f2937f;
+
+  --display: "Shoulders", "Arial Narrow", sans-serif;
+  --text:    "Archivo", "Segoe UI", system-ui, sans-serif;
+
+  --s1: 8px; --s2: 16px; --s3: 24px; --s4: 40px; --s5: 64px; --s6: 104px;
+  --ease: cubic-bezier(.2, .7, .1, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--mask);
+  color: var(--silk);
+  font: 400 19px/1.55 var(--text);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+/* copper routing under the mask: 45-degree traces + vias, very faint */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, var(--trace) 0 2.2px, transparent 2.6px) 0 0 / 96px 96px,
+    linear-gradient(45deg, transparent 48.6%, rgba(29, 90, 74, .55) 49.2% 50.8%, transparent 51.4%) 0 0 / 96px 96px,
+    radial-gradient(120% 90% at 85% 10%, var(--mask-up), transparent 60%),
+    radial-gradient(100% 80% at 0% 100%, var(--mask-deep), transparent 70%);
+  opacity: .55;
+}
+
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 4px; border-radius: 4px; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--gold); color: var(--mask-deep); padding: 8px 14px; z-index: 50; }
+.skip:focus { left: 16px; }
+
+/* ------------------------------------------------------------------ top bar */
+.bar {
+  position: fixed; inset: 0 0 auto 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  padding: 18px clamp(16px, 4vw, 56px);
+  background: linear-gradient(var(--mask) 55%, rgba(15, 58, 48, 0));
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font: 600 18px/1 var(--text); }
+.brand-chip { width: 30px; height: 30px; fill: none; stroke: var(--gold); stroke-width: 1.6; }
+.brand-chip circle { fill: var(--gold); stroke: none; }
+.tabs { position: relative; display: flex; gap: 4px; }
+.tabs a {
+  position: relative; text-decoration: none; padding: 10px 14px;
+  font: 500 17px/1 var(--text); color: var(--silk-dim); border-radius: 6px;
+  transition: color .25s var(--ease);
+}
+.tabs a:hover { color: var(--silk); }
+.tabs a[aria-current="page"] { color: var(--silk); }
+.tab-ink {   /* gold pad that slides under the active tab */
+  position: absolute; bottom: 0; height: 3px; left: 0; width: 0; border-radius: 2px;
+  background: var(--gold); transition: left .45s var(--ease), width .45s var(--ease);
+}
+
+/* ------------------------------------------------------------------ page frame */
+main { min-height: 100vh; outline: none; }
+.page {
+  min-height: 100vh;
+  padding: 120px clamp(16px, 6vw, 96px) var(--s5);
+  display: flex; flex-direction: column; justify-content: center;
+}
+
+/* page transition: a gold scan line sweeps across while pages swap */
+.sweep {
+  position: fixed; top: 0; bottom: 0; left: 0; width: 3px; z-index: 30; pointer-events: none;
+  background: var(--gold-hi); box-shadow: 0 0 24px 6px rgba(241, 207, 114, .45);
+  transform: translateX(-10px); opacity: 0;
+}
+
+/* ------------------------------------------------------------------ buttons */
+.btn {
+  --notch: 14px;
+  position: relative; display: inline-flex; align-items: center; gap: 14px;
+  padding: 20px 34px; border: 0; cursor: pointer;
+  font: 600 20px/1 var(--text); letter-spacing: .01em;
+  color: var(--mask-deep); background: var(--gold);
+  /* IC package outline: pin-1 corner chamfered */
+  clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, 0 100%, 0 var(--notch));
+  transition: transform .18s var(--ease), background .25s var(--ease);
+}
+.btn:hover { background: var(--gold-hi); }
+.btn:active { transform: translateY(2px) scale(.98); }
+.btn .pulse {   /* signal that runs across the button on click */
+  position: absolute; top: 0; bottom: 0; width: 40%; left: -40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent);
+  pointer-events: none;
+}
+.btn-ghost { background: transparent; color: var(--silk); box-shadow: inset 0 0 0 2px var(--silk-dim); }
+.btn-ghost:hover { background: rgba(238, 242, 238, .08); }
+
+/* ------------------------------------------------------------------ welcome */
+.welcome { position: relative; overflow: hidden; }
+.fabric {   /* FPGA fabric: grid of logic tiles behind the title */
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  display: grid; gap: 6px; padding: 6px;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-auto-rows: 1fr;
+  /* fabric fills the right side and fades out under the headline so the type stays clean */
+  -webkit-mask-image: linear-gradient(100deg, transparent 12%, rgba(0,0,0,.35) 38%, #000 68%);
+          mask-image: linear-gradient(100deg, transparent 12%, rgba(0,0,0,.35) 38%, #000 68%);
+}
+.tile { border: 1px solid rgba(166, 189, 180, .14); border-radius: 3px; background: transparent; }
+.tile.on { background: rgba(214, 171, 71, .16); border-color: rgba(214, 171, 71, .45); }
+
+.welcome-copy { position: relative; z-index: 1; max-width: 1100px; }
+.title {
+  margin: 0; font: 800 clamp(64px, 11vw, 168px)/.86 var(--display);
+  letter-spacing: -.01em; text-transform: none;
+}
+.title .line { display: block; overflow: hidden; padding-bottom: .04em; }
+.title .line > span { display: inline-block; }
+.subtitle {
+  margin: var(--s3) 0 0; font: 500 clamp(26px, 3.2vw, 40px)/1.15 var(--display);
+  color: var(--gold); letter-spacing: .01em;
+}
+.welcome-actions { margin-top: var(--s5); display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+.welcome-note { color: var(--silk-dim); font-size: 18px; max-width: 34ch; margin: 0; }
+.credits {
+  position: absolute; z-index: 1; left: clamp(16px, 6vw, 96px); bottom: var(--s4);
+  display: flex; gap: var(--s4); flex-wrap: wrap; color: var(--silk-dim); font-size: 16px;
+}
+.credits b { color: var(--silk); font-weight: 500; }
+
+/* ------------------------------------------------------------------ placeholder pages (built next) */
+.soon h2 { font: 700 clamp(44px, 6vw, 80px)/1 var(--display); margin: 0 0 var(--s2); }
+.soon p { color: var(--silk-dim); max-width: 46ch; margin: 0; }
+
+/* ------------------------------------------------------------------ small screens */
+@media (max-width: 760px) {
+  body { font-size: 17px; }
+  .brand span { display: none; }
+  .tabs { overflow-x: auto; max-width: calc(100vw - 80px); }
+  .tabs a { padding: 10px 10px; font-size: 15px; white-space: nowrap; }
+  .credits { position: static; margin-top: var(--s4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

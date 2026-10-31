@@ -1,5 +1,9 @@
 # python/cnn_24.py -- Phase 3, Step 5: a real quantized CNN on MNIST, 2:4 pruned, exported for the hardware
 #
+# Tasks: --task mnist (default) = the 10-digit benchmark behind every reported power/energy number.
+#        --task mix20 = the live-demo network: 10 digits + 10 Quick, Draw! doodles in ONE 20-class network,
+#        so the demo tells digits and doodles apart by itself. Its models are separate (data/cnn20_*.pt).
+#
 # Usage (from the project root, with the venv that has torch):
 #   <venv python> python/cnn_24.py               # train (or reuse data/cnn24_*.pt), evaluate, export
 #   <venv python> python/cnn_24.py --retrain     # force training again
@@ -36,6 +40,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 ap = argparse.ArgumentParser()
+ap.add_argument("--task", choices=["mnist", "mix20"], default="mnist")
 ap.add_argument("--retrain", action="store_true")
 ap.add_argument("--offline", action="store_true", help="scikit-learn digits instead of MNIST (no download)")
 ap.add_argument("--nimg", type=int, default=5, help="test images to export for the hardware")
@@ -52,8 +57,15 @@ torch.set_num_threads(max(1, os.cpu_count() or 1))
 DATA = "data"
 os.makedirs(DATA, exist_ok=True)
 tag = "_offline" if a.offline else ""
-P_DENSE = os.path.join(DATA, "cnn24_dense%s.pt" % tag)
-P_24 = os.path.join(DATA, "cnn24_24%s.pt" % tag)
+MIX = a.task == "mix20"
+pre = "cnn20" if MIX else "cnn24"
+P_DENSE = os.path.join(DATA, "%s_dense%s.pt" % (pre, tag))
+P_24 = os.path.join(DATA, "%s_24%s.pt" % (pre, tag))
+DOODLES = ["house", "sun", "fish", "car", "star", "clock", "tree", "apple", "flower", "smiley face"]
+CLASSES = [str(d) for d in range(10)] + (DOODLES if MIX else [])
+NCLS = len(CLASSES)
+QD_TRAIN, QD_TEST = (15000, 1000) if not a.offline else (150, 30)   # drawings per doodle class
+EPOCHS_DENSE, EPOCHS_FT = (6, 3) if MIX else (3, 2)                  # mix20 trains longer (round doodles)
 
 # ---------------------------------------------------------------- data
 def load_data():
@@ -71,8 +83,53 @@ def load_data():
     f = lambda ds: (ds.data.float().unsqueeze(1) / 255.0, ds.targets.clone())
     return f(tr), f(te)
 
+def fit20(x):
+    """(N,1,28,28) 0..1 -> drawing scaled into the central 20x20 box, MNIST style (4 px border)."""
+    return F.pad(F.interpolate(x, size=(20, 20), mode="bilinear", align_corners=False, antialias=True), (4, 4, 4, 4))
+
+def load_doodles():
+    """Quick, Draw! numpy bitmaps (28x28, white strokes on black, like MNIST), cached in data/quickdraw/."""
+    if a.offline:                                   # plumbing test only: 10 synthetic shape classes
+        g = torch.Generator().manual_seed(7)
+        yy, xx = torch.meshgrid(torch.arange(28.), torch.arange(28.), indexing="ij")
+        def shape(c, n):
+            cx = 14 + torch.randint(-2, 3, (n, 1, 1), generator=g); cy = 14 + torch.randint(-2, 3, (n, 1, 1), generator=g)
+            r = 6 + torch.randint(0, 4, (n, 1, 1), generator=g).float()
+            dx, dy = xx - cx, yy - cy
+            d = (dx ** 2 + dy ** 2).sqrt()
+            m = [(d - r).abs() < 1.5, (dx.abs() < r) & (dy.abs() < r) & ((dx.abs() > r - 2) | (dy.abs() > r - 2)),
+                 dy.abs() < 1.5, dx.abs() < 1.5, (dx - dy).abs() < 1.5, (dx + dy).abs() < 1.5,
+                 ((dx - dy).abs() < 1.5) | ((dx + dy).abs() < 1.5), (d < 2.5) | ((d - r).abs() < 1.2),
+                 (dx.abs() < 1.5) | (dy.abs() < 1.5), (d < r) & (dy > 0)][c]
+            return m.float().unsqueeze(1)
+        tr = [shape(c, QD_TRAIN) for c in range(10)]; te = [shape(c, QD_TEST) for c in range(10)]
+        lab = lambda xs: torch.cat([torch.full((len(t),), 10 + c) for c, t in enumerate(xs)])
+        return (torch.cat(tr), lab(tr)), (torch.cat(te), lab(te))
+    import urllib.request, urllib.parse
+    qd = os.path.join(DATA, "quickdraw")
+    os.makedirs(qd, exist_ok=True)
+    xtr_, ytr_, xte_, yte_ = [], [], [], []
+    for c, name in enumerate(DOODLES):
+        f = os.path.join(qd, name.replace(" ", "_") + ".npy")
+        if not os.path.exists(f):
+            url = "https://storage.googleapis.com/quickdraw_dataset/full/numpy_bitmap/" + urllib.parse.quote(name) + ".npy"
+            print("   downloading Quick, Draw! '%s' (~100 MB, once) ..." % name)
+            urllib.request.urlretrieve(url, f + ".part"); os.replace(f + ".part", f)
+        arr = np.load(f, mmap_mode="r")
+        t = lambda lo, hi: fit20(torch.tensor(np.array(arr[lo:hi]), dtype=torch.float32).view(-1, 1, 28, 28) / 255.0)
+        xtr_.append(t(0, QD_TRAIN)); xte_.append(t(QD_TRAIN, QD_TRAIN + QD_TEST))
+        ytr_.append(torch.full((QD_TRAIN,), 10 + c)); yte_.append(torch.full((QD_TEST,), 10 + c))
+    return (torch.cat(xtr_), torch.cat(ytr_)), (torch.cat(xte_), torch.cat(yte_))
+
 (xtr, ytr), (xte, yte) = load_data()
-print("data: train %d, test %d images%s" % (len(ytr), len(yte), "  (OFFLINE stand-in, not MNIST)" if a.offline else ""))
+if MIX:
+    (dtr, dytr), (dte, dyte) = load_doodles()
+    xtr, ytr = torch.cat([xtr, dtr]), torch.cat([ytr, dytr])
+    xte, yte = torch.cat([xte, dte]), torch.cat([yte, dyte])
+    perm = torch.randperm(len(ytr), generator=torch.Generator().manual_seed(1))   # mixed order (calibration uses xtr[:2000])
+    xtr, ytr = xtr[perm], ytr[perm]
+print("data (%s, %d classes): train %d, test %d images%s" % (a.task, NCLS, len(ytr), len(yte),
+      "  (OFFLINE stand-in, not MNIST)" if a.offline else ""))
 
 # ---------------------------------------------------------------- model
 class Net(nn.Module):
@@ -80,7 +137,7 @@ class Net(nn.Module):
         super().__init__()
         self.conv1 = nn.Conv2d(1, 8, 3)
         self.conv2 = nn.Conv2d(8, 16, 3)
-        self.fc = nn.Linear(400, 10)
+        self.fc = nn.Linear(400, NCLS)
     def features(self, x):                       # everything before the FC layer
         x = F.max_pool2d(F.relu(self.conv1(x)), 2)
         x = F.max_pool2d(F.relu(self.conv2(x)), 2)
@@ -98,8 +155,20 @@ def mask_24(w):
     m.scatter_(2, keep, 1.0)
     return m.reshape(w.shape)
 
+def augment(x):
+    """demo network only: small random rotation / scale / shift, so mouse drawings are read reliably"""
+    n = len(x)
+    ang = (torch.rand(n) - .5) * (20 * np.pi / 180)
+    sc = 0.85 + 0.25 * torch.rand(n)
+    tx, ty = (torch.rand(n) - .5) * (4 / 14), (torch.rand(n) - .5) * (4 / 14)
+    th = torch.stack([torch.stack([torch.cos(ang) / sc, -torch.sin(ang) / sc, tx], 1),
+                      torch.stack([torch.sin(ang) / sc,  torch.cos(ang) / sc, ty], 1)], 1)
+    return F.grid_sample(x, F.affine_grid(th, x.shape, align_corners=False), align_corners=False)
+
 def train(model, epochs, masks=None, lr=1e-3):
     opt = torch.optim.Adam(model.parameters(), lr=lr)
+    # mix20: cosine learning-rate decay over the run (helps the look-alike round doodles settle)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=lr * 0.05) if MIX else None
     n = len(ytr)
     for ep in range(epochs):
         model.train()
@@ -107,13 +176,16 @@ def train(model, epochs, masks=None, lr=1e-3):
         tot = 0.0
         for i in range(0, n, 128):
             idx = perm[i:i + 128]
-            loss = F.cross_entropy(model(xtr[idx]), ytr[idx])
+            xb = augment(xtr[idx]) if MIX else xtr[idx]
+            loss = F.cross_entropy(model(xb), ytr[idx])
             opt.zero_grad(); loss.backward(); opt.step()
             if masks:
                 with torch.no_grad():
                     for p, m in masks:
                         p.mul_(m)
             tot += loss.item() * len(idx)
+        if sched:
+            sched.step()
         print("   epoch %d  loss %.4f  test acc %.2f%%" % (ep + 1, tot / n, acc_fp32(model)))
 
 @torch.no_grad()
@@ -211,8 +283,8 @@ dense = Net()
 if os.path.exists(P_DENSE) and not a.retrain:
     dense.load_state_dict(torch.load(P_DENSE)); print("1. dense FP32: loaded", P_DENSE)
 else:
-    print("1. training dense FP32 (3 epochs)")
-    train(dense, 3)
+    print("1. training dense FP32 (%d epochs)" % EPOCHS_DENSE)
+    train(dense, EPOCHS_DENSE)
     torch.save(dense.state_dict(), P_DENSE)
 
 # ---------------------------------------------------------------- 2. 2:4 prune + fine-tune
@@ -225,8 +297,8 @@ else:
     with torch.no_grad():
         for p, m in masks:
             p.mul_(m)
-    print("2. 2:4 pruned conv2 + fc, before fine-tune: %.2f%%; fine-tuning 2 epochs" % acc_fp32(sp))
-    train(sp, 2, masks=masks, lr=5e-4)
+    print("2. 2:4 pruned conv2 + fc, before fine-tune: %.2f%%; fine-tuning %d epochs" % (acc_fp32(sp), EPOCHS_FT))
+    train(sp, EPOCHS_FT, masks=masks, lr=5e-4)
     torch.save(sp.state_dict(), P_24)
 
 # structural check: every group of 4 inputs has <= 2 non-zero weights
@@ -236,7 +308,7 @@ for name, w in (("conv2", sp.conv2.weight), ("fc", sp.fc.weight)):
 
 # ---------------------------------------------------------------- 3/4. INT8 + accuracy table
 qd, qs = QNet(dense), QNet(sp)
-assert ((qs.w3.reshape(10, -1, 4) != 0).sum(2) <= 2).all(), "INT8 fc lost the 2:4 pattern"
+assert ((qs.w3.reshape(NCLS, -1, 4) != 0).sum(2) <= 2).all(), "INT8 fc lost the 2:4 pattern"
 acc = {("FP32", "dense"): acc_fp32(dense), ("FP32", "2:4"): acc_fp32(sp),
        ("INT8", "dense"): qd.accuracy(), ("INT8", "2:4"): qs.accuracy()}
 print("")
@@ -248,9 +320,20 @@ print("  INT8 2:4 vs FP32 dense: %+.2f points" % (acc[("INT8", "2:4")] - acc[("F
 idn, ids = IntNet(qd, dense), IntNet(qs, sp)
 print("  integer-only (board / dashboard / Stage C arithmetic):  dense %.2f%%   2:4 %.2f%%"
       % (idn.accuracy(xte, yte), ids.accuracy(xte, yte)))
+if MIX:   # 20-class demo network: digits, doodles, and digit-vs-doodle detection separately
+    for nm, n_ in (("dense", idn), ("2:4", ids)):
+        pr = n_.scores(n_.fc_input_pix(pixels(xte))).argmax(1)
+        dg = yte < 10
+        print("  %-5s integer: digits %.2f%% | doodles %.2f%% | digit-or-doodle decided right %.2f%%"
+              % (nm, 100 * (pr[dg] == yte[dg]).double().mean(), 100 * (pr[~dg] == yte[~dg]).double().mean(),
+                 100 * ((pr < 10) == dg).double().mean()))
+        print("        per doodle: " + "  ".join("%s %.0f%%" % (DOODLES[c], 100 * (pr[yte == 10 + c] == 10 + c).double().mean())
+                                              for c in range(10)))
 
 # ---------------------------------------------------------------- 5. export the FC layer for the hardware
 N, LEN = 8, 400
+if MIX:
+    a.nimg = 0                                      # Step-5 power vectors are MNIST only
 def pack8(rows):
     return ["".join("%02x" % (int(v) & 0xFF) for v in reversed(r)) for r in rows]
 def pack2(rows):
@@ -274,7 +357,8 @@ idx = keep.reshape(N, LEN // 2).T
 q_in = qs.fc_input(xte[:a.nimg]).long().numpy()                 # (nimg, 400), 0..127
 q_in_full = qd.fc_input(xte[:a.nimg]).long().numpy()
 print("")
-print("=== Hardware export: FC layer, lanes = neurons 0..7, LEN = %d -> %s ===" % (LEN, a.out))
+if a.nimg:
+    print("=== Hardware export: FC layer, lanes = neurons 0..7, LEN = %d -> %s ===" % (LEN, a.out))
 for k in range(a.nimg):
     x = q_in[k]
     acc_d = (W24.astype(np.int64) @ x)                          # dense pruned (pbase/pgated)
@@ -316,94 +400,96 @@ for k in range(a.nimg):
     print("  img%d: label %d, pred %d | input zeros %4.1f%% | 2:4 model: skip dense %4.1f%%, 2:4 %4.1f%% | acc match OK"
           % (k, int(yte[k]), pred, 100 * (x == 0).mean(), 100 * skip_d.sum() / (LEN * N),
              100 * skip_s.sum() / (LEN // 2 * N)))
-print("written to", os.path.abspath(a.out))
+if a.nimg:
+    print("written to", os.path.abspath(a.out))
 
 # ---------------------------------------------------------------- 6. Basys-3 demo ROMs (--board)
-# Both cores on the board classify with the integer rule  pred = argmax_n( acc_n + bias_int_n ),
-# acc_n = int32 FC dot product (exactly what the accelerator computes), bias_int_n = round(b_n / (sa*sw)).
-# Dense core   : accel_top,   UNPRUNED INT8 model (qd). Weight rows 0..399 = pass 1 (neurons 0..7),
-#                rows 400..799 = pass 2 (lanes 0,1 = neurons 8,9; lanes 2..7 zero).
-# 2:4 core     : accel24_top, 2:4 INT8 model (qs). Beats 0..199 = pass 1, 200..399 = pass 2.
-# Activations  : per image, 400 bytes for each model (the two models have different conv layers),
-#                stored at ROM address img*512 + i (stride 512 keeps the address plain wiring).
-# Files (board/mem/):  wd.mem (800 x 16 hex)  w24.mem (400 x 16 hex)  idx24.mem (400 x 4 hex)
-#   actd.mem / acts.mem (8192 x 2 hex)  biasd.mem / biass.mem (16 x 8 hex, 10 used)  labels.mem (16 x 1 hex)
-#   expect.mem: per image one line  "<label><pred_dense><pred_24>"  (3 hex digits)
-#   scores.mem: per image 20 lines, dense scores n=0..9 then 2:4 scores n=0..9 (8 hex, acc + bias_int)
+# Both cores on the board classify with the integer rule  pred = argmax_n( score_n ), score = acc + B (IntNet).
+# NCLS outputs on 8 lanes = NP = ceil(NCLS/8) passes per core (mnist: 2, mix20: 3).
+# Dense core   : accel_top,   UNPRUNED INT8 model. Weight rows p*400 .. p*400+399 = pass p (neurons 8p..8p+7).
+# 2:4 core     : accel24_top, 2:4 INT8 model. Beats p*200 .. p*200+199 = pass p.
+# Activations  : per stored image, 400 bytes for each model (the two models have different conv layers),
+#                at ROM address img*512 + i, 32 image slots (img = SW4..0).
+# Files (board/mem/): wd.mem (NP*400 x 16 hex)  w24.mem / idx24.mem (NP*200 rows)  actd.mem / acts.mem (16384 x 2 hex)
+#   biasd.mem / biass.mem (32 x 8 hex)  labels.mem (32 x 2 hex)  expect.mem: "<label><pred_d><pred_s>" 2 hex each
+#   scores.mem: per image NCLS dense scores then NCLS 2:4 scores (8 hex)   board_info.txt: classes + layout
+if a.board and not MIX:
+    sys.exit("--board is for the demo network: use  --task mix20 --board  (the board RTL is built for 20 classes)")
 if a.board:
-    NB, NP = 16, 2
+    NP = (NCLS + 7) // 8
     bo = a.board_out
     os.makedirs(bo, exist_ok=True)
-    # pick 16 test images: the first example of every digit 0..9, then the next 6 unused test images
-    picks = [int((yte == d).nonzero()[0]) for d in range(10)]
-    for i in range(len(yte)):
-        if len(picks) == NB:
-            break
-        if i not in picks:
-            picks.append(i)
+    if MIX:   # one test image of every class (SW4..0 = class number): the first that BOTH cores classify
+              # correctly, so the stand-alone demo shows clean examples (accuracy is reported separately)
+        okd = idn.scores(idn.fc_input_pix(pixels(xte))).argmax(1) == yte
+        oks = ids.scores(ids.fc_input_pix(pixels(xte))).argmax(1) == yte
+        picks = []
+        for c in range(NCLS):
+            good = ((yte == c) & okd & oks).nonzero().view(-1)
+            picks.append(int(good[0]) if len(good) else int((yte == c).nonzero()[0]))
+    else:     # the first example of every digit, then the next 6 unused test images
+        picks = [int((yte == d).nonzero()[0]) for d in range(10)]
+        picks += [i for i in range(len(yte)) if i not in picks][:6]
+    NB = len(picks)
     sel = torch.tensor(picks)
+    bd, bs = idn.B3.numpy(), ids.B3.numpy()
 
-    bd, bs = idn.B3.numpy(), ids.B3.numpy()        # integer FC biases (same rule as before)
-
-    def pad16(w):                                   # (10, 400) -> (16, 400), neurons 10..15 zero
-        out = np.zeros((16, LEN), dtype=np.int64); out[:10] = w; return out
-    WD16 = pad16(qd.w3.long().numpy())
-    WS16 = pad16(qs.w3.long().numpy())
-
-    # dense core weights: pass p rows p*400 + i, lane = neuron p*8 + lane
-    wd_rows = np.concatenate([WD16[p * 8:(p + 1) * 8].T for p in range(NP)])          # (800, 8)
-    # 2:4 core: compress each pass like section 5
+    def padw(w):                                    # (NCLS, 400) -> (NP*8, 400), extra neurons zero
+        out = np.zeros((NP * 8, LEN), dtype=np.int64); out[:NCLS] = w; return out
+    WDp, WSp = padw(qd.w3.long().numpy()), padw(qs.w3.long().numpy())
+    wd_rows = np.concatenate([WDp[p * 8:(p + 1) * 8].T for p in range(NP)])            # (NP*400, 8)
     w24_rows, idx_rows = [], []
     for p in range(NP):
-        gp = WS16[p * 8:(p + 1) * 8].reshape(8, LEN // 4, 4)
+        gp = WSp[p * 8:(p + 1) * 8].reshape(8, LEN // 4, 4)
         kp = np.sort(np.argsort(-np.abs(gp), axis=2, kind="stable")[:, :, :2], axis=2)
         assert (np.take_along_axis(gp, kp, axis=2) != 0).sum() == (gp != 0).sum()
         w24_rows.append(np.take_along_axis(gp, kp, axis=2).reshape(8, LEN // 2).T)
         idx_rows.append(kp.reshape(8, LEN // 2).T)
-    w24_rows = np.concatenate(w24_rows); idx_rows = np.concatenate(idx_rows)         # (400, 8)
+    w24_rows = np.concatenate(w24_rows); idx_rows = np.concatenate(idx_rows)         # (NP*200, 8)
 
-    xs = ids.fc_input_pix(pixels(xte[sel])).numpy()   # (16, 400), integer-only conv layers
+    xs = ids.fc_input_pix(pixels(xte[sel])).numpy()
     xd = idn.fc_input_pix(pixels(xte[sel])).numpy()
-    actd = np.zeros(NB * 512, dtype=np.int64); acts = np.zeros(NB * 512, dtype=np.int64)
+    actd = np.zeros(32 * 512, dtype=np.int64); acts = np.zeros(32 * 512, dtype=np.int64)
     exp_lines, score_lines = [], []
     for k in range(NB):
         actd[k * 512:k * 512 + LEN] = xd[k]; acts[k * 512:k * 512 + LEN] = xs[k]
         # what each core computes, pass by pass, exactly as the hardware lays it out
-        sd = np.array([wd_rows[p * LEN:(p + 1) * LEN].T @ xd[k] for p in range(NP)]).reshape(-1)[:10] + bd
+        sd = np.concatenate([wd_rows[p * LEN:(p + 1) * LEN].T @ xd[k] for p in range(NP)])[:NCLS] + bd
         ss = []
         for p in range(NP):
             beat = np.arange(LEN // 2)
             a_sel = xs[k][(beat // 2)[:, None] * 4 + idx_rows[p * 200:(p + 1) * 200]]
             ss.append((w24_rows[p * 200:(p + 1) * 200] * a_sel).sum(0))
-        ss = np.concatenate(ss)[:10] + bs
-        # cross-check against the PyTorch integer models
+        ss = np.concatenate(ss)[:NCLS] + bs
         assert (sd == idn.scores(torch.tensor(xd[k:k + 1])).numpy()[0]).all()
         assert (ss == ids.scores(torch.tensor(xs[k:k + 1])).numpy()[0]).all()
         pdn, psn = int(np.argmax(sd)), int(np.argmax(ss))
-        exp_lines.append("%x%x%x" % (int(yte[picks[k]]), pdn, psn))
+        exp_lines.append("%02x%02x%02x" % (int(yte[picks[k]]), pdn, psn))
         score_lines += ["%08x" % (int(v) & 0xFFFFFFFF) for v in list(sd) + list(ss)]
 
+    h32 = lambda v: ["%08x" % (int(t) & 0xFFFFFFFF) for t in v]
     write(os.path.join(bo, "wd.mem"), pack8(wd_rows))
     write(os.path.join(bo, "w24.mem"), pack8(w24_rows))
     write(os.path.join(bo, "idx24.mem"), pack2(idx_rows))
     write(os.path.join(bo, "actd.mem"), ["%02x" % int(v) for v in actd])
     write(os.path.join(bo, "acts.mem"), ["%02x" % int(v) for v in acts])
-    write(os.path.join(bo, "biasd.mem"), ["%08x" % (int(v) & 0xFFFFFFFF) for v in list(bd) + [0] * 6])
-    write(os.path.join(bo, "biass.mem"), ["%08x" % (int(v) & 0xFFFFFFFF) for v in list(bs) + [0] * 6])
-    write(os.path.join(bo, "labels.mem"), ["%x" % int(yte[i]) for i in picks])
+    write(os.path.join(bo, "biasd.mem"), h32(list(bd) + [0] * (32 - NCLS)))
+    write(os.path.join(bo, "biass.mem"), h32(list(bs) + [0] * (32 - NCLS)))
+    write(os.path.join(bo, "labels.mem"), ["%02x" % int(yte[i]) for i in picks] + ["00"] * (32 - NB))
     write(os.path.join(bo, "expect.mem"), exp_lines)
     write(os.path.join(bo, "scores.mem"), score_lines)
+    write(os.path.join(bo, "board_info.txt"), ["task=%s classes=%d passes=%d images=%d" % (a.task, NCLS, NP, NB),
+                                               "class names: " + ", ".join("%d=%s" % (i, c) for i, c in enumerate(CLASSES))])
 
-    # board arithmetic (integer bias, argmax) over the whole test set, both models
     print("")
-    print("=== Basys-3 demo ROMs -> %s ===" % os.path.abspath(bo))
+    print("=== Basys-3 demo ROMs (%s, %d classes, %d passes) -> %s ===" % (a.task, NCLS, NP, os.path.abspath(bo)))
     print("  board integer arithmetic accuracy on %d test images: dense %.2f%%  2:4 %.2f%%"
           % (len(yte), idn.accuracy(xte, yte), ids.accuracy(xte, yte)))
     for k in range(NB):
-        lab, pdn, psn = (int(c, 16) for c in exp_lines[k])
-        print("  img%-2d (test #%-4d) label %d | dense %d %s | 2:4 %d %s | input zeros dense %4.1f%% 2:4 %4.1f%%"
-              % (k, picks[k], lab, pdn, "ok " if pdn == lab else "BAD", psn, "ok " if psn == lab else "BAD",
-                 100 * (xd[k] == 0).mean(), 100 * (xs[k] == 0).mean()))
+        lab, pdn, psn = (int(exp_lines[k][j:j + 2], 16) for j in (0, 2, 4))
+        print("  img%-2d (test #%-5d) %-12s | dense %-12s %s | 2:4 %-12s %s | input zeros dense %4.1f%% 2:4 %4.1f%%"
+              % (k, picks[k], CLASSES[lab], CLASSES[pdn], "ok " if pdn == lab else "BAD",
+                 CLASSES[psn], "ok " if psn == lab else "BAD", 100 * (xd[k] == 0).mean(), 100 * (xs[k] == 0).mean()))
 
 # ---------------------------------------------------------------- 8. dashboard export (--web)
 # dashboard/data/model.js     : both integer networks (weights, B, M, S) as a JS global (works from file://)
@@ -418,7 +504,8 @@ if a.web:
                 "conv2": {"w": n.w2.reshape(-1).tolist(), "B": n.B2.tolist(), "M": n.M2, "S": n.S2},
                 "fc":    {"w": n.w3.reshape(-1).tolist(), "B": n.B3.tolist()}}
     model = {"version": 1,
-             "about": "Integer-only INT8 CNN (python/cnn_24.py IntNet). conv w[out][in][3][3], fc w[10][400], "
+             "task": a.task, "classes": CLASSES,
+             "about": "Integer-only INT8 CNN (python/cnn_24.py IntNet). conv w[out][in][3][3], fc w[classes][400], "
                       "fc input = flatten(16,5,5). q0=(254p+255)//510; requant q=clamp(((acc+B)*M+2^(S-1))>>S,0,127); "
                       "2x2 max-pool; score=sum+B; pred=first argmax.",
              "accuracy": {"dense": round(idn.accuracy(xte, yte), 2), "s24": round(ids.accuracy(xte, yte), 2),
@@ -430,10 +517,12 @@ if a.web:
         json.dump(model, f, separators=(",", ":"))
         f.write(";\n")
     NT = min(64, len(yte))
-    px = pixels(xte[:NT])
+    # self-test images spread over all classes
+    order = torch.cat([(yte == c).nonzero().view(-1)[:(NT + NCLS - 1) // NCLS] for c in range(NCLS)])[:NT]
+    px = pixels(xte[order])
     fd, fs = idn.fc_input_pix(px), ids.fc_input_pix(px)
     sd, ss = idn.scores(fd), ids.scores(fs)
-    st = {"n": NT, "pix": px.reshape(NT, -1).tolist(), "label": yte[:NT].tolist(),
+    st = {"n": NT, "pix": px.reshape(NT, -1).tolist(), "label": yte[order].tolist(),
           "fc_d": fd.tolist(), "fc_s": fs.tolist(), "sc_d": sd.tolist(), "sc_s": ss.tolist(),
           "pred_d": sd.argmax(1).tolist(), "pred_s": ss.argmax(1).tolist()}
     with open(os.path.join(wo, "selftest.js"), "w", newline="\n") as f:
