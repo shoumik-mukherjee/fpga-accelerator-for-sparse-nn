@@ -5,8 +5,10 @@
 #   s24gated accel24_top GATE_EN=1 ADDR_W=9   2:4 + zero gating (activation zeros)
 # ADDR_W 10 (dense) and 9 (2:4 beats) hold the same network size (1024 dense positions).
 # Data: python/gen_24.py -> vivado_nn24/mem24/a<sp>/  (generated automatically if missing).
-# Usage (project root):  vivado -mode batch -source scripts/synth_nn24.tcl [-tclargs force]
-# Then:                  vivado -mode batch -source scripts/power_nn24.tcl
+# Usage (project root):  vivado -mode batch -source scripts/synth_nn24.tcl [-tclargs force] [-tclargs cnn]
+# Then:                  vivado -mode batch -source scripts/power_nn24.tcl [-tclargs cnn]
+# cnn: real MNIST CNN FC layer from python/cnn_24.py (vivado_nn24/cnn/img0..4, LEN 400), reusing the
+#      routed designs; adds "fbase" = the UNPRUNED network on the dense always-on design.
 # Same method as synth_nn.tcl: OOC impl @ 6 ns, zero-delay routed-netlist sim @ 0.6 ns, SAIF over the
 # compute window only, escaped SAIF names repaired (100 % annotation).
 set part        xc7a35tcpg236-1
@@ -27,7 +29,22 @@ set variants {
 }
 
 set force_impl 0
-if {[info exists argv]} { foreach a $argv { if {$a eq "force"} { set force_impl 1 } } }
+set cnn_mode 0
+if {[info exists argv]} { foreach a $argv { if {$a eq "force"} { set force_impl 1 }; if {$a eq "cnn"} { set cnn_mode 1 } } }
+set cfg_name flow_nn24.cfg
+if {$cnn_mode} {
+    set len        400
+    set sparsities {c0 c1 c2 c3 c4}           ;# test images img0..img4
+    set cfg_name   flow_nn24_cnn.cfg
+    set variants [linsert $variants 1 \
+        {fbase    accel_top   0 10 tb_nn   {wfull.mem:w.mem dfull.mem:d.mem expfull.mem:exp.mem} {skip_flat ld_data_d done length} pbase}]
+}
+# data directory of one sweep point
+proc ptdir {sp} {
+    global OUT cnn_mode
+    if {$cnn_mode} { return $OUT/cnn/img[string range $sp 1 end] }
+    return $OUT/mem24/a$sp
+}
 
 set root [file normalize [pwd]]
 for {set i 0} {$i < 5 && ![file exists $root/rtl_nn/accel24_top.v]} {incr i} { set root [file dirname $root] }
@@ -56,18 +73,21 @@ proc slack {type} {
     return [get_property SLACK $p]
 }
 
-set fh [open $OUT/flow_nn24.cfg w]
+set fh [open $OUT/$cfg_name w]
 puts $fh "set period_ns $sim_period_ns"
 puts $fh "set impl_period_ns $period_ns"
 puts $fh "set ref_ns $ref_ns"
 puts $fh "set scale [format %.6f $scale]"
 puts $fh "set sparsities {$sparsities}"
 puts $fh "set len $len"
-puts $fh "set variants {pbase pgated s24base s24gated}"
+puts $fh "set variants {[join [lmap v $variants {lindex $v 0}] { }]}"
+puts $fh "set impl_of {[join [lmap v $variants {list [lindex $v 0] [expr {[lindex $v 7] eq {} ? [lindex $v 0] : [lindex $v 7]}]}] { }]}"
 close $fh
 
 # test data (same pruned network for all 4 designs)
-if {![file exists $OUT/mem24/a90/exp24.mem]} {
+if {$cnn_mode} {
+    if {![file exists $OUT/cnn/img4/expfull.mem]} { error "missing $OUT/cnn/img4 -- run python/cnn_24.py first" }
+} elseif {![file exists $OUT/mem24/a90/exp24.mem]} {
     puts "== generating test data: python python/gen_24.py $OUT/mem24"
     exec python [file join $root python gen_24.py] [file join $OUT mem24]
 }
@@ -115,9 +135,12 @@ proc sim_nn {name sp net tbmod mems} {
     file delete -force $sdir
     file mkdir $sdir
 
+    set src [ptdir $sp]
     foreach f $mems {
-        if {![file exists $OUT/mem24/a$sp/$f]} { return [list 0 "missing $OUT/mem24/a$sp/$f (run python/gen_24.py)"] }
-        file copy -force $OUT/mem24/a$sp/$f $sdir/$f
+        lassign [split $f :] fs fd
+        if {$fd eq ""} { set fd $fs }
+        if {![file exists $src/$fs]} { return [list 0 "missing $src/$fs"] }
+        file copy -force $src/$fs $sdir/$fd
     }
 
     set tb   [file normalize $root/tb/${tbmod}.v]
@@ -197,13 +220,15 @@ proc sim_nn {name sp net tbmod mems} {
     return [list 1 $msg]
 }
 
-proc do_variant {name top g addr_w tbmod mems ports} {
+proc do_variant {name top g addr_w tbmod mems ports isrc} {
     global part OUT root period_ns force_impl sparsities
 
-    set impl $OUT/impl_${name}.dcp
+    set impl $OUT/impl_${isrc}.dcp
+    set rebuild [expr {$isrc eq $name && ($force_impl || ![file exists $impl])}]
+    if {$isrc ne $name && ![file exists $impl]} { error "$name reuses $impl, which does not exist (build $isrc first)" }
     set fnet [file normalize $OUT/${name}_funcsim.v]
 
-    if {$force_impl || ![file exists $impl]} {
+    if {$rebuild} {
         puts "== \[$name\] synth $top GATE_EN=$g ADDR_W=$addr_w"
         synth_design -top $top -part $part -mode out_of_context -flatten_hierarchy full \
                      -generic GATE_EN=$g -generic ADDR_W=$addr_w
@@ -249,7 +274,7 @@ proc do_variant {name top g addr_w tbmod mems ports} {
     foreach sp $sparsities {
         puts "== \[$name\] sim sparsity ${sp}%"
         lassign [sim_nn $name $sp $fnet $tbmod $mems] ok msg
-        puts "   a[format %2d $sp]%  [expr {$ok ? {OK  } : {FAIL}}]  $msg"
+        puts "   [format %4s $sp]  [expr {$ok ? {OK  } : {FAIL}}]  $msg"
         if {!$ok} { lappend fails "$name s$sp: $msg" }
     }
     return $fails
@@ -259,8 +284,9 @@ foreach f [glob $root/rtl_nn/*.v] { puts "rtl: $f"; read_verilog $f }
 
 set all_fails {}
 foreach v $variants {
-    lassign $v name top g addr_w tbmod mems ports
-    set rc [catch { set all_fails [concat $all_fails [do_variant $name $top $g $addr_w $tbmod $mems $ports]] } msg]
+    lassign $v name top g addr_w tbmod mems ports isrc
+    if {$isrc eq ""} { set isrc $name }
+    set rc [catch { set all_fails [concat $all_fails [do_variant $name $top $g $addr_w $tbmod $mems $ports $isrc]] } msg]
     cd $root
     if {$rc} { puts "ERROR: $msg"; error $msg }
 }
