@@ -41,10 +41,6 @@
     }
   };
 
-  const soon = (title, line) => ({
-    render: () => `<section class="page soon"><h2>${title}</h2><p>${line}</p></section>`,
-    enter() { return null; }
-  });
   // ---------------------------------------------------------------- guide: five steps, one at a time
   const I = (n, c) => window.GKICONS.icon(n, c);
   const DOODLES = ["house", "sun", "fish", "car", "star", "clock", "tree", "apple", "flower", "smiley face"];
@@ -142,7 +138,7 @@
   }
   pages.demo     = window.GKDEMO;
   pages.hardware = window.GKHWPAGE;
-  pages.how      = soon("How it works", "A short visual explanation of 2:4 sparsity on the FPGA.");
+  pages.how      = window.GKHOW;
 
   // ---------------------------------------------------------------- welcome: FPGA fabric power-up
   // Tiles light up in a wave like a clock tree reaching every logic tile, then settle so that in every
