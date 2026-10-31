@@ -3,9 +3,15 @@ set top         accel_top
 set out_dir     vivado_nn
 set addr_w      10
 set len         512
-set period_ns   6.0
+set period_ns   6.0           ;# implementation clock (place & route, timing sign-off)
+set sim_period_ns 0.6         ;# simulation + power-analysis clock. The power vectors come from a
+                              ;# zero-delay sim of the routed netlist, so any period works; a 10x
+                              ;# faster clock makes every dynamic component 10x larger, so report_power's
+                              ;# 1 mW print step becomes 0.1 mW after scaling back. 6.0 = Phase-2 behaviour.
 set ref_ns      10.0
-set scale       [expr {$period_ns / $ref_ns}]
+set scale       [expr {$sim_period_ns / $ref_ns}]   ;# dynamic power @ ref = reported x scale
+# reset cycles in tb_nn: >= 30 and long enough to cover glbl.v's 100 ns GSR (+20 ns margin)
+set rst_cyc     [expr {max(30, int(ceil(120.0 / $sim_period_ns)))}]
 set sparsities  {0 25 50 75 90}
 set variants    {base 0 gated 1}
 
@@ -40,7 +46,8 @@ proc slack {type} {
 }
 
 set fh [open $OUT/flow_nn.cfg w]
-puts $fh "set period_ns $period_ns"
+puts $fh "set period_ns $sim_period_ns"
+puts $fh "set impl_period_ns $period_ns"
 puts $fh "set ref_ns $ref_ns"
 puts $fh "set scale [format %.6f $scale]"
 puts $fh "set sparsities {$sparsities}"
@@ -85,7 +92,7 @@ quit
 }
 
 proc sim_nn {name sp net} {
-    global is_win OUT period_ns len root RUNTPL
+    global is_win OUT period_ns sim_period_ns rst_cyc len root RUNTPL
     set sdir [file normalize $OUT/sim_${name}/s$sp]
     file delete -force $sdir
     file mkdir $sdir
@@ -100,18 +107,19 @@ proc sim_nn {name sp net} {
     set saif [file normalize $OUT/${name}_s${sp}.saif]
     file delete -force $saif
 
-    set pps [expr {int(round($period_ns * 1000))}]
+    set pps [expr {int(round($sim_period_ns * 1000))}]
 
     set fh [open $sdir/run.tcl w]
-    puts $fh [string map [list @OPEN@ [format %.3f [expr {($len + 32) * $period_ns}]] \
-                               @STEP@ [format %.3f $period_ns] @SAIF@ $saif \
+    # SAIF window opens just before go (reset + BRAM load excluded), as in Phase 2: (RST_CYC + LEN + 2) cycles
+    puts $fh [string map [list @OPEN@ [format %.3f [expr {($rst_cyc + $len + 2) * $sim_period_ns}]] \
+                               @STEP@ [format %.3f $sim_period_ns] @SAIF@ $saif \
                                @MAXN@ [expr {$len + 400}]] $RUNTPL]
     close $fh
 
     set nullin [expr {$is_win ? "nul" : "/dev/null"}]
     set steps [list \
       [list 11 "\"[tool_path xvlog]\" \"[nat $net]\" \"[nat $tb]\" \"[nat $glbl]\" < $nullin"] \
-      [list 12 "\"[tool_path xelab]\" -debug typical -L unisims_ver -L secureip -generic_top \"PERIOD_PS=$pps\" -generic_top \"LEN=$len\" tb_nn glbl -s snap < $nullin"] \
+      [list 12 "\"[tool_path xelab]\" -debug typical -L unisims_ver -L secureip -generic_top \"PERIOD_PS=$pps\" -generic_top \"LEN=$len\" -generic_top \"RST_CYC=$rst_cyc\" tb_nn glbl -s snap < $nullin"] \
       [list 13 "\"[tool_path xsim]\" snap -tclbatch run.tcl -onerror quit -onfinish quit -log xsim_run.log < $nullin"]]
 
     set log [file join $sdir flow.log]
@@ -161,9 +169,12 @@ proc sim_nn {name sp net} {
 
     set fh [open $saif r]; fconfigure $fh -translation binary; set s [read $fh]; close $fh
     set n_fix [regsub -all {(INSTANCE\s+[^\s\\]+)\\\([^)]*\)} $s {\1} s]
-    if {$n_fix > 0} { set fh [open $saif w]; fconfigure $fh -translation binary; puts -nonewline $fh $s; close $fh }
+    # xsim double-escapes nets with [ ] / . in their names (\\name\  and \\name\ \[i\]); read_saif
+    # cannot match those (Phase 2: only 71-73 % annotated). Same repair as scripts/fix_saif.py.
+    set n_esc [regsub -all {\(\\\\(\S+?)\\ (\\\[[0-9]+\\\])?(\s+\(T0 )} $s {(\1\2\3} s]
+    if {$n_fix > 0 || $n_esc > 0} { set fh [open $saif w]; fconfigure $fh -translation binary; puts -nonewline $fh $s; close $fh }
 
-    append msg " | SAIF nets=[regexp -all {\(T0 } $s] sanitized=$n_fix"
+    append msg " | SAIF nets=[regexp -all {\(T0 } $s] sanitized=$n_fix escaped-names-fixed=$n_esc"
     return [list 1 $msg]
 }
 

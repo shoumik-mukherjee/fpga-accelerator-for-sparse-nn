@@ -5,10 +5,10 @@
 `timescale 1ns/1ps
 module tb_nn #(
     parameter PERIOD_PS = 5000,
-    parameter LEN       = 512
-);
+    parameter LEN       = 512,
+    parameter RST_CYC   = 30                 // reset cycles; must cover the 100 ns GSR pulse of glbl.v
+);                                           // (synth_nn.tcl raises it for fast simulation clocks)
     localparam N_PE = 8, ADDR_W = 10;
-    localparam RST_CYC = 30;                 // > 100 ns GSR pulse of glbl.v
     localparam real P = PERIOD_PS / 1000.0;
 
     reg clk = 1'b0, rst = 1'b1, go = 1'b0, ld_we = 1'b0;
