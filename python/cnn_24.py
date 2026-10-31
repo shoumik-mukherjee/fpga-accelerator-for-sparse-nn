@@ -24,7 +24,10 @@
 #                               stats.txt
 #      Each lane gets the same 400 input activations (one FC input vector), so every d.mem row holds
 #      one activation repeated in all 8 bytes. exp* = int32 dot products the hardware must reproduce.
-#   6. --board: ROM images for the Basys-3 demo (board/rtl/basys3_top.v), 16 test images, full FC layer
+#   6. IntNet: the INTEGER-ONLY version of the same INT8 network (fixed-point requantisation, no floats at
+#      inference time). It is the single reference for the board (--board), the dashboard (--web, the
+#      browser runs exactly this arithmetic) and the later on-chip CNN (Stage C).
+#   7. --board: ROM images for the Basys-3 demo (board/rtl/basys3_top.v), 16 test images, full FC layer
 #      (10 neurons = 2 passes of 8 lanes), see the section at the end of this file.
 import argparse, os, sys
 import numpy as np
@@ -39,6 +42,8 @@ ap.add_argument("--nimg", type=int, default=5, help="test images to export for t
 ap.add_argument("--out", default=os.path.join("vivado_nn24", "cnn"))
 ap.add_argument("--board", action="store_true", help="also export the Basys-3 demo ROMs to board/mem/")
 ap.add_argument("--board_out", default=os.path.join("board", "mem"))
+ap.add_argument("--web", action="store_true", help="export the model + self-test vectors for the dashboard")
+ap.add_argument("--web_out", default=os.path.join("dashboard", "data"))
 a = ap.parse_args()
 
 torch.manual_seed(0)
@@ -159,6 +164,48 @@ class QNet:
         logits = self.fc_acc(q).float() * (self.sa[2] * self.s3) + self.m.fc.bias
         return 100.0 * (logits.argmax(1) == yte).float().mean().item()
 
+# ---------------------------------------------------------------- integer-only network (board / web / Stage C)
+def pixels(x):                                     # float images 0..1 -> uint8 pixels 0..255
+    return torch.clamp(torch.round(x * 255.0), 0, 255).long()
+
+def fixmul(m):
+    """real multiplier m -> (M, S) with M = round(m * 2^S) in [2^14, 2^15)"""
+    S = int(np.floor(14 - np.log2(m)))
+    return int(round(m * 2.0 ** S)), S
+
+class IntNet:
+    """Integer-only inference, bit-exact in Python, JavaScript and hardware.
+       q0 = (254*p + 255) // 510                     pixel 0..255 -> 0..127   (round(p*127/255))
+       conv: acc = sum q*w (int) ; q = clamp(((acc + B) * M + 2^(S-1)) >> S, 0, 127) ; 2x2 max-pool
+       fc  : score = sum q*w + B (int32) ; prediction = first argmax
+       Weights, B and the activation scales come from QNet (same INT8 weights); B = round(b / (s_in*s_w)),
+       M/2^S = s_in*s_w / s_out."""
+    def __init__(self, q, model):
+        self.w1, self.w2, self.w3 = (t.long() for t in (q.w1, q.w2, q.w3))
+        s0 = 1.0 / 127.0                               # input scale: q0 = p/255 * 127
+        b1, b2, b3 = (l.bias.detach().double() for l in (model.conv1, model.conv2, model.fc))
+        self.B1 = torch.round(b1 / (s0 * q.s1)).long()
+        self.B2 = torch.round(b2 / (q.sa[1] * q.s2)).long()
+        self.B3 = torch.round(b3 / (q.sa[2] * q.s3)).long()
+        self.M1, self.S1 = fixmul(s0 * q.s1 / q.sa[1])
+        self.M2, self.S2 = fixmul(q.sa[1] * q.s2 / q.sa[2])
+    @staticmethod
+    def requant(acc, B, M, S):
+        v = (acc + B.view(1, -1, 1, 1)) * M + (1 << (S - 1))
+        return torch.clamp(torch.div(v, 1 << S, rounding_mode="floor"), 0, AMAX)
+    def fc_input_pix(self, pix):                   # pix: (N,1,28,28) int 0..255 -> (N,400) int 0..127
+        q0 = torch.div(254 * pix + 255, 510, rounding_mode="floor")
+        a1 = F.conv2d(q0.double(), self.w1.double()).round().long()
+        q1 = F.max_pool2d(self.requant(a1, self.B1, self.M1, self.S1).double(), 2).long()
+        a2 = F.conv2d(q1.double(), self.w2.double()).round().long()
+        q2 = F.max_pool2d(self.requant(a2, self.B2, self.M2, self.S2).double(), 2).long()
+        return q2.flatten(1)
+    def scores(self, q):
+        return q @ self.w3.t() + self.B3
+    def accuracy(self, x, y):
+        sc = self.scores(self.fc_input_pix(pixels(x)))
+        return 100.0 * (sc.argmax(1) == y).double().mean().item()
+
 # ---------------------------------------------------------------- 1. dense FP32
 dense = Net()
 if os.path.exists(P_DENSE) and not a.retrain:
@@ -198,6 +245,9 @@ print("            dense      2:4 (conv2+fc)")
 for p in ("FP32", "INT8"):
     print("  %-6s   %6.2f%%    %6.2f%%" % (p, acc[(p, "dense")], acc[(p, "2:4")]))
 print("  INT8 2:4 vs FP32 dense: %+.2f points" % (acc[("INT8", "2:4")] - acc[("FP32", "dense")]))
+idn, ids = IntNet(qd, dense), IntNet(qs, sp)
+print("  integer-only (board / dashboard / Stage C arithmetic):  dense %.2f%%   2:4 %.2f%%"
+      % (idn.accuracy(xte, yte), ids.accuracy(xte, yte)))
 
 # ---------------------------------------------------------------- 5. export the FC layer for the hardware
 N, LEN = 8, 400
@@ -293,9 +343,7 @@ if a.board:
             picks.append(i)
     sel = torch.tensor(picks)
 
-    def bias_int(q, model):
-        return torch.round(model.fc.bias.detach().double() / (q.sa[2] * q.s3)).long().numpy()
-    bd, bs = bias_int(qd, dense), bias_int(qs, sp)
+    bd, bs = idn.B3.numpy(), ids.B3.numpy()        # integer FC biases (same rule as before)
 
     def pad16(w):                                   # (10, 400) -> (16, 400), neurons 10..15 zero
         out = np.zeros((16, LEN), dtype=np.int64); out[:10] = w; return out
@@ -314,8 +362,8 @@ if a.board:
         idx_rows.append(kp.reshape(8, LEN // 2).T)
     w24_rows = np.concatenate(w24_rows); idx_rows = np.concatenate(idx_rows)         # (400, 8)
 
-    xs = qs.fc_input(xte[sel]).long().numpy()       # (16, 400)
-    xd = qd.fc_input(xte[sel]).long().numpy()
+    xs = ids.fc_input_pix(pixels(xte[sel])).numpy()   # (16, 400), integer-only conv layers
+    xd = idn.fc_input_pix(pixels(xte[sel])).numpy()
     actd = np.zeros(NB * 512, dtype=np.int64); acts = np.zeros(NB * 512, dtype=np.int64)
     exp_lines, score_lines = [], []
     for k in range(NB):
@@ -329,8 +377,8 @@ if a.board:
             ss.append((w24_rows[p * 200:(p + 1) * 200] * a_sel).sum(0))
         ss = np.concatenate(ss)[:10] + bs
         # cross-check against the PyTorch integer models
-        assert (sd == qd.fc_acc(torch.tensor(xd[k:k + 1])).numpy()[0] + bd).all()
-        assert (ss == qs.fc_acc(torch.tensor(xs[k:k + 1])).numpy()[0] + bs).all()
+        assert (sd == idn.scores(torch.tensor(xd[k:k + 1])).numpy()[0]).all()
+        assert (ss == ids.scores(torch.tensor(xs[k:k + 1])).numpy()[0]).all()
         pdn, psn = int(np.argmax(sd)), int(np.argmax(ss))
         exp_lines.append("%x%x%x" % (int(yte[picks[k]]), pdn, psn))
         score_lines += ["%08x" % (int(v) & 0xFFFFFFFF) for v in list(sd) + list(ss)]
@@ -347,15 +395,53 @@ if a.board:
     write(os.path.join(bo, "scores.mem"), score_lines)
 
     # board arithmetic (integer bias, argmax) over the whole test set, both models
-    def board_acc(q, b):
-        sc = q.fc_acc(q.fc_input(xte)).numpy() + b
-        return 100.0 * (sc.argmax(1) == yte.numpy()).mean()
     print("")
     print("=== Basys-3 demo ROMs -> %s ===" % os.path.abspath(bo))
     print("  board integer arithmetic accuracy on %d test images: dense %.2f%%  2:4 %.2f%%"
-          % (len(yte), board_acc(qd, bd), board_acc(qs, bs)))
+          % (len(yte), idn.accuracy(xte, yte), ids.accuracy(xte, yte)))
     for k in range(NB):
         lab, pdn, psn = (int(c, 16) for c in exp_lines[k])
         print("  img%-2d (test #%-4d) label %d | dense %d %s | 2:4 %d %s | input zeros dense %4.1f%% 2:4 %4.1f%%"
               % (k, picks[k], lab, pdn, "ok " if pdn == lab else "BAD", psn, "ok " if psn == lab else "BAD",
                  100 * (xd[k] == 0).mean(), 100 * (xs[k] == 0).mean()))
+
+# ---------------------------------------------------------------- 8. dashboard export (--web)
+# dashboard/data/model.js     : both integer networks (weights, B, M, S) as a JS global (works from file://)
+# dashboard/data/selftest.js  : 64 test images with the expected FC inputs, scores and predictions; the
+#                               dashboard's self-test page recomputes them in the browser and must match exactly.
+if a.web:
+    import json
+    wo = a.web_out
+    os.makedirs(wo, exist_ok=True)
+    def pack(n):
+        return {"conv1": {"w": n.w1.reshape(-1).tolist(), "B": n.B1.tolist(), "M": n.M1, "S": n.S1},
+                "conv2": {"w": n.w2.reshape(-1).tolist(), "B": n.B2.tolist(), "M": n.M2, "S": n.S2},
+                "fc":    {"w": n.w3.reshape(-1).tolist(), "B": n.B3.tolist()}}
+    model = {"version": 1,
+             "about": "Integer-only INT8 CNN (python/cnn_24.py IntNet). conv w[out][in][3][3], fc w[10][400], "
+                      "fc input = flatten(16,5,5). q0=(254p+255)//510; requant q=clamp(((acc+B)*M+2^(S-1))>>S,0,127); "
+                      "2x2 max-pool; score=sum+B; pred=first argmax.",
+             "accuracy": {"dense": round(idn.accuracy(xte, yte), 2), "s24": round(ids.accuracy(xte, yte), 2),
+                          "fp32_dense": round(acc[("FP32", "dense")], 2), "test_images": len(yte),
+                          "offline_standin": bool(a.offline)},
+             "dense": pack(idn), "s24": pack(ids)}
+    with open(os.path.join(wo, "model.js"), "w", newline="\n") as f:
+        f.write("// generated by python/cnn_24.py --web -- do not edit\nwindow.GK_MODEL = ")
+        json.dump(model, f, separators=(",", ":"))
+        f.write(";\n")
+    NT = min(64, len(yte))
+    px = pixels(xte[:NT])
+    fd, fs = idn.fc_input_pix(px), ids.fc_input_pix(px)
+    sd, ss = idn.scores(fd), ids.scores(fs)
+    st = {"n": NT, "pix": px.reshape(NT, -1).tolist(), "label": yte[:NT].tolist(),
+          "fc_d": fd.tolist(), "fc_s": fs.tolist(), "sc_d": sd.tolist(), "sc_s": ss.tolist(),
+          "pred_d": sd.argmax(1).tolist(), "pred_s": ss.argmax(1).tolist()}
+    with open(os.path.join(wo, "selftest.js"), "w", newline="\n") as f:
+        f.write("// generated by python/cnn_24.py --web -- do not edit\nwindow.GK_SELFTEST = ")
+        json.dump(st, f, separators=(",", ":"))
+        f.write(";\n")
+    print("")
+    print("=== Dashboard export -> %s ===" % os.path.abspath(wo))
+    print("  model.js (%d KB), selftest.js (%d test images)  M/S: dense conv1 %d/%d conv2 %d/%d | 2:4 conv1 %d/%d conv2 %d/%d"
+          % (os.path.getsize(os.path.join(wo, "model.js")) // 1024, NT,
+             idn.M1, idn.S1, idn.M2, idn.S2, ids.M1, ids.S1, ids.M2, ids.S2))

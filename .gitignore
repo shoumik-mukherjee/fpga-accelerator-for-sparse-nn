@@ -3,7 +3,7 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-data/
+/data/
 
 # Vivado generated (rebuild from scripts/*.tcl)
 vivado/
