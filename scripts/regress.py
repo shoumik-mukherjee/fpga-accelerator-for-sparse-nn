@@ -149,6 +149,14 @@ def ensure_sparse(py, log):
             raise RuntimeError("python/gen_sparse.py failed (is numpy installed?)")
     return out
 
+def ensure_24(py, log):
+    out = os.path.join(BUILD, "_mem24")
+    if not os.path.exists(os.path.join(out, "a90", "exp24.mem")):
+        rc = sh([py, os.path.join(ROOT, "python", "gen_24.py"), out], ROOT, log, 300)
+        if rc:
+            raise RuntimeError("python/gen_24.py failed (is numpy installed?)")
+    return out
+
 def tests(quick):
     T = []
     tb = lambda n: os.path.join(ROOT, "tb", n)
@@ -170,6 +178,17 @@ def tests(quick):
             T.append(dict(name=f"nn_s{sp}_gate{g}", srcs=None, nn_gate=g, nn_sp=sp, top="tb_nn",
                           gens={"PERIOD_PS": 6000}, rt=20000,
                           ok=r"NN_RESULT: len=512 errs=0 .*done=1", bad=r"MISMATCH"))
+    # 2:4 structured-sparse design (accel24_top, ADDR_W=9 = same dense capacity) on python/gen_24.py
+    # data, plus the dense designs on the SAME pruned network (pnn = pruned dense, must give equal acc)
+    for sp in sps:
+        for g in (0, 1):
+            T.append(dict(name=f"nn24_a{sp}_gate{g}", srcs=None, nn24_gate=g, nn_sp=sp, top="tb_nn24",
+                          gens={"PERIOD_PS": 6000}, rt=20000,
+                          ok=r"NN_RESULT: len=256 errs=0 .*done=1", bad=r"MISMATCH"))
+    for g in (0, 1):
+        T.append(dict(name=f"pnn_a50_gate{g}", srcs=None, nn_gate=g, nn_sp=50, pruned=True, top="tb_nn",
+                      gens={"PERIOD_PS": 6000}, rt=20000,
+                      ok=r"NN_RESULT: len=512 errs=0 .*done=1", bad=r"MISMATCH"))
     # Phase-4 benchmark scoreboard (GATED default changed per variant), 20 % duty
     for label, gated, hold in [("bench_base", 0, 0), ("bench_base_hold", 0, 1), ("bench_gated", 1, 0)]:
         T.append(dict(name=label, srcs=None, bench_gated=gated, top="tb_top",
@@ -189,12 +208,22 @@ def run_test(t, sim, py, log_root, timeout):
         os.makedirs(os.path.join(wd, "tb"))
         shutil.copytree(vec, os.path.join(wd, "tb", "vectors"))
     if "nn_gate" in t:
-        mem = ensure_sparse(py, log)
+        if t.get("pruned"):
+            src_dir = os.path.join(ensure_24(py, log), "a%d" % t["nn_sp"])
+        else:
+            src_dir = os.path.join(ensure_sparse(py, log), "s%d" % t["nn_sp"])
         for n in ("w.mem", "d.mem", "exp.mem"):
-            shutil.copy(os.path.join(mem, "s%d" % t["nn_sp"], n), wd)
+            shutil.copy(os.path.join(src_dir, n), wd)
         top_src = os.path.join(ROOT, "rtl_nn", "accel_top.v")
         srcs = [p for p in NN_RTL if p != top_src] + [variant_copy(top_src, wd, {"GATE_EN": t["nn_gate"], "ADDR_W": 10}),
                                                       os.path.join(ROOT, "tb", "tb_nn.v")]
+    if "nn24_gate" in t:
+        mem = os.path.join(ensure_24(py, log), "a%d" % t["nn_sp"])
+        for n in ("w24.mem", "idx24.mem", "d.mem", "exp24.mem"):
+            shutil.copy(os.path.join(mem, n), wd)
+        top_src = os.path.join(ROOT, "rtl_nn", "accel24_top.v")
+        srcs = [p for p in NN_RTL if p != top_src] + [variant_copy(top_src, wd, {"GATE_EN": t["nn24_gate"], "ADDR_W": 9}),
+                                                      os.path.join(ROOT, "tb", "tb_nn24.v")]
     if "bench_gated" in t:
         srcs = [variant_copy(BENCH_RTL, wd, {"GATED": t["bench_gated"]}), os.path.join(ROOT, "tb", "tb_top.v")]
     for s in srcs:
