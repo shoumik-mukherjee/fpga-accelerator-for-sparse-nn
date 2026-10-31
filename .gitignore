@@ -35,3 +35,4 @@ ref/
 clockInfo.txt
 *.dmp
 hs_err_pid*
+build/

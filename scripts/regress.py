@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""
+scripts/regress.py  --  one-command regression for the sparse-NN accelerator project.
+
+Runs every self-checking testbench, both GATE_EN / GATED variants where it applies,
+and prints one PASS/FAIL line per test plus a summary. Exit code 0 = all passed.
+
+Usage (from the project root, e.g. D:\\Shoumik\\wt-phase3):
+    python scripts/regress.py              # full run (Vivado xsim)
+    python scripts/regress.py --quick      # skip the 512-beat sparsity sweep except 50 %
+    python scripts/regress.py --sim iverilog   # use Icarus Verilog instead of xsim
+    python scripts/regress.py --list       # list tests and exit
+    python scripts/regress.py -k nn        # run only tests whose name contains "nn"
+
+Simulator lookup (xsim): XILINX_VIVADO env var, else --vivado <dir>, else
+D:/vivado/2026.1/Vivado, else xvlog/xelab/xsim on PATH.
+Needs Python 3.8+ and numpy (for the vector generators).
+Everything is built under build/regress/ (ignored by git); the repo is not modified.
+"""
+import argparse, glob, os, re, shutil, subprocess, sys, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = os.path.join(ROOT, "build", "regress")
+NN_RTL = sorted(glob.glob(os.path.join(ROOT, "rtl_nn", "*.v")))
+BENCH_RTL = os.path.join(ROOT, "rtl", "mac_array_top.v")
+IS_WIN = os.name == "nt"
+
+# --------------------------------------------------------------------------
+# helpers
+# --------------------------------------------------------------------------
+def sh(cmd, cwd, log, timeout):
+    with open(log, "a", encoding="utf-8", errors="replace") as f:
+        f.write("\n$ " + " ".join(cmd) + "\n")
+        f.flush()
+        try:
+            r = subprocess.run(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
+                               stdin=subprocess.DEVNULL, timeout=timeout)
+            return r.returncode
+        except subprocess.TimeoutExpired:
+            f.write(f"\n*** TIMEOUT after {timeout}s ***\n")
+            return 124
+
+def read(p):
+    try:
+        with open(p, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+def variant_copy(src, dst_dir, params):
+    """Copy an RTL file, changing parameter DEFAULTS, e.g. {"GATE_EN": 0, "ADDR_W": 10}."""
+    s2 = read(src)
+    for param, value in params.items():
+        s2, n = re.subn(r"(parameter\s+%s\s*=\s*)\d+" % param, r"\g<1>%d" % value, s2, count=1)
+        if n != 1:
+            raise RuntimeError(f"parameter {param} not found in {src}")
+    dst = os.path.join(dst_dir, os.path.basename(src))
+    with open(dst, "w", encoding="utf-8") as f:
+        f.write(s2)
+    return dst
+
+# --------------------------------------------------------------------------
+# simulator back-ends
+# --------------------------------------------------------------------------
+class Xsim:
+    name = "xsim"
+    def __init__(self, vivado_dir):
+        ext = ".bat" if IS_WIN else ""
+        cands = []
+        if os.environ.get("XILINX_VIVADO"):
+            cands.append(os.environ["XILINX_VIVADO"])
+        if vivado_dir:
+            cands.insert(0, vivado_dir)
+        cands.append("D:/vivado/2026.1/Vivado")
+        self.tool = {}
+        for t in ("xvlog", "xelab", "xsim"):
+            path = None
+            for c in cands:
+                p = os.path.join(c, "bin", t + ext)
+                if os.path.exists(p):
+                    path = p
+                    break
+            path = path or shutil.which(t + ext) or shutil.which(t)
+            if not path:
+                sys.exit(f"ERROR: cannot find {t}. Set XILINX_VIVADO or pass --vivado <Vivado install dir>.")
+            self.tool[t] = path
+
+    def run(self, wd, srcs, top, generics, runtime_ns, log, timeout):
+        rc = sh([self.tool["xvlog"]] + srcs, wd, log, timeout)
+        if rc:
+            return rc, "compile (xvlog)"
+        # Options go in a file: Windows .bat wrappers split "NAME=VALUE" at the '='.
+        opts = ["-debug off", "--timescale 1ns/1ps", top, "-s snap"]
+        opts += ['-generic_top "%s=%s"' % (k, v) for k, v in generics.items()]
+        with open(os.path.join(wd, "elab.opt"), "w") as f:
+            f.write("\n".join(opts) + "\n")
+        with open(log, "a") as f:
+            f.write("elab.opt:\n  " + "\n  ".join(opts) + "\n")
+        rc = sh([self.tool["xelab"], "-f", "elab.opt"], wd, log, timeout)
+        if rc:
+            return rc, "elaborate (xelab)"
+        with open(os.path.join(wd, "run.tcl"), "w") as f:
+            f.write(("run %d ns\n" % runtime_ns) if runtime_ns else "run all\n")
+            f.write("quit\n")
+        rc = sh([self.tool["xsim"], "snap", "-tclbatch", "run.tcl", "-onerror", "quit", "-onfinish", "quit"], wd, log, timeout)
+        return rc, "simulate (xsim)"
+
+class Icarus:
+    name = "iverilog"
+    def __init__(self):
+        for t in ("iverilog", "vvp"):
+            if not shutil.which(t):
+                sys.exit(f"ERROR: {t} not found on PATH.")
+
+    def run(self, wd, srcs, top, generics, runtime_ns, log, timeout):
+        tops = ["-s", top]
+        if runtime_ns:
+            fin = os.path.join(wd, "regress_stop.v")
+            with open(fin, "w") as f:
+                f.write("`timescale 1ns/1ps\nmodule regress_stop; initial #%d $finish; endmodule\n" % runtime_ns)
+            srcs = srcs + [fin]
+            tops += ["-s", "regress_stop"]
+        g = []
+        for k, v in generics.items():
+            g += ["-P", f"{top}.{k}={v}"]
+        rc = sh(["iverilog", "-g2012", "-o", "sim.vvp"] + tops + g + srcs, wd, log, timeout)
+        if rc:
+            return rc, "compile (iverilog)"
+        rc = sh(["vvp", "-n", "sim.vvp"], wd, log, timeout)
+        return rc, "simulate (vvp)"
+
+# --------------------------------------------------------------------------
+# test definitions
+# --------------------------------------------------------------------------
+def ensure_vectors(py, log):
+    vec = os.path.join(ROOT, "tb", "vectors")
+    need = ["w.mem", "d.mem", "len.mem", "exp_acc.mem", "exp_skip.mem", "ncases.mem"]
+    if not all(os.path.exists(os.path.join(vec, n)) for n in need):
+        rc = sh([py, os.path.join(ROOT, "python", "gen_vectors.py")], ROOT, log, 300)
+        if rc:
+            raise RuntimeError("python/gen_vectors.py failed (is numpy installed?)")
+    return vec
+
+def ensure_sparse(py, log):
+    out = os.path.join(BUILD, "_mem")
+    if not os.path.exists(os.path.join(out, "s90", "exp.mem")):
+        rc = sh([py, os.path.join(ROOT, "python", "gen_sparse.py"), out], ROOT, log, 300)
+        if rc:
+            raise RuntimeError("python/gen_sparse.py failed (is numpy installed?)")
+    return out
+
+def tests(quick):
+    T = []
+    tb = lambda n: os.path.join(ROOT, "tb", n)
+    # unit / integration tests on tb/vectors (both GATE_EN inside each testbench)
+    for name, f, pat in [("pe_array_replay", "tb_pe_array_replay.v", r"^PASS:"),
+                         ("read_path", "tb_read_path.v", r"^PASS:"),
+                         ("accel_top", "tb_accel_top.v", r"^PASS:")]:
+        T.append(dict(name=name, srcs=NN_RTL + [tb(f)], top=os.path.splitext(f)[0],
+                      gens={}, rt=0, vectors=True, ok=pat, bad=r"FAIL|MISMATCH"))
+    # live-demo testbench (gated + baseline side by side)
+    T.append(dict(name="wave_demo", srcs=NN_RTL + [tb("tb_wave_demo.v")], top="tb_wave_demo",
+                  gens={}, rt=0, ok=r"DEMO_RESULT: PASS", bad=r"FAIL|MISMATCH"))
+    # 512-beat workloads: accel_top built with GATE_EN per variant and ADDR_W=10,
+    # matching tb_nn.v's 10-bit address ports and scripts/synth_nn.tcl (xsim leaves
+    # unmatched upper port bits floating, so the widths must agree).
+    sps = [50] if quick else [0, 25, 50, 75, 90]
+    for sp in sps:
+        for g in (0, 1):
+            T.append(dict(name=f"nn_s{sp}_gate{g}", srcs=None, nn_gate=g, nn_sp=sp, top="tb_nn",
+                          gens={"PERIOD_PS": 6000}, rt=20000,
+                          ok=r"NN_RESULT: len=512 errs=0 .*done=1", bad=r"MISMATCH"))
+    # Phase-4 benchmark scoreboard (GATED default changed per variant), 20 % duty
+    for label, gated, hold in [("bench_base", 0, 0), ("bench_base_hold", 0, 1), ("bench_gated", 1, 0)]:
+        T.append(dict(name=label, srcs=None, bench_gated=gated, top="tb_top",
+                      gens={"DUTY_PCT": 20, "HOLD_IDLE": hold}, rt=14000,
+                      ok=r"TB_RESULT: .*data_err=0 vld_err=0", bad=r"VLD_ERR",
+                      gated_idle=bool(gated)))
+    return T
+
+def run_test(t, sim, py, log_root, timeout):
+    wd = os.path.join(BUILD, t["name"])
+    shutil.rmtree(wd, ignore_errors=True)
+    os.makedirs(wd)
+    log = os.path.join(wd, "regress.log")
+    srcs = t["srcs"]
+    if t.get("vectors"):
+        vec = ensure_vectors(py, log)
+        os.makedirs(os.path.join(wd, "tb"))
+        shutil.copytree(vec, os.path.join(wd, "tb", "vectors"))
+    if "nn_gate" in t:
+        mem = ensure_sparse(py, log)
+        for n in ("w.mem", "d.mem", "exp.mem"):
+            shutil.copy(os.path.join(mem, "s%d" % t["nn_sp"], n), wd)
+        top_src = os.path.join(ROOT, "rtl_nn", "accel_top.v")
+        srcs = [p for p in NN_RTL if p != top_src] + [variant_copy(top_src, wd, {"GATE_EN": t["nn_gate"], "ADDR_W": 10}),
+                                                      os.path.join(ROOT, "tb", "tb_nn.v")]
+    if "bench_gated" in t:
+        srcs = [variant_copy(BENCH_RTL, wd, {"GATED": t["bench_gated"]}), os.path.join(ROOT, "tb", "tb_top.v")]
+    for s in srcs:
+        if not os.path.exists(s):
+            return False, f"missing source {os.path.relpath(s, ROOT)}", log
+    rc, stage = sim.run(wd, srcs, t["top"], t["gens"], t["rt"], log, timeout)
+    out = read(log)
+    if rc:
+        return False, f"{stage} failed (rc={rc})", log
+    if re.search(t["bad"], out, re.M):
+        line = re.search(r".*(%s).*" % t["bad"], out, re.M).group(0).strip()
+        return False, line[:110], log
+    m = re.search(t["ok"], out, re.M)
+    if not m:
+        return False, "no PASS line found", log
+    if t.get("gated_idle"):
+        it = re.search(r"idle_toggles=(\d+)", out)
+        if not it or int(it.group(1)) != 0:
+            return False, "gated output toggled while idle", log
+    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*)", out).group(0).strip()
+    return True, summary[:110], log
+
+# --------------------------------------------------------------------------
+def main():
+    ap = argparse.ArgumentParser(description="Regression for the sparse-NN accelerator")
+    ap.add_argument("--sim", choices=["xsim", "iverilog"], default="xsim")
+    ap.add_argument("--vivado", help="Vivado install dir (contains bin/xvlog)")
+    ap.add_argument("--quick", action="store_true", help="only the 50 %% sparsity workload")
+    ap.add_argument("-k", help="run only tests whose name contains this text")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--timeout", type=int, default=900, help="seconds per tool step")
+    a = ap.parse_args()
+
+    T = tests(a.quick)
+    if a.k:
+        T = [t for t in T if a.k in t["name"]]
+    if a.list:
+        for t in T:
+            print(t["name"])
+        return 0
+    if not NN_RTL:
+        sys.exit("ERROR: no rtl_nn/*.v found. Run from the project root.")
+    sim = Xsim(a.vivado) if a.sim == "xsim" else Icarus()
+    os.makedirs(BUILD, exist_ok=True)
+    py = sys.executable
+
+    print(f"Regression: {len(T)} test(s), simulator={sim.name}, root={ROOT}")
+    print("-" * 100)
+    results, t0 = [], time.time()
+    for t in T:
+        s = time.time()
+        try:
+            ok, msg, log = run_test(t, sim, py, BUILD, a.timeout)
+        except Exception as e:
+            ok, msg, log = False, f"setup error: {e}", ""
+        dt = time.time() - s
+        results.append(ok)
+        print(f"{'PASS' if ok else 'FAIL'}  {t['name']:<18} {dt:6.1f}s  {msg}")
+        if not ok and log:
+            print(f"      log: {os.path.relpath(log, ROOT)}")
+        sys.stdout.flush()
+    print("-" * 100)
+    n_ok = sum(results)
+    print(f"SUMMARY: {n_ok}/{len(results)} passed in {time.time() - t0:.0f}s"
+          + ("" if n_ok == len(results) else "   <-- FAILURES"))
+    return 0 if n_ok == len(results) else 1
+
+if __name__ == "__main__":
+    sys.exit(main())
