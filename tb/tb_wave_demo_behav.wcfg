@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="tb_wave_demo_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="glbl" />
+            <top_module name="tb_wave_demo" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="245.214 ns"></ZoomStartTime>
+      <ZoomEndTime time="469.615 ns"></ZoomEndTime>
+      <Cursor1Time time="469.214 ns"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="246"></NameColumnWidth>
+      <ValueColumnWidth column_width="87"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="40" />
+   <wvobject type="divider" fp_name="divider39">
+      <obj_property name="label">CONTROL</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/clk" type="logic">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/rst" type="logic">
+      <obj_property name="ElementShortName">rst</obj_property>
+      <obj_property name="ObjectShortName">rst</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/go" type="logic">
+      <obj_property name="ElementShortName">go</obj_property>
+      <obj_property name="ObjectShortName">go</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/busy_g" type="logic">
+      <obj_property name="ElementShortName">busy_g</obj_property>
+      <obj_property name="ObjectShortName">busy_g</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_ctrl/state" type="array">
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="ElementShortName">state[2:0]</obj_property>
+      <obj_property name="ObjectShortName">state[2:0]</obj_property>
+      <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      <obj_property name="label">state: 0 IDLE, 1 CLEAR, 2 KICK, 3 RUN, 4 DRAIN, 5 DONE</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_stream/rd_en" type="logic">
+      <obj_property name="ElementShortName">rd_en</obj_property>
+      <obj_property name="ObjectShortName">rd_en</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_stream/rd_addr_w" type="array">
+      <obj_property name="ElementShortName">rd_addr_w[9:0]</obj_property>
+      <obj_property name="ObjectShortName">rd_addr_w[9:0]</obj_property>
+      <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_stream/pe_valid" type="logic">
+      <obj_property name="ElementShortName">pe_valid</obj_property>
+      <obj_property name="ObjectShortName">pe_valid</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/done_g" type="logic">
+      <obj_property name="ElementShortName">done_g</obj_property>
+      <obj_property name="ObjectShortName">done_g</obj_property>
+   </wvobject>
+   <wvobject type="divider" fp_name="divider50">
+      <obj_property name="label">GATED lane 0 (GATE_EN=1)</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /clk" type="logic">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /rst" type="logic">
+      <obj_property name="ElementShortName">rst</obj_property>
+      <obj_property name="ObjectShortName">rst</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /valid_in" type="logic">
+      <obj_property name="ElementShortName">valid_in</obj_property>
+      <obj_property name="ObjectShortName">valid_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /weight" type="array">
+      <obj_property name="ElementShortName">weight[7:0]</obj_property>
+      <obj_property name="ObjectShortName">weight[7:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /data" type="array">
+      <obj_property name="ElementShortName">data[7:0]</obj_property>
+      <obj_property name="ObjectShortName">data[7:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /acc" type="array">
+      <obj_property name="ElementShortName">acc[31:0]</obj_property>
+      <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /skip_count" type="array">
+      <obj_property name="ElementShortName">skip_count[31:0]</obj_property>
+      <obj_property name="ObjectShortName">skip_count[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /zero_in" type="logic">
+      <obj_property name="ElementShortName">zero_in</obj_property>
+      <obj_property name="ObjectShortName">zero_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /ld" type="logic">
+      <obj_property name="ElementShortName">ld</obj_property>
+      <obj_property name="ObjectShortName">ld</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /w_q" type="array">
+      <obj_property name="ElementShortName">w_q[7:0]</obj_property>
+      <obj_property name="ObjectShortName">w_q[7:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /d_q" type="array">
+      <obj_property name="ElementShortName">d_q[7:0]</obj_property>
+      <obj_property name="ObjectShortName">d_q[7:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /prod" type="array">
+      <obj_property name="ElementShortName">prod[15:0]</obj_property>
+      <obj_property name="ObjectShortName">prod[15:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /ce1" type="logic">
+      <obj_property name="ElementShortName">ce1</obj_property>
+      <obj_property name="ObjectShortName">ce1</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_g/u_pe/\g_pe[0].u_mac /ce0" type="logic">
+      <obj_property name="ElementShortName">ce0</obj_property>
+      <obj_property name="ObjectShortName">ce0</obj_property>
+   </wvobject>
+   <wvobject type="divider" fp_name="divider74">
+      <obj_property name="label">BASELINE lane 0 (GATE_EN=0)</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /clk" type="logic">
+      <obj_property name="ElementShortName">clk</obj_property>
+      <obj_property name="ObjectShortName">clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /rst" type="logic">
+      <obj_property name="ElementShortName">rst</obj_property>
+      <obj_property name="ObjectShortName">rst</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /valid_in" type="logic">
+      <obj_property name="ElementShortName">valid_in</obj_property>
+      <obj_property name="ObjectShortName">valid_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /weight" type="array">
+      <obj_property name="ElementShortName">weight[7:0]</obj_property>
+      <obj_property name="ObjectShortName">weight[7:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /data" type="array">
+      <obj_property name="ElementShortName">data[7:0]</obj_property>
+      <obj_property name="ObjectShortName">data[7:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /acc" type="array">
+      <obj_property name="ElementShortName">acc[31:0]</obj_property>
+      <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /skip_count" type="array">
+      <obj_property name="ElementShortName">skip_count[31:0]</obj_property>
+      <obj_property name="ObjectShortName">skip_count[31:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /zero_in" type="logic">
+      <obj_property name="ElementShortName">zero_in</obj_property>
+      <obj_property name="ObjectShortName">zero_in</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /ld" type="logic">
+      <obj_property name="ElementShortName">ld</obj_property>
+      <obj_property name="ObjectShortName">ld</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /w_q" type="array">
+      <obj_property name="ElementShortName">w_q[7:0]</obj_property>
+      <obj_property name="ObjectShortName">w_q[7:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /d_q" type="array">
+      <obj_property name="ElementShortName">d_q[7:0]</obj_property>
+      <obj_property name="ObjectShortName">d_q[7:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /prod" type="array">
+      <obj_property name="ElementShortName">prod[15:0]</obj_property>
+      <obj_property name="ObjectShortName">prod[15:0]</obj_property>
+      <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /ce1" type="logic">
+      <obj_property name="ElementShortName">ce1</obj_property>
+      <obj_property name="ObjectShortName">ce1</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_wave_demo/dut_b/u_pe/\g_pe[0].u_mac /ce0" type="logic">
+      <obj_property name="ElementShortName">ce0</obj_property>
+      <obj_property name="ObjectShortName">ce0</obj_property>
+   </wvobject>
+</wave_config>

@@ -23,8 +23,15 @@ vivado_out/*.saif
 vivado_out/*_funcsim.v
 vivado_out/*_timesim.*
 vivado_out/sim_*/
-.Xil/
 vivado*.jou
 vivado*.log
 vivado*.str
 *.backup.*
+
+# Phase-2 generated outputs (rebuild from scripts/*.tcl)
+vivado_gui/
+vivado_nn/
+ref/
+clockInfo.txt
+*.dmp
+hs_err_pid*
