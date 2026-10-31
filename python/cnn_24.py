@@ -24,6 +24,8 @@
 #                               stats.txt
 #      Each lane gets the same 400 input activations (one FC input vector), so every d.mem row holds
 #      one activation repeated in all 8 bytes. exp* = int32 dot products the hardware must reproduce.
+#   6. --board: ROM images for the Basys-3 demo (board/rtl/basys3_top.v), 16 test images, full FC layer
+#      (10 neurons = 2 passes of 8 lanes), see the section at the end of this file.
 import argparse, os, sys
 import numpy as np
 import torch
@@ -35,6 +37,8 @@ ap.add_argument("--retrain", action="store_true")
 ap.add_argument("--offline", action="store_true", help="scikit-learn digits instead of MNIST (no download)")
 ap.add_argument("--nimg", type=int, default=5, help="test images to export for the hardware")
 ap.add_argument("--out", default=os.path.join("vivado_nn24", "cnn"))
+ap.add_argument("--board", action="store_true", help="also export the Basys-3 demo ROMs to board/mem/")
+ap.add_argument("--board_out", default=os.path.join("board", "mem"))
 a = ap.parse_args()
 
 torch.manual_seed(0)
@@ -263,3 +267,95 @@ for k in range(a.nimg):
           % (k, int(yte[k]), pred, 100 * (x == 0).mean(), 100 * skip_d.sum() / (LEN * N),
              100 * skip_s.sum() / (LEN // 2 * N)))
 print("written to", os.path.abspath(a.out))
+
+# ---------------------------------------------------------------- 6. Basys-3 demo ROMs (--board)
+# Both cores on the board classify with the integer rule  pred = argmax_n( acc_n + bias_int_n ),
+# acc_n = int32 FC dot product (exactly what the accelerator computes), bias_int_n = round(b_n / (sa*sw)).
+# Dense core   : accel_top,   UNPRUNED INT8 model (qd). Weight rows 0..399 = pass 1 (neurons 0..7),
+#                rows 400..799 = pass 2 (lanes 0,1 = neurons 8,9; lanes 2..7 zero).
+# 2:4 core     : accel24_top, 2:4 INT8 model (qs). Beats 0..199 = pass 1, 200..399 = pass 2.
+# Activations  : per image, 400 bytes for each model (the two models have different conv layers),
+#                stored at ROM address img*512 + i (stride 512 keeps the address plain wiring).
+# Files (board/mem/):  wd.mem (800 x 16 hex)  w24.mem (400 x 16 hex)  idx24.mem (400 x 4 hex)
+#   actd.mem / acts.mem (8192 x 2 hex)  biasd.mem / biass.mem (16 x 8 hex, 10 used)  labels.mem (16 x 1 hex)
+#   expect.mem: per image one line  "<label><pred_dense><pred_24>"  (3 hex digits)
+#   scores.mem: per image 20 lines, dense scores n=0..9 then 2:4 scores n=0..9 (8 hex, acc + bias_int)
+if a.board:
+    NB, NP = 16, 2
+    bo = a.board_out
+    os.makedirs(bo, exist_ok=True)
+    # pick 16 test images: the first example of every digit 0..9, then the next 6 unused test images
+    picks = [int((yte == d).nonzero()[0]) for d in range(10)]
+    for i in range(len(yte)):
+        if len(picks) == NB:
+            break
+        if i not in picks:
+            picks.append(i)
+    sel = torch.tensor(picks)
+
+    def bias_int(q, model):
+        return torch.round(model.fc.bias.detach().double() / (q.sa[2] * q.s3)).long().numpy()
+    bd, bs = bias_int(qd, dense), bias_int(qs, sp)
+
+    def pad16(w):                                   # (10, 400) -> (16, 400), neurons 10..15 zero
+        out = np.zeros((16, LEN), dtype=np.int64); out[:10] = w; return out
+    WD16 = pad16(qd.w3.long().numpy())
+    WS16 = pad16(qs.w3.long().numpy())
+
+    # dense core weights: pass p rows p*400 + i, lane = neuron p*8 + lane
+    wd_rows = np.concatenate([WD16[p * 8:(p + 1) * 8].T for p in range(NP)])          # (800, 8)
+    # 2:4 core: compress each pass like section 5
+    w24_rows, idx_rows = [], []
+    for p in range(NP):
+        gp = WS16[p * 8:(p + 1) * 8].reshape(8, LEN // 4, 4)
+        kp = np.sort(np.argsort(-np.abs(gp), axis=2, kind="stable")[:, :, :2], axis=2)
+        assert (np.take_along_axis(gp, kp, axis=2) != 0).sum() == (gp != 0).sum()
+        w24_rows.append(np.take_along_axis(gp, kp, axis=2).reshape(8, LEN // 2).T)
+        idx_rows.append(kp.reshape(8, LEN // 2).T)
+    w24_rows = np.concatenate(w24_rows); idx_rows = np.concatenate(idx_rows)         # (400, 8)
+
+    xs = qs.fc_input(xte[sel]).long().numpy()       # (16, 400)
+    xd = qd.fc_input(xte[sel]).long().numpy()
+    actd = np.zeros(NB * 512, dtype=np.int64); acts = np.zeros(NB * 512, dtype=np.int64)
+    exp_lines, score_lines = [], []
+    for k in range(NB):
+        actd[k * 512:k * 512 + LEN] = xd[k]; acts[k * 512:k * 512 + LEN] = xs[k]
+        # what each core computes, pass by pass, exactly as the hardware lays it out
+        sd = np.array([wd_rows[p * LEN:(p + 1) * LEN].T @ xd[k] for p in range(NP)]).reshape(-1)[:10] + bd
+        ss = []
+        for p in range(NP):
+            beat = np.arange(LEN // 2)
+            a_sel = xs[k][(beat // 2)[:, None] * 4 + idx_rows[p * 200:(p + 1) * 200]]
+            ss.append((w24_rows[p * 200:(p + 1) * 200] * a_sel).sum(0))
+        ss = np.concatenate(ss)[:10] + bs
+        # cross-check against the PyTorch integer models
+        assert (sd == qd.fc_acc(torch.tensor(xd[k:k + 1])).numpy()[0] + bd).all()
+        assert (ss == qs.fc_acc(torch.tensor(xs[k:k + 1])).numpy()[0] + bs).all()
+        pdn, psn = int(np.argmax(sd)), int(np.argmax(ss))
+        exp_lines.append("%x%x%x" % (int(yte[picks[k]]), pdn, psn))
+        score_lines += ["%08x" % (int(v) & 0xFFFFFFFF) for v in list(sd) + list(ss)]
+
+    write(os.path.join(bo, "wd.mem"), pack8(wd_rows))
+    write(os.path.join(bo, "w24.mem"), pack8(w24_rows))
+    write(os.path.join(bo, "idx24.mem"), pack2(idx_rows))
+    write(os.path.join(bo, "actd.mem"), ["%02x" % int(v) for v in actd])
+    write(os.path.join(bo, "acts.mem"), ["%02x" % int(v) for v in acts])
+    write(os.path.join(bo, "biasd.mem"), ["%08x" % (int(v) & 0xFFFFFFFF) for v in list(bd) + [0] * 6])
+    write(os.path.join(bo, "biass.mem"), ["%08x" % (int(v) & 0xFFFFFFFF) for v in list(bs) + [0] * 6])
+    write(os.path.join(bo, "labels.mem"), ["%x" % int(yte[i]) for i in picks])
+    write(os.path.join(bo, "expect.mem"), exp_lines)
+    write(os.path.join(bo, "scores.mem"), score_lines)
+
+    # board arithmetic (integer bias, argmax) over the whole test set, both models
+    def board_acc(q, b):
+        sc = q.fc_acc(q.fc_input(xte)).numpy() + b
+        return 100.0 * (sc.argmax(1) == yte.numpy()).mean()
+    print("")
+    print("=== Basys-3 demo ROMs -> %s ===" % os.path.abspath(bo))
+    print("  board integer arithmetic accuracy on %d test images: dense %.2f%%  2:4 %.2f%%"
+          % (len(yte), board_acc(qd, bd), board_acc(qs, bs)))
+    for k in range(NB):
+        lab, pdn, psn = (int(c, 16) for c in exp_lines[k])
+        print("  img%-2d (test #%-4d) label %d | dense %d %s | 2:4 %d %s | input zeros dense %4.1f%% 2:4 %4.1f%%"
+              % (k, picks[k], lab, pdn, "ok " if pdn == lab else "BAD", psn, "ok " if psn == lab else "BAD",
+                 100 * (xd[k] == 0).mean(), 100 * (xs[k] == 0).mean()))

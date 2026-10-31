@@ -189,6 +189,9 @@ def tests(quick):
         T.append(dict(name=f"pnn_a50_gate{g}", srcs=None, nn_gate=g, nn_sp=50, pruned=True, top="tb_nn",
                       gens={"PERIOD_PS": 6000}, rt=20000,
                       ok=r"NN_RESULT: len=512 errs=0 .*done=1", bad=r"MISMATCH"))
+    # Basys-3 demo top (both cores, 16 MNIST images, display + LEDs); needs board/mem from cnn_24.py --board
+    T.append(dict(name="board_demo", srcs=None, board=True, top="tb_board", gens={}, rt=0,
+                  ok=r"BOARD_RESULT: images=16 errs=0", bad=r"ERROR"))
     # Phase-4 benchmark scoreboard (GATED default changed per variant), 20 % duty
     for label, gated, hold in [("bench_base", 0, 0), ("bench_base_hold", 0, 1), ("bench_gated", 1, 0)]:
         T.append(dict(name=label, srcs=None, bench_gated=gated, top="tb_top",
@@ -224,6 +227,14 @@ def run_test(t, sim, py, log_root, timeout):
         top_src = os.path.join(ROOT, "rtl_nn", "accel24_top.v")
         srcs = [p for p in NN_RTL if p != top_src] + [variant_copy(top_src, wd, {"GATE_EN": t["nn24_gate"], "ADDR_W": 9}),
                                                       os.path.join(ROOT, "tb", "tb_nn24.v")]
+    if t.get("board"):
+        mems = sorted(glob.glob(os.path.join(ROOT, "board", "mem", "*.mem")))
+        if not mems:
+            return False, "board/mem/*.mem missing: run python/cnn_24.py --board (torch venv)", log
+        for m in mems:
+            shutil.copy(m, wd)
+        srcs = NN_RTL + sorted(glob.glob(os.path.join(ROOT, "board", "rtl", "*.v"))) + \
+               [os.path.join(ROOT, "board", "tb", "tb_board.v")]
     if "bench_gated" in t:
         srcs = [variant_copy(BENCH_RTL, wd, {"GATED": t["bench_gated"]}), os.path.join(ROOT, "tb", "tb_top.v")]
     for s in srcs:
@@ -243,7 +254,7 @@ def run_test(t, sim, py, log_root, timeout):
         it = re.search(r"idle_toggles=(\d+)", out)
         if not it or int(it.group(1)) != 0:
             return False, "gated output toggled while idle", log
-    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*)", out).group(0).strip()
+    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*)", out).group(0).strip()
     return True, summary[:110], log
 
 # --------------------------------------------------------------------------

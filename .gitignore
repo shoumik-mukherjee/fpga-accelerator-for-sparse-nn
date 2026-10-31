@@ -37,3 +37,4 @@ clockInfo.txt
 hs_err_pid*
 build/
 vivado_nn24/
+board/out/
