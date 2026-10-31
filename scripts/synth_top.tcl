@@ -14,9 +14,9 @@
 
 # ------------------------------ parameters ---------------------------------
 set part       xc7a35tcpg236-1
-set top        accel_top
+set top        mac_array_top
 set out_dir    vivado_out
-set rtl_files  {rtl/accel_top.v}
+set rtl_files  {rtl/mac_array_top.v}
 set variants   {baseline 0 gated 1}
 
 set period_ns  4.0           ;# analysis clock (must close timing post-route)

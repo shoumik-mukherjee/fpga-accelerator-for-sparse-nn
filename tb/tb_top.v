@@ -1,8 +1,8 @@
 // tb/tb_top.v
 // ============================================================================
-// Scoreboard + duty sweep for post-route simulation of accel_top.
+// Scoreboard + duty sweep for post-route simulation of mac_array_top.
 //
-// CONTRACT CHECKED (see rtl/accel_top.v)
+// CONTRACT CHECKED (see rtl/mac_array_top.v)
 //   * en leads operands by one cycle; p_valid/p_flat appear 3 edges after capture.
 //   * p_valid must match the expected valid chain exactly on every checked cycle
 //     (this also proves drain-on-disable: it must fall exactly when expected).
@@ -48,7 +48,7 @@ module tb_top #(
     wire [PW-1:0]   p_flat;
     wire            p_valid;
 
-    accel_top dut (
+    mac_array_top dut (
         .clk(clk), .en(en), .a_flat(a_flat), .b_flat(b_flat),
         .p_flat(p_flat), .p_valid(p_valid)
     );

@@ -1,4 +1,4 @@
-// rtl/accel_top.v
+// rtl/mac_array_top.v
 // ============================================================================
 // N-lane DSP48E1 MAC array (25x18 signed multiply, 3-stage pipeline) with
 // valid-qualified, per-stage clock-enable gating.
@@ -46,7 +46,7 @@ module mac_lane (
     end
 endmodule
 
-module accel_top #(
+module mac_array_top #(
     parameter GATED = 0,      // 0 = baseline (CE tied high), 1 = per-stage CE gating
     parameter N     = 16
 ) (
