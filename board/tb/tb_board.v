@@ -15,7 +15,8 @@ module tb_board;
     always #5 clk = ~clk;                               // 100 MHz
 
     basys3_top #(.DEB_BITS(3), .REFRESH_BITS(3)) dut (
-        .clk(clk), .btnC(btnC), .btnU(btnU), .sw(sw), .led(led), .seg(seg), .dp(dp), .an(an));
+        .clk(clk), .btnC(btnC), .btnU(btnU), .sw(sw), .led(led), .seg(seg), .dp(dp), .an(an),
+        .RsRx(1'b1), .RsTx());
 
     reg [11:0] expl [0:15];
     reg [31:0] scor [0:319];

@@ -192,6 +192,9 @@ def tests(quick):
     # Basys-3 demo top (both cores, 16 MNIST images, display + LEDs); needs board/mem from cnn_24.py --board
     T.append(dict(name="board_demo", srcs=None, board=True, top="tb_board", gens={}, rt=0,
                   ok=r"BOARD_RESULT: images=16 errs=0", bad=r"ERROR"))
+    # Stage B: the testbench plays the dashboard over the UART pins (ping, 16 frames, bad checksum)
+    T.append(dict(name="board_uart", srcs=None, board=True, top="tb_board_uart", gens={}, rt=0,
+                  ok=r"UART_RESULT: frames=16 errs=0", bad=r"ERROR"))
     # Phase-4 benchmark scoreboard (GATED default changed per variant), 20 % duty
     for label, gated, hold in [("bench_base", 0, 0), ("bench_base_hold", 0, 1), ("bench_gated", 1, 0)]:
         T.append(dict(name=label, srcs=None, bench_gated=gated, top="tb_top",
@@ -234,7 +237,7 @@ def run_test(t, sim, py, log_root, timeout):
         for m in mems:
             shutil.copy(m, wd)
         srcs = NN_RTL + sorted(glob.glob(os.path.join(ROOT, "board", "rtl", "*.v"))) + \
-               [os.path.join(ROOT, "board", "tb", "tb_board.v")]
+               [os.path.join(ROOT, "board", "tb", t["top"] + ".v")]
     if "bench_gated" in t:
         srcs = [variant_copy(BENCH_RTL, wd, {"GATED": t["bench_gated"]}), os.path.join(ROOT, "tb", "tb_top.v")]
     for s in srcs:
@@ -254,7 +257,7 @@ def run_test(t, sim, py, log_root, timeout):
         it = re.search(r"idle_toggles=(\d+)", out)
         if not it or int(it.group(1)) != 0:
             return False, "gated output toggled while idle", log
-    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*)", out).group(0).strip()
+    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*)", out).group(0).strip()
     return True, summary[:110], log
 
 # --------------------------------------------------------------------------

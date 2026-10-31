@@ -59,9 +59,14 @@ set_property -dict { PACKAGE_PIN W4   IOSTANDARD LVCMOS33 } [get_ports {an[3]}]
 set_property -dict { PACKAGE_PIN U18  IOSTANDARD LVCMOS33 } [get_ports btnC]
 set_property -dict { PACKAGE_PIN T18  IOSTANDARD LVCMOS33 } [get_ports btnU]
 
-## Switches, buttons and display/LED outputs are asynchronous to the design clock (human speed)
-set_false_path -from [get_ports {sw[*] btnC btnU}]
-set_false_path -to   [get_ports {led[*] seg[*] dp an[*]}]
+## USB-UART (FTDI on the PROG/UART micro-USB): RsRx = data into the FPGA, RsTx = data out of the FPGA
+set_property -dict { PACKAGE_PIN B18  IOSTANDARD LVCMOS33 } [get_ports RsRx]
+set_property -dict { PACKAGE_PIN A18  IOSTANDARD LVCMOS33 } [get_ports RsTx]
+
+## Switches, buttons, UART and display/LED outputs are asynchronous to the design clock
+## (UART is 115200 baud: 868 clocks per bit, synchronised / registered inside the design)
+set_false_path -from [get_ports {sw[*] btnC btnU RsRx}]
+set_false_path -to   [get_ports {led[*] seg[*] dp an[*] RsTx}]
 
 ## Configuration
 set_property CONFIG_VOLTAGE 3.3 [current_design]
