@@ -36,3 +36,4 @@ clockInfo.txt
 *.dmp
 hs_err_pid*
 build/
+vivado_nn24/
