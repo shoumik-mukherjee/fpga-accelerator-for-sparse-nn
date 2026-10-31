@@ -1,4 +1,7 @@
-module sparse_mac #(parameter GATE_EN = 1) (
+module sparse_mac #(
+    parameter GATE_EN = 1,
+    parameter SKIP_W  = 32         // skip counter width; must hold the longest run length
+) (
     input  wire               clk,
     input  wire               rst,        // synchronous
     input  wire               valid_in,
@@ -6,9 +9,12 @@ module sparse_mac #(parameter GATE_EN = 1) (
     input  wire signed [7:0]  weight,
     input  wire signed [7:0]  data,
     (* use_dsp = "yes" *) output reg signed [31:0] acc,
-    (* use_dsp = "no"  *) output reg        [31:0] skip_count,
+    output wire       [31:0]  skip_count, // zero-extended from SKIP_W bits
     output reg                valid_out   // acc/skip_count updated; latency = 3 cycles
 );
+    (* use_dsp = "no" *) reg [SKIP_W-1:0] skip_r;
+    assign skip_count = skip_r;     // upper bits tie to 0 when SKIP_W < 32
+
     // Operand isolation: hold A/B registers on zero or invalid beats
     wire zero_in = (weight == 8'sd0) || (data == 8'sd0);
     wire ld      = GATE_EN ? (valid_in & ~zero_in) : 1'b1;
@@ -59,14 +65,14 @@ module sparse_mac #(parameter GATE_EN = 1) (
     // Stage 2: accumulate (32-bit signed, wrapping) + skip counter
     always @(posedge clk) begin
         if (rst) begin
-            acc <= 32'sd0; skip_count <= 32'd0; valid_out <= 1'b0;
+            acc <= 32'sd0; skip_r <= {SKIP_W{1'b0}}; valid_out <= 1'b0;
         end else begin
             valid_out <= v1;
             if (clr1) begin
-                acc <= 32'sd0; skip_count <= 32'd0;
+                acc <= 32'sd0; skip_r <= {SKIP_W{1'b0}};
             end else begin
                 if (ce1)   acc        <= acc + prod;
-                if (skip1) skip_count <= skip_count + 32'd1;
+                if (skip1) skip_r     <= skip_r + 1'b1;
             end
         end
     end

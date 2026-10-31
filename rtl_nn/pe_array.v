@@ -7,7 +7,8 @@
 
 module pe_array #(
     parameter N_PE    = 8,
-    parameter GATE_EN = 1
+    parameter GATE_EN = 1,
+    parameter SKIP_W  = 32
 ) (
     input  wire                clk,
     input  wire                rst,
@@ -30,7 +31,7 @@ module pe_array #(
             wire signed [31:0] a;
             wire        [31:0] s;
 
-            sparse_mac #(.GATE_EN(GATE_EN)) u_mac (
+            sparse_mac #(.GATE_EN(GATE_EN), .SKIP_W(SKIP_W)) u_mac (
                 .clk        (clk),
                 .rst        (rst),
                 .valid_in   (valid_in),
