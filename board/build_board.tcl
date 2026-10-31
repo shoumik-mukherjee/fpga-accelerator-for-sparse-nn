@@ -21,6 +21,7 @@ synth_design -top basys3_top -part $part
 opt_design
 place_design
 route_design
+write_checkpoint -force $out/basys3_demo.dcp   ;# open in the Vivado GUI to show the whole board design
 
 report_utilization    -file $out/util.rpt
 report_timing_summary -file $out/timing.rpt

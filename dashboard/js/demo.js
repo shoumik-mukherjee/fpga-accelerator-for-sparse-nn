@@ -1,0 +1,285 @@
+// dashboard/js/demo.js -- the Demo page: drawing pad, board link, and the animated reveal of the answer.
+// Uses GKCNN (bit-exact integer CNN), GKBOARD (Web Serial), GKICONS, gsap. Registers window.GKDEMO.
+(function (root) {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const G = root.gsap;
+  const reduce = root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PAD = 560;                       // drawing resolution (CSS scales it)
+  const STROKE = 40;                     // pen width at PAD resolution (MNIST-like after scaling to 20 px)
+  const SIM_CYCLES = { dense: 1227, sparse: 630 };   // what the board measures for this 20-class network
+  let ctx = null, drawing = false, last = null, inked = false, lastResult = null, unsub = null;
+
+  const model = () => root.GK_MODEL;
+  const classes = () => model().classes || [...Array(10).keys()].map(String);
+  const isDoodle = (k) => k >= 10;
+  const label = (k) => classes()[k];
+
+  // ---------------------------------------------------------------- preprocessing: drawing -> 28x28 pixels
+  // Crop to the ink, scale the longest side to 20 px, centre in 28 x 28 (the training data format).
+  function toPixels(canvas) {
+    const c = canvas.getContext("2d");
+    const { data } = c.getImageData(0, 0, PAD, PAD);
+    let x0 = PAD, y0 = PAD, x1 = -1, y1 = -1;
+    for (let y = 0; y < PAD; y++) for (let x = 0; x < PAD; x++) {
+      if (data[(y * PAD + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return null;
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, k = 20 / Math.max(w, h);
+    const tw = Math.max(1, Math.round(w * k)), th = Math.max(1, Math.round(h * k));
+    // two-step downscale for clean anti-aliasing
+    const mid = document.createElement("canvas"); mid.width = tw * 8; mid.height = th * 8;
+    const m = mid.getContext("2d"); m.imageSmoothingQuality = "high";
+    m.drawImage(canvas, x0, y0, w, h, 0, 0, mid.width, mid.height);
+    const out = document.createElement("canvas"); out.width = 28; out.height = 28;
+    const o = out.getContext("2d"); o.imageSmoothingQuality = "high";
+    o.drawImage(mid, 0, 0, mid.width, mid.height, Math.round((28 - tw) / 2), Math.round((28 - th) / 2), tw, th);
+    const px = o.getImageData(0, 0, 28, 28).data, pix = new Array(784);
+    for (let i = 0; i < 784; i++) pix[i] = px[i * 4 + 3];      // ink = alpha, 0..255
+    return pix;
+  }
+
+  // ---------------------------------------------------------------- page
+  function render() {
+    return `
+    <section class="page demo" id="demo" aria-labelledby="d-title">
+      <div class="draw-stage" id="draw-stage">
+        <div class="pad-wrap">
+          <canvas id="pad" width="${PAD}" height="${PAD}" aria-label="Drawing pad. Draw with the mouse, touchpad or a finger."></canvas>
+          <p class="pad-empty" id="pad-empty">Draw here</p>
+          <i class="fid f1"></i><i class="fid f2"></i><i class="fid f3"></i><i class="fid f4"></i>
+        </div>
+        <div class="draw-side">
+          <h1 class="d-title" id="d-title">Draw a digit or a doodle</h1>
+          <p class="d-help">Any digit from 0 to 9, or one of the ten doodles from the guide. Big, and in the middle.</p>
+          <div class="link-row">
+            <span class="status-chip" id="d-status"><i></i><span>Simulation mode</span></span>
+            <button class="btn btn-ghost btn-sm" id="d-connect" type="button">Connect board<span class="pulse"></span></button>
+          </div>
+          <p class="d-note" id="d-note" role="status"></p>
+          <div class="d-actions">
+            <button class="btn btn-ghost" id="d-clear" type="button">Clear<span class="pulse"></span></button>
+            <button class="btn" id="d-ok" type="button" disabled>OK, read it<span class="pulse"></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="reveal" id="reveal" hidden></div>
+    </section>`;
+  }
+
+  function enter() {
+    const pad = $("#pad");
+    ctx = pad.getContext("2d");
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = STROKE; ctx.strokeStyle = "#eef2ee";
+    inked = false;
+    const pos = (e) => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * PAD / r.width, (e.clientY - r.top) * PAD / r.height]; };
+    pad.addEventListener("pointerdown", (e) => {
+      drawing = true; last = pos(e); pad.setPointerCapture(e.pointerId);
+      ctx.beginPath(); ctx.arc(last[0], last[1], STROKE / 2, 0, Math.PI * 2); ctx.fillStyle = "#eef2ee"; ctx.fill();
+      ink();
+    });
+    pad.addEventListener("pointermove", (e) => {
+      if (!drawing) return;
+      const p = pos(e);
+      ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+      last = p;
+    });
+    const stop = () => { drawing = false; };
+    pad.addEventListener("pointerup", stop); pad.addEventListener("pointercancel", stop);
+    $("#d-clear").addEventListener("click", clear);
+    $("#d-ok").addEventListener("click", read);
+    $("#d-connect").addEventListener("click", toggleBoard);
+    unsub = root.GKBOARD.onChange(showLink);
+    if (!root.GKBOARD.supported()) note("This browser cannot talk to the board. Open the page in Chrome or Edge to connect; simulation mode works everywhere.");
+    if (location.hash.endsWith("?again")) history.replaceState(null, "", "#/demo");
+    return null;
+  }
+  function leave() { if (unsub) unsub(); unsub = null; }
+
+  function ink() {
+    if (inked) return;
+    inked = true;
+    $("#d-ok").disabled = false;
+    if (G && !reduce) G.to("#pad-empty", { autoAlpha: 0, duration: .25 }); else $("#pad-empty").style.opacity = 0;
+  }
+  function clear() {
+    ctx.clearRect(0, 0, PAD, PAD); inked = false;
+    $("#d-ok").disabled = true;
+    if (G && !reduce) G.to("#pad-empty", { autoAlpha: 1, duration: .3 }); else $("#pad-empty").style.opacity = 1;
+    if (G && !reduce) G.fromTo("#pad", { opacity: .4 }, { opacity: 1, duration: .35 });
+  }
+  function note(t, warn) { const n = $("#d-note"); if (!n) return; n.textContent = t || ""; n.classList.toggle("warn", !!warn); }
+
+  function showLink(s) {
+    const chip = $("#d-status"), btn = $("#d-connect");
+    if (!chip) return;
+    chip.classList.toggle("on", s.connected);
+    chip.querySelector("span").textContent = s.connected ? "Board connected" : "Simulation mode";
+    btn.firstChild.nodeValue = s.connected ? "Disconnect" : "Connect board";
+    btn.disabled = !s.supported;
+  }
+  async function toggleBoard() {
+    const B = root.GKBOARD;
+    if (B.state().connected) { await B.disconnect(); note("Disconnected. Answers now come from the simulation, which gives exactly the same result."); return; }
+    note("Choose the port called USB Serial Port in the browser's list.");
+    try {
+      const inf = await B.connect();
+      const n = classes().length;
+      note(inf.classes === n ? `Connected to the board (design version ${inf.version}, ${inf.classes} classes).`
+                             : `Connected, but the board was built for ${inf.classes} classes and this page expects ${n}. Rebuild the bitstream from the same training run.`, inf.classes !== n);
+    } catch (e) {
+      const why = { "unsupported": "This browser cannot talk to the board. Use Chrome or Edge.",
+                    "no-answer": "That port did not answer like the board. Check that the design is programmed, then try the other port.",
+                    "not-board": "Something answered, but it is not this design. Program board\\out\\basys3_demo.bit and try again.",
+                    "checksum": "The board's reply was garbled. Unplug and replug the cable, then connect again." }[e.message];
+      if (e.name === "NotFoundError") note("No port chosen. Press Connect board again when the board is plugged in.");
+      else note(why || "Could not open the port: " + e.message, true);
+    }
+  }
+
+  // ---------------------------------------------------------------- read: compute, ask the board, reveal
+  async function read() {
+    const pix = toPixels($("#pad"));
+    if (!pix) return;
+    $("#d-ok").disabled = true;
+    const r = root.GKCNN.classify(model(), pix);
+    let src = "sim", hw = null, verified = null;
+    if (root.GKBOARD.state().connected) {
+      try {
+        hw = await root.GKBOARD.classify(r.fcDense, r.fcSparse, classes().length);
+        src = "board";
+        verified = hw.predDense === r.predDense && hw.predSparse === r.predSparse &&
+                   hw.scoresDense.every((v, i) => v === r.scoresDense[i]) && hw.scoresSparse.every((v, i) => v === r.scoresSparse[i]);
+      } catch (e) {
+        note(e.message === "timeout" ? "The board did not answer within 2 seconds, so this answer comes from the simulation. Check the cable and press OK again."
+                                     : "The board reported a transfer error, so this answer comes from the simulation.", true);
+      }
+    }
+    const res = {
+      pix, src, verified,
+      predDense: hw ? hw.predDense : r.predDense, predSparse: hw ? hw.predSparse : r.predSparse,
+      scoresDense: hw ? hw.scoresDense : r.scoresDense, scoresSparse: hw ? hw.scoresSparse : r.scoresSparse,
+      cyclesDense: hw ? hw.cyclesDense : SIM_CYCLES.dense, cyclesSparse: hw ? hw.cyclesSparse : SIM_CYCLES.sparse,
+      ms: hw ? hw.roundTripMs : null
+    };
+    lastResult = res; root.GKLAST = res;
+    reveal(res);
+  }
+
+  function topK(scores, scale, k) {
+    const s = scores.map(v => v * scale), mx = Math.max(...s);
+    const e = s.map(v => Math.exp(v - mx)), z = e.reduce((a, b) => a + b, 0);
+    return e.map((v, i) => [i, v / z]).sort((a, b) => b[1] - a[1]).slice(0, k);
+  }
+  const glyph = (k, cls) => isDoodle(k) ? root.GKICONS.icon(label(k), cls) : `<span class="${cls} digit">${label(k)}</span>`;
+
+  function revealHTML(res) {
+    const scale = (model().score_scale || {}).s24 || 0;
+    const top = scale ? topK(res.scoresSparse, scale, 4) : null;
+    const k = res.predSparse, agree = res.predDense === res.predSparse;
+    const pct = Math.round(100 * (1 - res.cyclesSparse / res.cyclesDense));
+    const srcLine = res.src === "board"
+      ? (res.verified ? "Read by the FPGA. Its 40 scores match this page's model bit for bit." : "Read by the FPGA. Its scores differ from this page's model: check that both come from the same training run.")
+      : "Simulation: the same integer arithmetic as the FPGA, computed in this browser.";
+    return `
+      <div class="rv-grid">
+        <div class="rv-answer">
+          <p class="rv-kicker">The board read</p>
+          <div class="rv-glyph" id="rv-glyph">${glyph(k, "rv-big")}</div>
+          <p class="rv-name" id="rv-name">${isDoodle(k) ? label(k) : "the digit " + label(k)}</p>
+          <p class="rv-agree ${agree ? "" : "warn"}">${agree ? "Both cores agree." : `The standard core read ${isDoodle(res.predDense) ? label(res.predDense) : "the digit " + label(res.predDense)}.`}</p>
+          <p class="rv-src"><span class="dot ${res.src}"></span>${srcLine}</p>
+        </div>
+        <div class="rv-side">
+          <div class="rv-block">
+            <h2 class="rv-h">Clock cycles for this drawing</h2>
+            <div class="race-row"><span>Standard</span><i class="rbar dim" style="--w:100%"></i><b data-n="${res.cyclesDense}">0</b></div>
+            <div class="race-row"><span>Ours, 2:4</span><i class="rbar gold" style="--w:${(100 * res.cyclesSparse / res.cyclesDense).toFixed(1)}%"></i><b data-n="${res.cyclesSparse}">0</b></div>
+            <p class="rv-claim">Half the work. Same answer. <span>${pct}% fewer cycles.</span></p>
+          </div>
+          ${top ? `<div class="rv-block">
+            <h2 class="rv-h">How sure it is</h2>
+            ${top.map(([i, p]) => `<div class="conf-row"><span class="conf-ico">${isDoodle(i) ? root.GKICONS.icon(label(i)) : `<b>${label(i)}</b>`}</span>
+              <span class="conf-name">${isDoodle(i) ? label(i) : "digit " + label(i)}</span>
+              <i class="cbar" style="--w:${(100 * p).toFixed(1)}%"></i><span class="conf-pct">${(100 * p).toFixed(p > .995 ? 1 : 0)}%</span></div>`).join("")}
+          </div>` : ""}
+        </div>
+      </div>
+      <div class="rv-actions">
+        <button class="btn btn-ghost" id="rv-again" type="button">Draw another<span class="pulse"></span></button>
+        <button class="btn" id="rv-power" type="button">View power metrics<span class="pulse"></span></button>
+      </div>`;
+  }
+
+  // the signature moment: drawing -> 28x28 pixels -> two cores race -> answer lands
+  function reveal(res) {
+    const stage = $("#draw-stage"), rv = $("#reveal");
+    rv.innerHTML = revealHTML(res);
+    const wire = () => {
+      $("#rv-again").addEventListener("click", () => {
+        rv.hidden = true; stage.hidden = false; clear(); note("");
+        if (G && !reduce) G.from(stage.children, { y: 24, autoAlpha: 0, duration: .5, stagger: .08, ease: "power3.out" });
+      });
+      $("#rv-power").addEventListener("click", () => setTimeout(() => root.GKAPP.go("hardware"), 260));
+    };
+    const countUp = () => rv.querySelectorAll(".race-row b").forEach(b => {
+      const n = Number(b.dataset.n);
+      if (!G || reduce) { b.textContent = n; return; }
+      const o = { v: 0 }; G.to(o, { v: n, duration: 1.4 * n / res.cyclesDense, ease: "none", onUpdate: () => b.textContent = Math.round(o.v) });
+    });
+    if (!G || reduce) { stage.hidden = true; rv.hidden = false; countUp(); wire(); return; }
+
+    // 1. the drawing becomes the 28 x 28 grid the network actually sees (one canvas: cheap to animate)
+    const wrap = stage.querySelector(".pad-wrap");
+    const grid = document.createElement("canvas");
+    grid.className = "pix-grid"; grid.width = 560; grid.height = 560;
+    const g = grid.getContext("2d");
+    for (let i = 0; i < 784; i++) {
+      const x = (i % 28) * 20, y = Math.floor(i / 28) * 20, a = res.pix[i] / 255;
+      g.fillStyle = "rgba(166,189,180,.07)"; g.fillRect(x + 1, y + 1, 18, 18);
+      if (a > 0) { g.fillStyle = `rgba(241,207,114,${a.toFixed(3)})`; g.fillRect(x + 1, y + 1, 18, 18); }
+    }
+    wrap.appendChild(grid);
+    const lanes = `<div class="core-lanes">${"<i></i>".repeat(8)}</div>`;
+    const chip = document.createElement("div");
+    chip.className = "mini-chip";
+    chip.innerHTML = `<div class="core dense"><span>Standard core</span>${lanes}</div><div class="core sparse"><span>Our 2:4 core</span>${lanes}</div>`;
+    stage.querySelector(".draw-side").appendChild(chip);
+    const tDense = 1.6, tSparse = tDense * res.cyclesSparse / res.cyclesDense;
+    const tl = G.timeline({ defaults: { ease: "power3.out" } });
+    tl.to("#pad", { autoAlpha: 0, duration: .35 })
+      .fromTo(grid, { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: .8, ease: "power2.inOut" }, .1)
+      .to(stage.querySelectorAll(".draw-side > :not(.mini-chip)"), { autoAlpha: 0, x: 30, duration: .35, stagger: .04 }, .1)
+      .fromTo(chip, { autoAlpha: 0, x: 40 }, { autoAlpha: 1, x: 0, duration: .5 }, .55)
+      .to(grid, { x: "60%", scale: .18, autoAlpha: 0, duration: .7, ease: "power2.in" }, 1.0)
+      .to(wrap, { autoAlpha: .3, duration: .5 }, 1.4)
+      // 2. both cores run; the 2:4 core finishes in about half the cycles
+      .to(chip.querySelectorAll(".dense .core-lanes i"), { backgroundColor: "rgba(166,189,180,.85)", duration: .12,
+                   stagger: { each: .05, repeat: Math.round(tDense / .5), yoyo: true } }, 1.3)
+      .to(chip.querySelectorAll(".sparse .core-lanes i"), { backgroundColor: "#f1cf72", duration: .12,
+                   stagger: { each: .05, repeat: Math.round(tSparse / .5), yoyo: true } }, 1.3)
+      .to(chip.querySelector(".sparse"), { boxShadow: "0 0 0 3px #d6ab47, 0 0 28px rgba(214,171,71,.5)", duration: .3 }, 1.3 + tSparse)
+      .to(chip.querySelector(".dense"), { boxShadow: "0 0 0 3px #a6bdb4", duration: .3 }, 1.3 + tDense)
+      // 3. the answer lands
+      .to(stage, { autoAlpha: 0, duration: .3 }, 1.3 + tDense + .3)
+      .add(() => { stage.hidden = true; G.set(stage, { autoAlpha: 1 }); rv.hidden = false; wire(); })
+      .from("#rv-glyph", { scale: .3, autoAlpha: 0, duration: .9, ease: "back.out(1.6)" })
+      .from(rv.querySelectorAll(".rv-answer > :not(#rv-glyph)"), { y: 20, autoAlpha: 0, duration: .5, stagger: .08 }, "-=.5")
+      .from(rv.querySelectorAll(".rv-block"), { x: 40, autoAlpha: 0, duration: .6, stagger: .15 }, "-=.6")
+      .from(rv.querySelectorAll(".rbar"), { width: 0, duration: 1.4, ease: "none", stagger: 0 }, "<")
+      .add(countUp, "<")
+      .from(rv.querySelectorAll(".cbar"), { width: 0, duration: .9, stagger: .08 }, "-=.6")
+      .from(".rv-actions", { y: 20, autoAlpha: 0, duration: .5 }, "-=.4");
+    // reset the drawing stage for "Draw another"
+    tl.add(() => { grid.remove(); chip.remove(); G.set(["#pad", wrap], { autoAlpha: 1 });
+                   G.set(stage.querySelectorAll(".draw-side > *"), { clearProps: "all" }); });
+  }
+
+  function key(e) {
+    if (!$("#reveal") || !$("#reveal").hidden) return;
+    if (e.key === "Enter" && !$("#d-ok").disabled) read();
+    if (e.key === "Escape" || e.key === "Backspace") clear();
+  }
+
+  root.GKDEMO = { render, enter, leave, key, last: () => lastResult, toPixels };
+})(window);
