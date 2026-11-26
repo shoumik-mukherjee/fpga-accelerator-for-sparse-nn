@@ -1,0 +1,5 @@
+# Stage C step 4 mutation check (NOT the design): build/stagec_step4_mut/patch_gen_mut.v swaps dy/dx inside each 2x2 window
+# (y = {wy, q[0]}, x = {wx, q[1]}); the testbench must FAIL.
+PG_CHECKS: seq=265680 value=125720 order=15520 skip=0 (row/col 10 positions seen: 0) row=0 end=0
+PG_COUNTS: runs=80 (2 models x 20 images x 2 layers) done_pulses=80
+PG_RESULT: positions=31040 values=531360 errs=406920 FAIL

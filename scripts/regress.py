@@ -202,6 +202,9 @@ def tests(quick):
     # Stage C step 3: requant_pool vs the step-1 dumps (q1/q2) + IntNet.requant edge cases; same SKIP rule
     T.append(dict(name="stagec_requant", srcs=None, stagec="requant", top="tb_requant_pool", gens={}, rt=0,
                   ok=r"RQP_RESULT: .*errs=0 PASS", bad=r"MISMATCH|FAIL"))
+    # Stage C step 4: patch_gen vs python/gen_patch_ref.py (regenerated each run) + im2col of the dumps; same SKIP rule
+    T.append(dict(name="stagec_patch", srcs=None, stagec="patch", top="tb_patch_gen", gens={}, rt=0,
+                  ok=r"PG_RESULT: .*errs=0 PASS", bad=r"MISMATCH|ERROR|FAIL"))
     # Phase-4 benchmark scoreboard (GATED default changed per variant), 20 % duty
     for label, gated, hold in [("bench_base", 0, 0), ("bench_base_hold", 0, 1), ("bench_gated", 1, 0)]:
         T.append(dict(name=label, srcs=None, bench_gated=gated, top="tb_top",
@@ -245,6 +248,21 @@ def run_test(t, sim, py, log_root, timeout):
             shutil.copy(m, wd)
         srcs = NN_RTL + sorted(glob.glob(os.path.join(ROOT, "board", "rtl", "*.v"))) + \
                [os.path.join(ROOT, "board", "tb", t["top"] + ".v")]
+    if t.get("stagec") == "patch":
+        gold = os.path.join(ROOT, "vivado_nn24", "stagec")
+        pairs = [(os.path.join(gold, "board", "q0.mem"), "q0.mem"),
+                 (os.path.join(gold, "board", "dense", "q1.mem"), "q1_d.mem"),
+                 (os.path.join(gold, "board", "s24", "q1.mem"), "q1_s.mem")]
+        missing = [os.path.relpath(s, ROOT) for s, _ in pairs if not os.path.exists(s)]
+        if missing:
+            return None, ("SKIP: %s missing -- regenerate with the torch venv: "
+                          "python python/cnn_24.py --task mix20 --stagec" % missing[0]), log
+        for s, d in pairs:
+            shutil.copy(s, os.path.join(wd, d))
+        rc = sh([py, os.path.join(ROOT, "python", "gen_patch_ref.py"), wd, gold], ROOT, log, 300)
+        if rc:
+            return False, "python/gen_patch_ref.py failed", log
+        srcs = [os.path.join(ROOT, "rtl_nn", "patch_gen.v"), os.path.join(ROOT, "tb", t["top"] + ".v")]
     if t.get("stagec") == "requant":
         gold = os.path.join(ROOT, "vivado_nn24", "stagec")
         mem = os.path.join(ROOT, "board", "mem")
@@ -295,7 +313,7 @@ def run_test(t, sim, py, log_root, timeout):
         it = re.search(r"idle_toggles=(\d+)", out)
         if not it or int(it.group(1)) != 0:
             return False, "gated output toggled while idle", log
-    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*|STAGEC_\w+_RESULT:.*|RQP_RESULT:.*)", out).group(0).strip()
+    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*|STAGEC_\w+_RESULT:.*|RQP_RESULT:.*|PG_RESULT:.*)", out).group(0).strip()
     return True, summary[:110], log
 
 # --------------------------------------------------------------------------

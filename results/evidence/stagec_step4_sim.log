@@ -1,0 +1,43 @@
+# Stage C step 4 xsim run: tb/tb_patch_gen.v + rtl_nn/patch_gen.v, Vivado 2026.1 xsim, dir build/stagec_step4
+# reference: python python/gen_patch_ref.py build/stagec_step4 vivado_nn24/stagec
+## xvlog
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/tb/tb_patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_patch_gen
+## xelab
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.patch_gen
+Compiling module work.tb_patch_gen
+Built simulation snapshot snap
+## xsim
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Thu Nov 26 23:06:03 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+PG_CHECKS: seq=0 value=0 order=0 skip=0 (row/col 10 positions seen: 0) row=0 end=0
+PG_COUNTS: runs=80 (2 models x 20 images x 2 layers) done_pulses=80
+PG_RESULT: positions=31040 values=531360 errs=0 PASS
+$finish called at time : 6250870 ns : File "D:/Shoumik/wt-phase3/tb/tb_patch_gen.v" Line 137
+exit 0
+INFO: [Common 17-206] Exiting xsim at Thu Nov 26 23:06:08 2026...
