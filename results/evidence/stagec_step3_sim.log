@@ -1,0 +1,42 @@
+# Stage C step 3 xsim run: tb/tb_requant_pool.v + rtl_nn/requant_pool.v (1-DSP, saturated sum), Vivado 2026.1 xsim, dir build/stagec_step3
+## xvlog
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/tb/tb_requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_requant_pool
+## xelab
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.requant_pool
+Compiling module work.tb_requant_pool
+Built simulation snapshot snap
+## xsim
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Thu Nov 26 22:26:17 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+RQP_POOL: models=2 images=20 layers=2 samples_in=280320 pooled_checked=70080
+RQP_EDGE: cases=712 out_q_ok=712 rq_q_ok=712 (expected q=0: 315, q=127: 274)
+RQP_RESULT: cases=70792 values_in=281032 errs=0 PASS
+$finish called at time : 3026750 ns : File "D:/Shoumik/wt-phase3/tb/tb_requant_pool.v" Line 155
+exit 0
+INFO: [Common 17-206] Exiting xsim at Thu Nov 26 22:26:20 2026...

@@ -646,3 +646,43 @@ if a.stagec:
         "sc_bias_*.mem: B1[0..7], B2[0..15] | sc_rq_*.mem: M1 S1 M2 S2 | sc_pix.mem: image k at k*784"])
     print("  core layouts -> %s: sc_wd.mem %d rows @%d, sc_w24.mem %d beats @%d, sc_pix.mem %d images"
           % (os.path.abspath(bo), len(rows), DOFF, len(kw_rows), SOFF, len(bsel)))
+
+# ---------------------------------------------------------------- 11. Stage C requant edge cases (--stagec, step 3)
+# <stagec_out>/edge/requant_edge.mem: one case per line, 24 hex = acc(8) B(8) M(4) S(2) q(2), q = IntNet.requant.
+# Per model, conv layer and channel: the step-1 extremes of that layer's sums (board + self-test sets), int32 max/min,
+# 0, both sides of every clamp/step boundary q = 0, 1, 127, 128 (unclamped), and the nearest rounding ties
+# ((acc+B)*M mod 2^S == 2^(S-1)) above and below zero.
+if a.stagec:
+    allpx = pixels(torch.cat([xte[torch.tensor(board_picks())], xte[selftest_order(min(64, len(yte)))]]))
+    ext = {}
+    for n in (idn, ids):
+        t = n.trace(allpx)
+        for L, key in ((1, "c1acc"), (2, "c2acc")):
+            lo, hi = int(t[key].min()), int(t[key].max())
+            ext[L] = (min(lo, ext.get(L, (lo, hi))[0]), max(hi, ext.get(L, (lo, hi))[1]))
+    cases = []
+    for n in (idn, ids):
+        for L, B, M, S in ((1, n.B1, n.M1, n.S1), (2, n.B2, n.M2, n.S2)):
+            sv = np.arange(-(1 << 21), 1 << 21, dtype=np.int64)
+            ties = sv[(sv * M) % (1 << S) == (1 << (S - 1))]
+            for ch in range(len(B)):
+                b = int(B[ch])
+                accs = [ext[L][0], ext[L][1], (1 << 31) - 1, -(1 << 31), 0]
+                for tq in (0, 1, 127, 128):
+                    at = -((-(tq * (1 << S) - (1 << (S - 1)))) // M) - b          # smallest acc with q_unclamped >= tq
+                    accs += [at - 1, at]
+                if len(ties):
+                    pos, neg = ties[ties > 0], ties[ties < 0]
+                    accs += ([int(pos[0]) - b] if len(pos) else []) + ([int(neg[-1]) - b] if len(neg) else [])
+                for acc in accs:
+                    q = int(IntNet.requant(torch.tensor([[[[acc]]]], dtype=torch.long), torch.tensor([b]), M, S).item())
+                    cases.append((acc, b, M, S, q))
+    de = os.path.join(a.stagec_out, "edge")
+    os.makedirs(de, exist_ok=True)
+    write(os.path.join(de, "requant_edge.mem"),
+          ["%08x%08x%04x%02x%02x" % (acc & 0xFFFFFFFF, b & 0xFFFFFFFF, M, S, q) for acc, b, M, S, q in cases])
+    write(os.path.join(de, "requant_edge.txt"), ["acc B M S q"] + ["%d %d %d %d %d" % c for c in cases])
+    qs_ = [c[4] for c in cases]
+    print("  requant edge cases -> %s: %d cases (q=0: %d, q=127: %d, other: %d), layer extremes conv1 %d..%d conv2 %d..%d"
+          % (os.path.abspath(de), len(cases), qs_.count(0), qs_.count(127), len(cases) - qs_.count(0) - qs_.count(127),
+             ext[1][0], ext[1][1], ext[2][0], ext[2][1]))
