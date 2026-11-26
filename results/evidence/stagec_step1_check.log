@@ -1,0 +1,54 @@
+﻿Stage C step 1 check: dumps in vivado_nn24\stagec, weights from dashboard/data/model.js (task mix20, 20 classes)
+
+[board] 20 images
+  q0 from pix                                             15680 values  OK
+  dense conv1 acc from dumped q0                         108160 values  OK
+  dense q1 from dumped conv1 acc                          27040 values  OK
+  dense conv2 acc from dumped q1                          38720 values  OK
+  dense q2 from dumped conv2 acc                           8000 values  OK
+  dense conv2 acc rows/cols 0..9 alone give q2             8000 values  OK
+  dense scores from dumped q2                               400 values  OK
+  dense scores end-to-end from pix.mem                      400 values  OK
+  dense predictions vs index.txt labels                20/20 correct
+  dense scores == board/mem/scores.mem                      400 values  OK
+  dense preds/labels == board/mem/expect.mem                 40 values  OK
+  s24 conv1 acc from dumped q0                           108160 values  OK
+  s24 q1 from dumped conv1 acc                            27040 values  OK
+  s24 conv2 acc from dumped q1                            38720 values  OK
+  s24 q2 from dumped conv2 acc                             8000 values  OK
+  s24 conv2 acc rows/cols 0..9 alone give q2               8000 values  OK
+  s24 scores from dumped q2                                 400 values  OK
+  s24 scores end-to-end from pix.mem                        400 values  OK
+  s24 predictions vs index.txt labels                  20/20 correct
+  s24 scores == board/mem/scores.mem                        400 values  OK
+  s24 preds/labels == board/mem/expect.mem                   40 values  OK
+
+[selftest] 64 images
+  q0 from pix                                             50176 values  OK
+  dense conv1 acc from dumped q0                         346112 values  OK
+  dense q1 from dumped conv1 acc                          86528 values  OK
+  dense conv2 acc from dumped q1                         123904 values  OK
+  dense q2 from dumped conv2 acc                          25600 values  OK
+  dense conv2 acc rows/cols 0..9 alone give q2            25600 values  OK
+  dense scores from dumped q2                              1280 values  OK
+  dense scores end-to-end from pix.mem                     1280 values  OK
+  dense predictions vs index.txt labels                63/64 correct
+  pix == selftest.js pix                                  50176 values  OK
+  labels == selftest.js label                                64 values  OK
+  dense q2 == selftest.js fc_d                            25600 values  OK
+  dense scores == selftest.js sc_d                         1280 values  OK
+  dense preds == selftest.js pred_d                          64 values  OK
+  s24 conv1 acc from dumped q0                           346112 values  OK
+  s24 q1 from dumped conv1 acc                            86528 values  OK
+  s24 conv2 acc from dumped q1                           123904 values  OK
+  s24 q2 from dumped conv2 acc                            25600 values  OK
+  s24 conv2 acc rows/cols 0..9 alone give q2              25600 values  OK
+  s24 scores from dumped q2                                1280 values  OK
+  s24 scores end-to-end from pix.mem                       1280 values  OK
+  s24 predictions vs index.txt labels                  63/64 correct
+  s24 q2 == selftest.js fc_s                              25600 values  OK
+  s24 scores == selftest.js sc_s                           1280 values  OK
+  s24 preds == selftest.js pred_s                            64 values  OK
+
+RESULT: PASS (0 failing checks)
+exit code: 0

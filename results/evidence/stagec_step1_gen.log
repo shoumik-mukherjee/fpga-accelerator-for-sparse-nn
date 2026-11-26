@@ -1,0 +1,47 @@
+﻿data (mix20, 20 classes): train 210000, test 20000 images
+1. dense FP32: loaded data\cnn20_dense.pt
+2. 2:4 model: loaded data\cnn20_24.pt
+
+=== Accuracy on 20000 test images ===
+            dense      2:4 (conv2+fc)
+  FP32      94.61%     94.51%
+  INT8      94.69%     94.43%
+  INT8 2:4 vs FP32 dense: -0.18 points
+  integer-only (board / dashboard / Stage C arithmetic):  dense 94.64%   2:4 94.45%
+  dense integer: digits 98.17% | doodles 91.10% | digit-or-doodle decided right 99.59%
+        per doodle: house 95%  sun 89%  fish 92%  car 97%  star 95%  clock 95%  tree 92%  apple 95%  flower 83%  smiley face 79%
+  2:4   integer: digits 97.77% | doodles 91.12% | digit-or-doodle decided right 99.59%
+        per doodle: house 94%  sun 88%  fish 93%  car 96%  star 94%  clock 95%  tree 93%  apple 95%  flower 83%  smiley face 80%
+
+
+=== Basys-3 demo ROMs (mix20, 20 classes, 3 passes) -> C:\Users\shoum\AppData\Local\Temp\claude\79aebcd3d4f89755\beafc116-289a-478b-b341-055e9e56516c\scratchpad\board_mem ===
+  board integer arithmetic accuracy on 20000 test images: dense 94.64%  2:4 94.45%
+  img0  (test #3    ) 0            | dense 0            ok  | 2:4 0            ok  | input zeros dense 44.5% 2:4 42.0%
+  img1  (test #2    ) 1            | dense 1            ok  | 2:4 1            ok  | input zeros dense 56.5% 2:4 54.2%
+  img2  (test #1    ) 2            | dense 2            ok  | 2:4 2            ok  | input zeros dense 44.0% 2:4 43.5%
+  img3  (test #18   ) 3            | dense 3            ok  | 2:4 3            ok  | input zeros dense 43.0% 2:4 43.0%
+  img4  (test #4    ) 4            | dense 4            ok  | 2:4 4            ok  | input zeros dense 38.5% 2:4 39.2%
+  img5  (test #8    ) 5            | dense 5            ok  | 2:4 5            ok  | input zeros dense 42.8% 2:4 43.2%
+  img6  (test #11   ) 6            | dense 6            ok  | 2:4 6            ok  | input zeros dense 41.2% 2:4 41.0%
+  img7  (test #0    ) 7            | dense 7            ok  | 2:4 7            ok  | input zeros dense 43.0% 2:4 42.0%
+  img8  (test #61   ) 8            | dense 8            ok  | 2:4 8            ok  | input zeros dense 44.2% 2:4 43.5%
+  img9  (test #7    ) 9            | dense 9            ok  | 2:4 9            ok  | input zeros dense 47.0% 2:4 44.0%
+  img10 (test #10000) house        | dense house        ok  | 2:4 house        ok  | input zeros dense 39.0% 2:4 38.2%
+  img11 (test #11000) sun          | dense sun          ok  | 2:4 sun          ok  | input zeros dense 35.2% 2:4 35.5%
+  img12 (test #12000) fish         | dense fish         ok  | 2:4 fish         ok  | input zeros dense 41.2% 2:4 40.2%
+  img13 (test #13000) car          | dense car          ok  | 2:4 car          ok  | input zeros dense 38.2% 2:4 39.5%
+  img14 (test #14000) star         | dense star         ok  | 2:4 star         ok  | input zeros dense 44.2% 2:4 42.5%
+  img15 (test #15000) clock        | dense clock        ok  | 2:4 clock        ok  | input zeros dense 35.8% 2:4 35.8%
+  img16 (test #16000) tree         | dense tree         ok  | 2:4 tree         ok  | input zeros dense 41.5% 2:4 40.0%
+  img17 (test #17000) apple        | dense apple        ok  | 2:4 apple        ok  | input zeros dense 38.5% 2:4 37.2%
+  img18 (test #18000) flower       | dense flower       ok  | 2:4 flower       ok  | input zeros dense 50.0% 2:4 49.5%
+  img19 (test #19000) smiley face  | dense smiley face  ok  | 2:4 smiley face  ok  | input zeros dense 39.2% 2:4 38.8%
+
+=== Dashboard export -> C:\Users\shoum\AppData\Local\Temp\claude\79aebcd3d4f89755\beafc116-289a-478b-b341-055e9e56516c\scratchpad\web ===
+  model.js (52 KB), selftest.js (64 test images)  M/S: dense conv1 10819/22 conv2 14462/22 | 2:4 conv1 12358/22 conv2 9126/21
+
+=== Stage C golden dumps -> D:\Shoumik\wt-phase3\vivado_nn24\stagec ===
+  board    dense 20 images | trace == IntNet (q2, scores) OK | correct 20/20 | c1acc -85680..44487  c2acc -50371..36915
+  board    s24   20 images | trace == IntNet (q2, scores) OK | correct 20/20 | c1acc -92358..38775  c2acc -41140..29703
+  selftest dense 64 images | trace == IntNet (q2, scores) OK | correct 63/64 | c1acc -86360..46019  c2acc -50371..42100
+  selftest s24   64 images | trace == IntNet (q2, scores) OK | correct 63/64 | c1acc -93091..40156  c2acc -41140..33560

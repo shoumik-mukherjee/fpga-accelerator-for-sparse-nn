@@ -49,6 +49,8 @@ ap.add_argument("--board", action="store_true", help="also export the Basys-3 de
 ap.add_argument("--board_out", default=os.path.join("board", "mem"))
 ap.add_argument("--web", action="store_true", help="export the model + self-test vectors for the dashboard")
 ap.add_argument("--web_out", default=os.path.join("dashboard", "data"))
+ap.add_argument("--stagec", action="store_true", help="Stage C golden dumps (every layer) for the board + self-test images")
+ap.add_argument("--stagec_out", default=os.path.join("vivado_nn24", "stagec"))
 a = ap.parse_args()
 
 torch.manual_seed(0)
@@ -274,6 +276,13 @@ class IntNet:
         return q2.flatten(1)
     def scores(self, q):
         return q @ self.w3.t() + self.B3
+    def trace(self, pix):                          # Stage C: every intermediate, same ops as fc_input_pix + scores
+        q0 = torch.div(254 * pix + 255, 510, rounding_mode="floor")
+        a1 = F.conv2d(q0.double(), self.w1.double()).round().long()
+        q1 = F.max_pool2d(self.requant(a1, self.B1, self.M1, self.S1).double(), 2).long()
+        a2 = F.conv2d(q1.double(), self.w2.double()).round().long()
+        q2 = F.max_pool2d(self.requant(a2, self.B2, self.M2, self.S2).double(), 2).long()
+        return {"q0": q0, "c1acc": a1, "q1": q1, "c2acc": a2, "q2": q2, "scores": self.scores(q2.flatten(1))}
     def accuracy(self, x, y):
         sc = self.scores(self.fc_input_pix(pixels(x)))
         return 100.0 * (sc.argmax(1) == y).double().mean().item()
@@ -413,12 +422,8 @@ if a.nimg:
 # Files (board/mem/): wd.mem (NP*400 x 16 hex)  w24.mem / idx24.mem (NP*200 rows)  actd.mem / acts.mem (16384 x 2 hex)
 #   biasd.mem / biass.mem (32 x 8 hex)  labels.mem (32 x 2 hex)  expect.mem: "<label><pred_d><pred_s>" 2 hex each
 #   scores.mem: per image NCLS dense scores then NCLS 2:4 scores (8 hex)   board_info.txt: classes + layout
-if a.board and not MIX:
-    sys.exit("--board is for the demo network: use  --task mix20 --board  (the board RTL is built for 20 classes)")
-if a.board:
-    NP = (NCLS + 7) // 8
-    bo = a.board_out
-    os.makedirs(bo, exist_ok=True)
+def board_picks():
+    """test-set indices of the stored board images (used by --board and --stagec)"""
     if MIX:   # one test image of every class (SW4..0 = class number): the first that BOTH cores classify
               # correctly, so the stand-alone demo shows clean examples (accuracy is reported separately)
         okd = idn.scores(idn.fc_input_pix(pixels(xte))).argmax(1) == yte
@@ -430,6 +435,19 @@ if a.board:
     else:     # the first example of every digit, then the next 6 unused test images
         picks = [int((yte == d).nonzero()[0]) for d in range(10)]
         picks += [i for i in range(len(yte)) if i not in picks][:6]
+    return picks
+
+def selftest_order(NT):
+    """test-set indices of the dashboard self-test images, spread over all classes (used by --web and --stagec)"""
+    return torch.cat([(yte == c).nonzero().view(-1)[:(NT + NCLS - 1) // NCLS] for c in range(NCLS)])[:NT]
+
+if a.board and not MIX:
+    sys.exit("--board is for the demo network: use  --task mix20 --board  (the board RTL is built for 20 classes)")
+if a.board:
+    NP = (NCLS + 7) // 8
+    bo = a.board_out
+    os.makedirs(bo, exist_ok=True)
+    picks = board_picks()
     NB = len(picks)
     sel = torch.tensor(picks)
     bd, bs = idn.B3.numpy(), ids.B3.numpy()
@@ -519,8 +537,7 @@ if a.web:
         json.dump(model, f, separators=(",", ":"))
         f.write(";\n")
     NT = min(64, len(yte))
-    # self-test images spread over all classes
-    order = torch.cat([(yte == c).nonzero().view(-1)[:(NT + NCLS - 1) // NCLS] for c in range(NCLS)])[:NT]
+    order = selftest_order(NT)                     # self-test images spread over all classes
     px = pixels(xte[order])
     fd, fs = idn.fc_input_pix(px), ids.fc_input_pix(px)
     sd, ss = idn.scores(fd), ids.scores(fs)
@@ -536,3 +553,44 @@ if a.web:
     print("  model.js (%d KB), selftest.js (%d test images)  M/S: dense conv1 %d/%d conv2 %d/%d | 2:4 conv1 %d/%d conv2 %d/%d"
           % (os.path.getsize(os.path.join(wo, "model.js")) // 1024, NT,
              idn.M1, idn.S1, idn.M2, idn.S2, ids.M1, ids.S1, ids.M2, ids.S2))
+
+# ---------------------------------------------------------------- 9. Stage C golden dumps (--stagec)
+# Every IntNet intermediate, for checking the on-chip CNN layer by layer (docs/STAGE_C_PLAN.md, section 5 step 1).
+# <stagec_out>/<set>/            set = board (the --board images, same order) | selftest (the --web images)
+#   index.txt    one line per image: test-set index, label
+#   pix.mem      per image 784 x 2 hex   pixels 0..255, [y][x]
+#   q0.mem       per image 784 x 2 hex   q0 = (254p+255)//510, [y][x]
+# <stagec_out>/<set>/<model>/    model = dense (unpruned, dense core) | s24 (2:4, 2:4 core)
+#   c1acc.mem    per image 8x26x26 x 8 hex    conv1 sums (int32, two's complement), [ch][y][x]
+#   q1.mem       per image 8x13x13 x 2 hex    requant + ReLU + 2x2 max-pool, [ch][y][x]
+#   c2acc.mem    per image 16x11x11 x 8 hex   conv2 sums, [ch][y][x]; pool reads only y,x 0..9
+#   q2.mem       per image 16x5x5 x 2 hex     = FC input, flatten order [ch][y][x] (400)
+#   scores.mem   per image NCLS x 8 hex       fc sums + B; pred = first argmax
+# Images are concatenated: image k starts at line k * (values per image).
+if a.stagec:
+    so = a.stagec_out
+    h8 = lambda v: ["%02x" % int(t) for t in v]
+    h32s = lambda v: ["%08x" % (int(t) & 0xFFFFFFFF) for t in v]
+    print("")
+    print("=== Stage C golden dumps -> %s ===" % os.path.abspath(so))
+    for sname, sel in (("board", torch.tensor(board_picks())), ("selftest", selftest_order(min(64, len(yte))))):
+        px = pixels(xte[sel])
+        d0 = os.path.join(so, sname)
+        os.makedirs(d0, exist_ok=True)
+        write(os.path.join(d0, "index.txt"), ["%d %d" % (int(i), int(yte[i])) for i in sel])
+        write(os.path.join(d0, "pix.mem"), h8(px.reshape(-1).tolist()))
+        for mname, net in (("dense", idn), ("s24", ids)):
+            t = net.trace(px)
+            fc_in = net.fc_input_pix(px)                         # the unchanged IntNet path
+            assert (t["q2"].flatten(1) == fc_in).all(), "trace q2 != IntNet.fc_input_pix"
+            assert (t["scores"] == net.scores(fc_in)).all(), "trace scores != IntNet.scores"
+            if mname == "dense":
+                write(os.path.join(d0, "q0.mem"), h8(t["q0"].reshape(-1).tolist()))
+            d = os.path.join(d0, mname)
+            os.makedirs(d, exist_ok=True)
+            for key, fmt in (("c1acc", h32s), ("q1", h8), ("c2acc", h32s), ("q2", h8), ("scores", h32s)):
+                write(os.path.join(d, key + ".mem"), fmt(t[key].reshape(-1).tolist()))
+            pred = t["scores"].argmax(1)
+            print("  %-8s %-5s %2d images | trace == IntNet (q2, scores) OK | correct %d/%d | c1acc %d..%d  c2acc %d..%d"
+                  % (sname, mname, len(sel), int((pred == yte[sel]).sum()), len(sel),
+                     int(t["c1acc"].min()), int(t["c1acc"].max()), int(t["c2acc"].min()), int(t["c2acc"].max())))
