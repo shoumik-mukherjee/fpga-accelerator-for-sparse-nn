@@ -1,0 +1,2340 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 01-oct-2027.
+#-----------------------------------------------------------
+# Vivado v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Sat Oct 31 12:30:52 2026
+# Process ID         : 548
+# Current directory  : D:/Shoumik/wt-phase3
+# Command line       : vivado.exe -mode batch -nojournal -log vivado_nn24\power_nn24.log -source scripts/power_nn24.tcl
+# Log file           : D:/Shoumik/wt-phase3/vivado_nn24/power_nn24.log
+# Journal file       : 
+# Running On         : LAPTOP-VM089JVN
+# Platform           : Windows 11
+# Operating System   : 26200
+# Processor Detail   : Intel(R) Core(TM) Ultra 5 125H
+# CPU Frequency      : 2995 MHz
+# CPU Physical cores : 14
+# CPU Logical cores  : 18
+# Host memory        : 16766 MB
+# Swap memory        : 19327 MB
+# Total Virtual      : 36093 MB
+# Available Virtual  : 4984 MB
+#-----------------------------------------------------------
+source scripts/power_nn24.tcl
+# set out_dir vivado_nn24
+# source $out_dir/flow_nn24.cfg          
+## set period_ns 0.6
+## set impl_period_ns 6.0
+## set ref_ns 10.0
+## set scale 0.060000
+## set sparsities {0 25 50 75 90}
+## set len 512
+## set variants {pbase pgated s24base s24gated}
+# set strips   {tb_nn/dut tb_nn24/dut tb_nn tb_nn24 dut ""}
+# set min_match 90.0
+# set tj_c 40.0
+# set focus 50
+# set quant $scale
+# set eps 1e-6
+# set lowmatch 0
+# if {[info exists argv]} { foreach a $argv { if {$a eq "lowmatch"} { set lowmatch 1 } } }
+# array set ROW {Dyn {Dynamic (W)} Static {Device Static (W)} Clocks Clocks Logic {Slice Logic}
+#                Signals Signals BRAM {Block RAM} DSP DSPs}
+# proc parse_power {txt} {
+#     set d [dict create]
+#     foreach line [split $txt "\n"] {
+#         if {[regexp {^\|\s*([^|]+?)\s*\|\s*(<?)\s*([0-9]*\.?[0-9]+)\s*\|} $line -> n lt v]} {
+#             if {![dict exists $d $n]} { dict set d $n [list $v [expr {$lt eq "<"}]] }
+#         }
+#     }
+#     return $d
+# }
+# proc match_pct {txt} {
+#     if {[regexp {Design Nets Matched\s*\|\s*([0-9.]+)%} $txt -> p]} { return $p }
+#     return -1
+# }
+# proc apply_saif {saif strip} {
+#     reset_switching_activity -all
+#     if {$strip eq ""} { return [catch {read_saif $saif}] }
+#     return [catch {read_saif -strip_path $strip $saif}]
+# }
+# proc best_saif {saif strips} {
+#     set best -1.0; set bs ""
+#     foreach s $strips {
+#         if {[apply_saif $saif $s]} continue
+#         set p [match_pct [report_power -return_string]]
+#         puts "     strip '$s' -> $p%"
+#         if {$p > $best} { set best $p; set bs $s }
+#     }
+#     apply_saif $saif $bs
+#     return [list $best $bs]
+# }
+# proc dump_unannotated {tag} {
+#     global out_dir
+#     set f $out_dir/unannotated_${tag}.rpt
+#     if {[catch {report_switching_activity -list_not_annotated -file $f} e]} {
+#         puts "   note: report_switching_activity -list_not_annotated failed: $e  (see: report_switching_activity -help)"
+#         return
+#     }
+#     set fh [open $f r]; set t [read $fh]; close $fh
+#     puts "   unannotated nets listed in $f; first lines:"
+#     puts [join [lrange [split $t "\n"] 0 40] "\n"]
+# }
+# proc read_txt {f} { if {![file exists $f]} { return "" }; set fh [open $f r]; set t [read $fh]; close $fh; return $t }
+# puts "METHODOLOGY: ${period_ns} ns zero-delay sim of each routed netlist, dynamic x$scale -> [expr {1000.0/$ref_ns}] MHz, static not scaled; quantum $quant mW; SAIF over the compute window only"
+METHODOLOGY: 0.6 ns zero-delay sim of each routed netlist, dynamic x0.060000 -> 100.0 MHz, static not scaled; quantum 0.060000 mW; SAIF over the compute window only
+# puts "             energy/job = dynamic power x window_cycles x $ref_ns ns. All 4 designs run the SAME 2:4-pruned network."
+             energy/job = dynamic power x window_cycles x 10.0 ns. All 4 designs run the SAME 2:4-pruned network.
+# array set R {}
+# array set LB {}
+# array set CYC {}
+# set prelim 0
+# set dumped 0
+# foreach v $variants {
+#     foreach sp $sparsities {
+#         set dcp  $out_dir/impl_${v}.dcp
+#         set saif $out_dir/${v}_s${sp}.saif
+#         foreach f [list $dcp $saif] { if {![file exists $f]} { error "missing $f (run scripts/synth_nn24.tcl)" } }
+#         set ct [read_txt $out_dir/${v}_a${sp}_cycles.txt]
+#         if {![regexp {window_cycles=(\d+)} $ct -> wc]} { error "missing window_cycles for $v a$sp ($out_dir/${v}_a${sp}_cycles.txt)" }
+#         set CYC($v,$sp) $wc
+#         puts "== power: $v  activation sparsity ${sp}%  (window $wc cycles)"
+#         open_checkpoint $dcp
+#         create_clock -period $period_ns -name clk [get_ports clk]
+#         catch {set_operating_conditions -junction_temp $tj_c}
+#         lassign [best_saif $saif $strips] pct bs
+#         puts "   strip '$bs' matched ${pct}%"
+#         if {$pct < $min_match} {
+#             if {!$dumped} { dump_unannotated ${v}_s${sp}; set dumped 1 }
+#             if {!$lowmatch} { error "$v a$sp: only ${pct}% nets annotated" }
+#             set prelim 1
+#         }
+#         set txt [report_power -return_string]
+#         set fh [open $out_dir/${v}_s${sp}_power.rpt w]; puts $fh $txt; close $fh
+#         set p [parse_power $txt]
+#         foreach k {Dyn Static Clocks Logic Signals BRAM DSP} {
+#             set w 0.0; set lb 0
+#             if {[dict exists $p $ROW($k)]} { lassign [dict get $p $ROW($k)] w lb; if {$lb} { set w 0.0005 } }
+#             if {$k eq "Static"} { set R($v,$sp,$k) [expr {$w*1000.0}] } else { set R($v,$sp,$k) [expr {$w*1000.0*$scale}] }
+#             set LB($v,$sp,$k) $lb
+#         }
+#         # energy per job in nJ: mW x cycles x ref_ns ns = pJ
+#         set R($v,$sp,E) [expr {$R($v,$sp,Dyn) * $wc * $ref_ns / 1000.0}]
+#         set LB($v,$sp,E) 0
+#         set R($v,$sp,match) $pct
+#         close_design
+#     }
+# }
+== power: pbase  activation sparsity 0%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.039 . Memory (MB): peak = 331.871 ; gain = 0.914
+INFO: [Device 21-403] Loading part xc7a35tcpg236-1
+Netlist sorting complete. Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.002 . Memory (MB): peak = 791.574 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 907.953 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1457.000 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1457.000 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1457.000 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1467.816 ; gain = 10.816
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1467.816 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.011 . Memory (MB): peak = 1467.816 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.048 . Memory (MB): peak = 1467.816 ; gain = 10.816
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.094 . Memory (MB): peak = 1467.816 ; gain = 18.156
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1467.816 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:15 ; elapsed = 00:00:15 . Memory (MB): peak = 1467.816 ; gain = 1145.676
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+15 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+18 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s0.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+21 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+24 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+27 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+30 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+33 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pbase  activation sparsity 25%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1479.137 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1479.137 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1479.137 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1479.137 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1479.137 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1479.137 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1482.797 ; gain = 3.660
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1482.797 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1482.797 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.048 . Memory (MB): peak = 1482.797 ; gain = 3.660
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.048 . Memory (MB): peak = 1482.797 ; gain = 3.660
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1482.797 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1482.797 ; gain = 3.660
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s25.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pbase  activation sparsity 50%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1483.191 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1483.191 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1483.191 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1483.191 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1483.191 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1483.191 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.017 . Memory (MB): peak = 1490.965 ; gain = 7.773
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1490.965 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.012 . Memory (MB): peak = 1490.965 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.051 . Memory (MB): peak = 1490.965 ; gain = 7.773
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.052 . Memory (MB): peak = 1490.965 ; gain = 7.773
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1490.965 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 1490.965 ; gain = 7.773
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s50.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pbase  activation sparsity 75%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1490.965 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1490.965 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1490.965 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1490.965 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1490.965 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1490.965 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1501.109 ; gain = 10.145
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1501.109 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1501.109 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.044 . Memory (MB): peak = 1501.109 ; gain = 10.145
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.045 . Memory (MB): peak = 1501.109 ; gain = 10.145
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1501.109 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1501.109 ; gain = 10.145
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s75.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pbase  activation sparsity 90%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1502.273 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1502.273 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1502.273 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1502.273 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1502.273 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1502.273 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1508.461 ; gain = 6.188
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1508.461 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.012 . Memory (MB): peak = 1508.461 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.050 . Memory (MB): peak = 1508.461 ; gain = 6.188
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.051 . Memory (MB): peak = 1508.461 ; gain = 6.188
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1508.461 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:09 . Memory (MB): peak = 1508.461 ; gain = 6.188
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s90.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1337
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pbase_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1337 of 1337
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 0%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1508.461 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1508.461 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1508.461 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1508.461 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1508.461 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1508.461 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1514.688 ; gain = 6.227
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1514.688 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1514.688 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.057 . Memory (MB): peak = 1514.688 ; gain = 6.227
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.057 . Memory (MB): peak = 1514.688 ; gain = 6.227
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1514.688 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:07 ; elapsed = 00:00:09 . Memory (MB): peak = 1514.688 ; gain = 6.227
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s0.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 25%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1514.746 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1514.746 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1514.746 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1514.746 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1514.746 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1514.746 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1519.574 ; gain = 4.828
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1519.574 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.012 . Memory (MB): peak = 1519.574 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.050 . Memory (MB): peak = 1519.574 ; gain = 4.828
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.051 . Memory (MB): peak = 1519.574 ; gain = 4.828
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1519.574 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1519.574 ; gain = 4.828
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s25.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 50%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1521.430 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1521.430 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1521.430 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1521.430 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1521.430 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1521.430 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1527.492 ; gain = 6.062
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1527.492 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.011 . Memory (MB): peak = 1527.492 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.048 . Memory (MB): peak = 1527.492 ; gain = 6.062
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.049 . Memory (MB): peak = 1527.492 ; gain = 6.062
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1527.492 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:05 ; elapsed = 00:00:07 . Memory (MB): peak = 1527.492 ; gain = 6.062
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s50.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 75%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1527.902 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1527.902 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1527.902 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1529.617 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1529.617 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1529.617 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.020 . Memory (MB): peak = 1541.898 ; gain = 12.281
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1541.898 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1541.898 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.080 . Memory (MB): peak = 1541.898 ; gain = 12.281
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.081 . Memory (MB): peak = 1541.898 ; gain = 12.281
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1541.898 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1541.898 ; gain = 13.996
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s75.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 90%  (window 521 cycles)
+Command: open_checkpoint vivado_nn24/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1541.898 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1541.898 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1541.898 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1541.898 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1541.898 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1541.898 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.018 . Memory (MB): peak = 1552.305 ; gain = 10.406
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1552.305 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1552.305 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.058 . Memory (MB): peak = 1552.305 ; gain = 10.406
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.061 . Memory (MB): peak = 1552.305 ; gain = 10.406
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1552.305 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1552.305 ; gain = 10.406
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s90.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1368
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/pgated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1368 of 1368
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 0%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1552.305 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1552.305 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1552.305 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1552.305 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1552.305 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1552.305 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1558.992 ; gain = 6.688
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1558.992 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1558.992 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.060 . Memory (MB): peak = 1558.992 ; gain = 6.688
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.061 . Memory (MB): peak = 1558.992 ; gain = 6.688
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1558.992 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1558.992 ; gain = 6.688
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s0.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 25%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1558.992 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1558.992 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1558.992 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1558.992 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1558.992 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1558.992 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.018 . Memory (MB): peak = 1564.375 ; gain = 5.383
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1564.375 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1564.375 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.065 . Memory (MB): peak = 1564.375 ; gain = 5.383
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.066 . Memory (MB): peak = 1564.375 ; gain = 5.383
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1564.375 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:05 ; elapsed = 00:00:06 . Memory (MB): peak = 1564.375 ; gain = 5.383
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s25.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 50%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1564.844 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1564.844 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1564.844 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1564.844 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1564.844 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1564.844 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.017 . Memory (MB): peak = 1571.438 ; gain = 6.594
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.012 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.051 . Memory (MB): peak = 1571.438 ; gain = 6.594
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.052 . Memory (MB): peak = 1571.438 ; gain = 6.594
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1571.438 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:05 ; elapsed = 00:00:07 . Memory (MB): peak = 1571.438 ; gain = 6.594
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s50.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 75%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1571.438 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1571.438 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.060 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.060 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1571.438 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1571.438 ; gain = 0.000
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s75.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 90%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1571.438 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1571.438 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1571.438 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.021 . Memory (MB): peak = 1577.305 ; gain = 5.867
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1577.305 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1577.305 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.062 . Memory (MB): peak = 1577.305 ; gain = 5.867
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.065 . Memory (MB): peak = 1577.305 ; gain = 5.867
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1577.305 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1577.305 ; gain = 5.867
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s90.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1428
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24base_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1428 of 1428
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 0%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1577.305 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1577.305 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1577.305 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1577.305 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1577.305 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1577.305 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.023 . Memory (MB): peak = 1588.293 ; gain = 10.988
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1588.293 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.012 . Memory (MB): peak = 1588.293 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.061 . Memory (MB): peak = 1588.293 ; gain = 10.988
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.063 . Memory (MB): peak = 1588.293 ; gain = 10.988
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1588.293 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 1588.293 ; gain = 10.988
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s0.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 25%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1588.293 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1588.293 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1588.293 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1588.891 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1588.891 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1588.891 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.025 . Memory (MB): peak = 1601.031 ; gain = 12.141
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1601.031 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1601.031 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.072 . Memory (MB): peak = 1601.031 ; gain = 12.141
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.074 . Memory (MB): peak = 1601.031 ; gain = 12.141
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1601.031 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 1601.031 ; gain = 12.738
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s25.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 50%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1601.289 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1601.289 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1601.289 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1601.289 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1601.289 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1601.289 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.019 . Memory (MB): peak = 1606.695 ; gain = 5.406
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.057 . Memory (MB): peak = 1606.695 ; gain = 5.406
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.060 . Memory (MB): peak = 1606.695 ; gain = 5.406
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1606.695 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 1606.695 ; gain = 5.406
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s50.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 75%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1606.695 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1606.695 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.019 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.012 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.052 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.054 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1606.695 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 1606.695 ; gain = 0.000
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s75.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 90%  (window 266 cycles)
+Command: open_checkpoint vivado_nn24/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1606.695 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1606.695 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1606.695 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.019 . Memory (MB): peak = 1609.219 ; gain = 2.523
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1609.219 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.017 . Memory (MB): peak = 1609.219 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.063 . Memory (MB): peak = 1609.219 ; gain = 2.523
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.064 . Memory (MB): peak = 1609.219 ; gain = 2.523
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1609.219 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 1609.219 ; gain = 2.523
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+14 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+17 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s90.saif
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1 of 1459
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+Command: report_power -return_string
+29 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file vivado_nn24/s24gated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file vivado_nn24/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1459 of 1459
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 8 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+# proc f2 {v sp k} { global R LB quant; if {$LB($v,$sp,$k)} { return "<[format %.2f $quant]" }; return [format %.2f $R($v,$sp,$k)] }
+# proc pct {ref x} { if {$ref <= 0} { return "?" }; return [format "%+.1f%" [expr {100.0*($x-$ref)/$ref}]] }
+# set ref pbase
+# set others [lrange $variants 1 end]
+# puts ""
+
+# puts "=== 1. Dynamic power at the same clock (mW @ [expr {1000.0/$ref_ns}] MHz); change vs $ref (negative = saving)[expr {$prelim ? {  ** PRELIMINARY **} : {}}] ==="
+=== 1. Dynamic power at the same clock (mW @ 100.0 MHz); change vs pbase (negative = saving) ===
+# set hdr [format "%5s |" "act%"]
+# foreach v $variants { append hdr [format " %9s" $v] }
+# foreach v $others { append hdr [format " %9s" "d_$v"] }
+# puts $hdr
+ act% |     pbase    pgated   s24base  s24gated  d_pgated d_s24base d_s24gated
+# puts [string repeat - [string length $hdr]]
+------------------------------------------------------------------------------
+# foreach sp $sparsities {
+#     set l [format "%4d% |" $sp]
+#     foreach v $variants { append l [format " %9s" [f2 $v $sp Dyn]] }
+#     foreach v $others { append l [format " %9s" [pct $R($ref,$sp,Dyn) $R($v,$sp,Dyn)]] }
+#     puts $l
+# }
+   0% |     16.62     17.34     23.10     23.40     +4.3%    +39.0%    +40.8%
+  25% |     16.44     17.16     23.04     23.58     +4.4%    +40.1%    +43.4%
+  50% |     15.96     16.62     22.38     22.92     +4.1%    +40.2%    +43.6%
+  75% |     15.30     15.84     21.42     21.90     +3.5%    +40.0%    +43.1%
+  90% |     14.64     15.00     20.52     20.88     +2.5%    +40.2%    +42.6%
+# puts ""
+
+# puts "=== 2. Energy per job (nJ) = dynamic power x compute time; change vs $ref ==="
+=== 2. Energy per job (nJ) = dynamic power x compute time; change vs pbase ===
+# puts "    (equals the dynamic-power change at EQUAL THROUGHPUT, i.e. each design clocked just fast enough for the same jobs/s)"
+    (equals the dynamic-power change at EQUAL THROUGHPUT, i.e. each design clocked just fast enough for the same jobs/s)
+# set hdr [format "%5s |" "act%"]
+# foreach v $variants { append hdr [format " %9s" $v] }
+# foreach v $others { append hdr [format " %9s" "d_$v"] }
+# puts $hdr
+ act% |     pbase    pgated   s24base  s24gated  d_pgated d_s24base d_s24gated
+# puts [string repeat - [string length $hdr]]
+------------------------------------------------------------------------------
+# foreach sp $sparsities {
+#     set l [format "%4d% |" $sp]
+#     foreach v $variants { append l [format " %9.2f" $R($v,$sp,E)] }
+#     foreach v $others { append l [format " %9s" [pct $R($ref,$sp,E) $R($v,$sp,E)]] }
+#     puts $l
+# }
+   0% |     86.59     90.34     61.45     62.24     +4.3%    -29.0%    -28.1%
+  25% |     85.65     89.40     61.29     62.72     +4.4%    -28.4%    -26.8%
+  50% |     83.15     86.59     59.53     60.97     +4.1%    -28.4%    -26.7%
+  75% |     79.71     82.53     56.98     58.25     +3.5%    -28.5%    -26.9%
+  90% |     76.27     78.15     54.58     55.54     +2.5%    -28.4%    -27.2%
+# set l [format "%5s |" "cyc"]
+# foreach v $variants { append l [format " %9s" $CYC($v,[lindex $sparsities 0])] }
+# puts $l
+  cyc |       521       521       266       266
+# set fd [expr {[lsearch -exact $sparsities $focus] >= 0 ? $focus : [lindex $sparsities 0]}]
+# puts ""
+
+# puts "=== 3. Dynamic breakdown at ${fd}% activation sparsity (mW, same clock) ==="
+=== 3. Dynamic breakdown at 50% activation sparsity (mW, same clock) ===
+# set hdr [format "%-8s |" Comp]
+# foreach v $variants { append hdr [format " %9s" $v] }
+# puts $hdr
+Comp     |     pbase    pgated   s24base  s24gated
+# foreach k {Dyn DSP BRAM Logic Signals Clocks} {
+#     set l [format "%-8s |" [expr {$k eq "Dyn" ? "Total" : $k}]]
+#     foreach v $variants { append l [format " %9s" [f2 $v $fd $k]] }
+#     puts $l
+# }
+Total    |     15.96     16.62     22.38     22.92
+DSP      |      1.20      1.20      2.34      2.34
+BRAM     |      8.10      8.10     12.00     12.00
+Logic    |      0.72      0.84      0.72      0.84
+Signals  |      2.10      2.46      2.64      3.00
+Clocks   |      3.90      4.02      4.62      4.74
+# set l [format "%-8s |" Static]
+# foreach v $variants { append l [format " %9s" [f2 $v $fd Static]] }
+# puts $l
+Static   |     77.00     77.00     78.00     78.00
+# puts ""
+
+# puts "=== 4. Area (routed, from <variant>_util.rpt); overhead vs $ref ==="
+=== 4. Area (routed, from <variant>_util.rpt); overhead vs pbase ===
+# proc util {v name} {
+#     global out_dir
+#     set t [read_txt $out_dir/${v}_util.rpt]
+#     if {[regexp "\\|\\s*$name\\s*\\|\\s*(\[0-9.\]+)\\s*\\|" $t -> n]} { return $n }
+#     return "?"
+# }
+# proc wns {v} { global out_dir; if {[regexp {WNS=(-?[0-9.]+)} [read_txt $out_dir/${v}_summary.txt] -> w]} { return $w }; return "?" }
+# puts [format "%-9s | %6s %8s | %6s %8s | %4s | %8s | %7s" design LUT "d_LUT" FF "d_FF" DSP "BRAMtile" WNS]
+design    |    LUT    d_LUT |     FF     d_FF |  DSP | BRAMtile |     WNS
+# set rl [util $ref {Slice LUTs}]
+# set rf [util $ref {Slice Registers}]
+# foreach v $variants {
+#     set lu [util $v {Slice LUTs}]; set ff [util $v {Slice Registers}]
+#     set dl [expr {[string is double -strict $lu] && [string is double -strict $rl] ? [pct $rl $lu] : "?"}]
+#     set df [expr {[string is double -strict $ff] && [string is double -strict $rf] ? [pct $rf $ff] : "?"}]
+#     puts [format "%-9s | %6s %8s | %6s %8s | %4s | %8s | %7s" $v $lu $dl $ff $df [util $v DSPs] [util $v {Block RAM Tile}] [wns $v]]
+# }
+pbase     |     91    +0.0% |    350    +0.0% |    8 |        4 |   1.148
+pgated    |    111   +22.0% |    357    +2.0% |    8 |        4 |   0.330
+s24base   |     88    -3.3% |    417   +19.1% |    8 |      5.5 |   1.377
+s24gated  |    108   +18.7% |    424   +21.1% |    8 |      5.5 |   0.648
+# puts ""
+
+# puts "Targets (Phase-1 slide 12): dynamic power -25..-35% at 25-50% sparsity; LUT overhead < +15%."
+Targets (Phase-1 slide 12): dynamic power -25..-35% at 25-50% sparsity; LUT overhead < +15%.
+# puts "Per-run reports: $out_dir/<variant>_s<sp>_power.rpt"
+Per-run reports: vivado_nn24/<variant>_s<sp>_power.rpt
+INFO: [Common 17-206] Exiting Vivado at Sat Oct 31 12:33:57 2026...

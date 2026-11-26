@@ -38,3 +38,6 @@ hs_err_pid*
 build/
 vivado_nn24/
 board/out/
+# Archived evidence for cited results (tracked on purpose)
+!results/evidence/
+!results/evidence/**

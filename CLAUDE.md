@@ -6,20 +6,19 @@ Current approach: **2:4 structured sparsity** (`rtl_nn/accel24_top.v`), compared
 always-on design (`rtl_nn/accel_top.v`, with/without Phase-2 zero gating).
 Branch `el-phase3`, worktree `D:\Shoumik\wt-phase3` (main checkout: `D:\Shoumik\fpga-accelerator-for-sparse-nn`).
 
-**Done** (from commit history): Step 3b 4-design flow (pbase / pgated / s24base / s24gated);
+### Status (per handoff, numbers not re-verified in this session)
+Done (from commit history): Step 3b 4-design flow (pbase / pgated / s24base / s24gated);
 Step 5 real INT8 MNIST CNN, FC layer on hardware; Step 6 SDF sign-off; Step 7 Stage A/B Basys-3 demo
 + USB-UART; 20-class demo network; dashboard (Welcome / Hardware / How it works).
 
-### Status from handoff (per handoff, numbers not re-verified in this session)
-Source files below are under `vivado_nn24/`, which is **git-ignored**: they exist only in this local worktree.
-Measured, s24base (2:4) vs dense always-on:
+Measured, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` into `results/evidence/`):
 - Energy/inference **-30.3%** (glitch-aware SDF sign-off, mean of img0..4, vs fbase):
-  `vivado_nn24/signoff.log:994`
-- LUTs **-3.3%** (88 vs 91, vs pbase): `vivado_nn24/power_cnn.log:2869` (same in `power_nn24.log:2332`)
-- **Bit-exact**: SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `vivado_nn24/signoff.log:285-293`
-- WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `vivado_nn24/s24base_timing.rpt:141,154`
+  `results/evidence/signoff.log:994`
+- LUTs **-3.3%** (88 vs 91, vs pbase): `results/evidence/power_cnn.log:2869` (same in `results/evidence/power_nn24.log:2332`)
+- **Bit-exact**: SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/signoff.log:285-293`
+- WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `results/evidence/s24base_timing.rpt:141,154`
 - Finding: clock-enable gating saved nothing in Vivado's power model (pgated energy/job +2.3..+3.1% vs
-  fbase; s24gated worse than s24base): `vivado_nn24/power_cnn.log:2806-2810`. Skipping work (2:4) saves energy.
+  fbase; s24gated worse than s24base): `results/evidence/power_cnn.log:2806-2810`. Skipping work (2:4) saves energy.
 
 Demo: 20-class "mix20" network (MNIST digits + 10 Quick, Draw! doodle classes) on Basys-3, with a
 browser dashboard over USB-UART.
@@ -106,4 +105,4 @@ Measured-result sources: `vivado_nn24/*_power.rpt`, `*_util.rpt`, `*_timing.rpt`
 
 ## Notes
 - `PHASE3_HANDOFF.md` was lost; its contents were supplied by the user and are recorded in
-  "Status from handoff" above.
+  "Status" above.

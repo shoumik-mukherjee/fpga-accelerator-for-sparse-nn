@@ -1,0 +1,1 @@
+s24base accel24_top GATE_EN=0 ADDR_W=9 LUT=104 FF=417 DSP=8 BRAM=10 WNS=1.377 WHS=0.105 period=6.0
