@@ -15,16 +15,16 @@ Measured, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` i
 - Energy/inference **-30.3%** (glitch-aware SDF sign-off, mean of img0..4, vs fbase):
   `results/evidence/signoff.log:994`
 - LUTs **-3.3%** (88 vs 91, vs pbase): `results/evidence/power_cnn.log:2869` (same in `results/evidence/power_nn24.log:2332`)
-  88 = Slice LUTs (physical sites, s24base_util.rpt:35); 104 in s24base_summary.txt counts LUT primitives (16 dual-use sites).
+  88 = Slice LUTs (physical sites, `results/evidence/s24base_util.rpt:35`; pbase 91 at `results/evidence/pbase_util.rpt:35`); 104 in `results/evidence/s24base_summary.txt` counts LUT primitives (16 dual-use sites).
 - **Bit-exact**: SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/signoff.log:285-293`
 - WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `results/evidence/s24base_timing.rpt:141,154`
 - Finding: clock-enable gating saved nothing in Vivado's power model (pgated energy/job +2.3..+3.1% vs
   fbase; s24gated worse than s24base): `results/evidence/power_cnn.log:2806-2810`. Skipping work (2:4) saves energy.
 
-Demo: 20-class "mix20" network (MNIST digits + 10 Quick, Draw! doodle classes) on Basys-3, with a
+Demo (per handoff, not file-verified): 20-class "mix20" network (MNIST digits + 10 Quick, Draw! doodle classes) on Basys-3, with a
 browser dashboard over USB-UART.
 
-Board: Basys-3 has arrived; **bring-up not started** (hardware manager, Stage A switches, pyserial ping,
+Board (per handoff, not file-verified): Basys-3 has arrived; **bring-up not started** (hardware manager, Stage A switches, pyserial ping,
 dashboard link). Verified by the user before connecting: ROM files identical after re-export, board
 regression passed, dashboard model re-exported with score_scale and pushed.
 
