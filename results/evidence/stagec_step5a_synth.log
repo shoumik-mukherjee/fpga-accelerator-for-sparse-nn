@@ -1,0 +1,368 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 01-oct-2027.
+#-----------------------------------------------------------
+# Vivado v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Thu Nov 26 23:31:23 2026
+# Process ID         : 3436
+# Current directory  : D:/Shoumik/wt-phase3
+# Command line       : vivado.exe -mode batch -nojournal -log build/synth_conv_runner/synth.log -source scripts/synth_ooc.tcl -tclargs conv_runner patch_gen requant_pool
+# Log file           : D:/Shoumik/wt-phase3/build/synth_conv_runner/synth.log
+# Journal file       : 
+# Running On         : LAPTOP-VM089JVN
+# Platform           : Windows 11
+# Operating System   : 26200
+# Processor Detail   : Intel(R) Core(TM) Ultra 5 125H
+# CPU Frequency      : 2995 MHz
+# CPU Physical cores : 14
+# CPU Logical cores  : 18
+# Host memory        : 16766 MB
+# Swap memory        : 17179 MB
+# Total Virtual      : 33945 MB
+# Available Virtual  : 9842 MB
+#-----------------------------------------------------------
+source scripts/synth_ooc.tcl
+# set top  [lindex $argv 0]
+# set part xc7a35tcpg236-1
+# set out  build/synth_$top
+# file mkdir $out
+# read_verilog rtl_nn/$top.v
+read_verilog: Time (s): cpu = 00:00:27 ; elapsed = 00:00:18 . Memory (MB): peak = 590.688 ; gain = 269.961
+# foreach dep [lrange $argv 1 end] { read_verilog rtl_nn/$dep.v }
+# read_xdc -mode out_of_context constrs/stagec_ooc.xdc
+# synth_design -top $top -part $part -mode out_of_context
+Command: synth_design -top conv_runner -part xc7a35tcpg236-1 -mode out_of_context
+Starting synth_design
+Attempting to get a license for feature 'Vivado_Synthesis' and/or device 'xc7a35t'
+INFO: [Common 17-349] Got license for feature 'Vivado_Synthesis' and/or device 'xc7a35t'
+INFO: [Device 21-403] Loading part xc7a35tcpg236-1
+INFO: [Designutils 20-5008] Incremental synthesis strategy default
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 2 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 35692
+---------------------------------------------------------------------------------
+Starting RTL Elaboration : Time (s): cpu = 00:00:16 ; elapsed = 00:00:17 . Memory (MB): peak = 1351.133 ; gain = 580.547
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'conv_runner' [D:/Shoumik/wt-phase3/rtl_nn/conv_runner.v:14]
+INFO: [Synth 8-6157] synthesizing module 'patch_gen' [D:/Shoumik/wt-phase3/rtl_nn/patch_gen.v:13]
+INFO: [Synth 8-6155] done synthesizing module 'patch_gen' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/patch_gen.v:13]
+INFO: [Synth 8-6157] synthesizing module 'requant_pool' [D:/Shoumik/wt-phase3/rtl_nn/requant_pool.v:15]
+	Parameter N_CH bound to: 16 - type: integer 
+	Parameter CH_W bound to: 4 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'requant_pool' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/requant_pool.v:15]
+INFO: [Synth 8-6155] done synthesizing module 'conv_runner' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/conv_runner.v:14]
+---------------------------------------------------------------------------------
+Finished RTL Elaboration : Time (s): cpu = 00:00:21 ; elapsed = 00:00:23 . Memory (MB): peak = 1475.664 ; gain = 705.078
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:21 ; elapsed = 00:00:24 . Memory (MB): peak = 1475.664 ; gain = 705.078
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 1 : Time (s): cpu = 00:00:21 ; elapsed = 00:00:24 . Memory (MB): peak = 1475.664 ; gain = 705.078
+---------------------------------------------------------------------------------
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1475.664 ; gain = 0.000
+INFO: [Project 1-570] Preparing netlist for logic optimization
+
+Processing XDC Constraints
+Initializing timing engine
+Parsing XDC File [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc]
+Finished Parsing XDC File [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc]
+Completed Processing XDC Constraints
+
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1554.902 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Constraint Validation Runtime : Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.039 . Memory (MB): peak = 1554.902 ; gain = 0.000
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:44 ; elapsed = 00:00:49 . Memory (MB): peak = 1554.902 ; gain = 784.316
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xc7a35tcpg236-1
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:44 ; elapsed = 00:00:49 . Memory (MB): peak = 1554.902 ; gain = 784.316
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying 'set_property' XDC Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished applying 'set_property' XDC Constraints : Time (s): cpu = 00:00:45 ; elapsed = 00:00:49 . Memory (MB): peak = 1554.902 ; gain = 784.316
+---------------------------------------------------------------------------------
+INFO: [Synth 8-802] inferred FSM for state register 'st_reg' in module 'conv_runner'
+---------------------------------------------------------------------------------------------------
+                   State |                     New Encoding |                Previous Encoding 
+---------------------------------------------------------------------------------------------------
+                  S_IDLE |                              000 |                              000
+                  S_STEP |                              001 |                              001
+                  S_LOAD |                              010 |                              010
+                    S_GO |                              011 |                              011
+                  S_WAIT |                              100 |                              100
+                 S_DRAIN |                              101 |                              101
+---------------------------------------------------------------------------------------------------
+INFO: [Synth 8-3354] encoded FSM with state register 'st_reg' using encoding 'sequential' in module 'conv_runner'
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:46 ; elapsed = 00:00:50 . Memory (MB): peak = 1554.902 ; gain = 784.316
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input   41 Bit       Adders := 1     
+	   2 Input   33 Bit       Adders := 1     
+	   4 Input   11 Bit       Adders := 1     
+	   2 Input   11 Bit       Adders := 5     
+	   8 Input   11 Bit       Adders := 1     
+	   2 Input    7 Bit       Adders := 1     
+	   2 Input    5 Bit       Adders := 1     
+	   2 Input    4 Bit       Adders := 2     
+	   2 Input    3 Bit       Adders := 2     
+	   2 Input    2 Bit       Adders := 3     
++---Registers : 
+	              256 Bit    Registers := 1     
+	               41 Bit    Registers := 1     
+	               25 Bit    Registers := 1     
+	               16 Bit    Registers := 1     
+	               15 Bit    Registers := 1     
+	               11 Bit    Registers := 9     
+	                8 Bit    Registers := 3     
+	                7 Bit    Registers := 6     
+	                5 Bit    Registers := 6     
+	                4 Bit    Registers := 10    
+	                3 Bit    Registers := 2     
+	                2 Bit    Registers := 3     
+	                1 Bit    Registers := 40    
++---RAMs : 
+	              112 Bit	(16 X 7 bit)          RAMs := 1     
++---Muxes : 
+	   2 Input   11 Bit        Muxes := 8     
+	   2 Input    9 Bit        Muxes := 2     
+	   2 Input    8 Bit        Muxes := 1     
+	   2 Input    7 Bit        Muxes := 3     
+	   2 Input    5 Bit        Muxes := 1     
+	   2 Input    4 Bit        Muxes := 1     
+	   2 Input    3 Bit        Muxes := 3     
+	   6 Input    3 Bit        Muxes := 2     
+	   2 Input    1 Bit        Muxes := 22    
+	   6 Input    1 Bit        Muxes := 15    
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 90 (col length:60)
+BRAMs: 100 (col length: RAMB18 60 RAMB36 30)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+DSP Report: Generating DSP u_rq/prod2_reg, operation Mode is: (A*B'')'.
+DSP Report: register u_rq/prod2_reg is absorbed into DSP u_rq/prod2_reg.
+DSP Report: register u_rq/prod2_reg is absorbed into DSP u_rq/prod2_reg.
+DSP Report: register u_rq/prod2_reg is absorbed into DSP u_rq/prod2_reg.
+DSP Report: operator u_rq/prod20 is absorbed into DSP u_rq/prod2_reg.
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:55 ; elapsed = 00:01:01 . Memory (MB): peak = 1558.141 ; gain = 787.555
+---------------------------------------------------------------------------------
+ Sort Area is  u_rq/prod2_reg_0 : 0 0 : 2842 2842 : Used 1 time 0
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+Distributed RAM: Preliminary Mapping Report (see note below)
++------------+-------------+-----------+----------------------+---------------+
+|Module Name | RTL Object  | Inference | Size (Depth x Width) | Primitives    | 
++------------+-------------+-----------+----------------------+---------------+
+|conv_runner | u_rq/mx_reg | Implied   | 16 x 7               | RAM16X1S x 7  | 
++------------+-------------+-----------+----------------------+---------------+
+
+Note: The table above is a preliminary report that shows the Distributed RAMs at the current stage of the synthesis flow. Some Distributed RAMs may be reimplemented as non Distributed RAM primitives later in the synthesis flow. Multiple instantiated RAMs are reported only once.
+
+DSP: Preliminary Mapping Report (see note below. The ' indicates corresponding REG is set)
++------------+-------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|Module Name | DSP Mapping | A Size | B Size | C Size | D Size | P Size | AREG | BREG | CREG | DREG | ADREG | MREG | PREG | 
++------------+-------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|conv_runner | (A*B'')'    | 25     | 16     | -      | -      | 41     | 0    | 2    | -    | -    | -     | 1    | 0    | 
++------------+-------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+
+Note: The table above is a preliminary report that shows the DSPs inferred at the current stage of the synthesis flow. Some DSP may be reimplemented as non DSP primitives later in the synthesis flow. Multiple instantiated DSPs are reported only once.
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying XDC Timing Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Applying XDC Timing Constraints : Time (s): cpu = 00:01:16 ; elapsed = 00:01:23 . Memory (MB): peak = 1732.703 ; gain = 962.117
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:01:19 ; elapsed = 00:01:27 . Memory (MB): peak = 1777.848 ; gain = 1007.262
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+Distributed RAM: Final Mapping Report
++------------+-------------+-----------+----------------------+---------------+
+|Module Name | RTL Object  | Inference | Size (Depth x Width) | Primitives    | 
++------------+-------------+-----------+----------------------+---------------+
+|conv_runner | u_rq/mx_reg | Implied   | 16 x 7               | RAM16X1S x 7  | 
++------------+-------------+-----------+----------------------+---------------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:01:20 ; elapsed = 00:01:28 . Memory (MB): peak = 1780.906 ; gain = 1010.320
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:01:31 ; elapsed = 00:01:40 . Memory (MB): peak = 2027.113 ; gain = 1256.527
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:01:31 ; elapsed = 00:01:40 . Memory (MB): peak = 2027.113 ; gain = 1256.527
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Rebuilding User Hierarchy
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Rebuilding User Hierarchy : Time (s): cpu = 00:01:31 ; elapsed = 00:01:41 . Memory (MB): peak = 2027.113 ; gain = 1256.527
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Ports
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Ports : Time (s): cpu = 00:01:31 ; elapsed = 00:01:41 . Memory (MB): peak = 2027.113 ; gain = 1256.527
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:01:32 ; elapsed = 00:01:41 . Memory (MB): peak = 2027.113 ; gain = 1256.527
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Nets
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Nets : Time (s): cpu = 00:01:32 ; elapsed = 00:01:41 . Memory (MB): peak = 2027.113 ; gain = 1256.527
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+Static Shift Register Report:
++------------+-------------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+|Module Name | RTL Name          | Length | Width | Reset Signal | Pull out first Reg | Pull out last Reg | SRL16E | SRLC32E | 
++------------+-------------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+|conv_runner | u_rq/rq_ch_reg[3] | 4      | 4     | NO           | NO                 | YES               | 4      | 0       | 
+|conv_runner | u_rq/l4_reg       | 4      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|conv_runner | u_rq/f4_reg       | 4      | 1     | NO           | NO                 | YES               | 1      | 0       | 
++------------+-------------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+DSP Final Report (the ' indicates corresponding REG is set)
++------------+-------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|Module Name | DSP Mapping | A Size | B Size | C Size | D Size | P Size | AREG | BREG | CREG | DREG | ADREG | MREG | PREG | 
++------------+-------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|conv_runner | (A*B'')'    | 30     | 15     | -      | -      | 40     | 0    | 2    | -    | -    | -     | 0    | 1    | 
++------------+-------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+
+
+Report BlackBoxes: 
++-+--------------+----------+
+| |BlackBox name |Instances |
++-+--------------+----------+
++-+--------------+----------+
+
+Report Cell Usage: 
++------+---------+------+
+|      |Cell     |Count |
++------+---------+------+
+|1     |CARRY4   |    39|
+|2     |DSP48E1  |     1|
+|3     |LUT1     |     8|
+|4     |LUT2     |    72|
+|5     |LUT3     |    58|
+|6     |LUT4     |    87|
+|7     |LUT5     |    40|
+|8     |LUT6     |   222|
+|9     |MUXF7    |     1|
+|10    |RAM16X1S |     7|
+|11    |SRL16E   |     6|
+|12    |FDRE     |   578|
+|13    |FDSE     |    24|
++------+---------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:01:32 ; elapsed = 00:01:41 . Memory (MB): peak = 2027.113 ; gain = 1256.527
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 0 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:01:06 ; elapsed = 00:01:36 . Memory (MB): peak = 2027.113 ; gain = 1177.289
+Synthesis Optimization Complete : Time (s): cpu = 00:01:32 ; elapsed = 00:01:41 . Memory (MB): peak = 2027.113 ; gain = 1256.527
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.011 . Memory (MB): peak = 2036.254 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 48 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Parsing XDC File [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc]
+INFO: [Vivado 12-4761] HD.CLK_SRC property is set on port clk. The net connecting to the port drives either clock PIN or hierarchical black box. Use the create_clock constraint to create a clock on this port prior to setting HD.CLK_SRC.  [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc:3]
+Finished Parsing XDC File [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc]
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 2039.930 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 7 instances were transformed.
+  RAM16X1S => RAM32X1S (RAMS32): 7 instances
+
+Synth Design complete | Checksum: 6df6bca4
+INFO: [Common 17-83] Releasing license: Vivado_Synthesis
+24 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:01:42 ; elapsed = 00:01:57 . Memory (MB): peak = 2039.941 ; gain = 1449.254
+# report_utilization    -file $out/util.rpt
+# report_timing_summary -file $out/timing.rpt
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -1, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 2 CPUs
+report_timing_summary: Time (s): cpu = 00:00:14 ; elapsed = 00:00:16 . Memory (MB): peak = 2039.941 ; gain = 0.000
+# set lat [llength [get_cells -quiet -hier -filter {PRIMITIVE_TYPE =~ REGISTER.LATCH.*}]]
+# puts "OOC_SYNTH: top=$top latches=$lat WNS=[get_property SLACK [get_timing_paths -delay_type max -max_paths 1]] (10 ns)"
+OOC_SYNTH: top=conv_runner latches=0 WNS=3.328 (10 ns)
+INFO: [Common 17-206] Exiting Vivado at Thu Nov 26 23:33:59 2026...

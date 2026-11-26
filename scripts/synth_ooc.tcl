@@ -1,12 +1,14 @@
 # scripts/synth_ooc.tcl -- out-of-context synthesis of one Stage C module alone (10 ns clock, as on the board)
 # Usage (project root):
-#   vivado -mode batch -nojournal -log build/synth_<top>/synth.log -source scripts/synth_ooc.tcl -tclargs <top>
-# Reads rtl_nn/<top>.v and constrs/stagec_ooc.xdc; writes build/synth_<top>/util.rpt and timing.rpt.
+#   vivado -mode batch -nojournal -log build/synth_<top>/synth.log -source scripts/synth_ooc.tcl -tclargs <top> [<dep> ...]
+# Reads rtl_nn/<top>.v (+ rtl_nn/<dep>.v for each submodule) and constrs/stagec_ooc.xdc;
+# writes build/synth_<top>/util.rpt and timing.rpt.
 set top  [lindex $argv 0]
 set part xc7a35tcpg236-1
 set out  build/synth_$top
 file mkdir $out
 read_verilog rtl_nn/$top.v
+foreach dep [lrange $argv 1 end] { read_verilog rtl_nn/$dep.v }
 read_xdc -mode out_of_context constrs/stagec_ooc.xdc
 synth_design -top $top -part $part -mode out_of_context
 report_utilization    -file $out/util.rpt

@@ -1,0 +1,98 @@
+# Stage C step 5a xsim run: tb/tb_conv_runner.v + rtl_nn/*.v (cores, requant_pool, patch_gen unchanged), Vivado 2026.1 xsim, dir build/stagec_step5a
+## xvlog
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/accel24_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/accel_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/accel_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/pe_array.v" into library work
+INFO: [VRFC 10-311] analyzing module pe_array
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v" into library work
+INFO: [VRFC 10-311] analyzing module simple_dp_bram
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/sparse_mac.v" into library work
+INFO: [VRFC 10-311] analyzing module sparse_mac
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/stream_rd_24.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/rtl_nn/stream_rd_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase3/tb/tb_conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_conv_runner
+## xelab
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.patch_gen
+Compiling module work.requant_pool
+Compiling module work.conv_runner
+Compiling module work.accel_ctrl(ADDR_W=11)
+Compiling module work.stream_rd_ctrl(ADDR_W=11)
+Compiling module work.simple_dp_bram(ADDR_W=11)
+Compiling module work.sparse_mac(GATE_EN=0)
+Compiling module work.pe_array(GATE_EN=0)
+Compiling module work.accel_top(ADDR_W=11,GATE_EN=0)
+Compiling module work.accel_ctrl(ADDR_W=10)
+Compiling module work.stream_rd_24(ADDR_W=10)
+Compiling module work.simple_dp_bram
+Compiling module work.simple_dp_bram(DATA_W=16)
+Compiling module work.simple_dp_bram(ADDR_W=11,DATA_W=...
+Compiling module work.accel24_top(ADDR_W=10,GATE_EN=0)
+Compiling module work.tb_conv_runner
+Built simulation snapshot snap
+## xsim
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Thu Nov 26 23:29:52 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+CR: img 0 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=864180000)
+CR: img 1 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=1707620000)
+CR: img 2 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=2551060000)
+CR: img 3 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=3394500000)
+CR: img 4 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=4237940000)
+CR: img 5 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=5081380000)
+CR: img 6 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=5924820000)
+CR: img 7 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=6768260000)
+CR: img 8 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=7611700000)
+CR: img 9 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=8455140000)
+CR: img 10 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=9298580000)
+CR: img 11 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=10142020000)
+CR: img 12 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=10985460000)
+CR: img 13 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=11828900000)
+CR: img 14 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=12672340000)
+CR: img 15 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=13515780000)
+CR: img 16 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=14359220000)
+CR: img 17 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=15202660000)
+CR: img 18 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=16046100000)
+CR: img 19 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=16889540000)
+CR_LAYERS: conv1_dense=0 conv1_s24=0 conv2_dense=0 conv2_s24=0 errors (each over 20 images)
+CR_RULES: weight_rows_changed=0 (dense rows 0..2046 + 2:4 rows/idx 0..1023) act_loads_not_row2047=0 step_while_busy=0 capture_while_serializing=0 bad_or_dup_writes=0
+CR_CYCLES (start..done, image 0): conv1_dense=21648 conv1_s24=21648 conv2_dense=24016 conv2_s24=17016
+CR_RESULT: runs=80 values=70080 errs=0 PASS
+$finish called at time : 16889540 ns : File "D:/Shoumik/wt-phase3/tb/tb_conv_runner.v" Line 185
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 20260 KB (Peak: 20260 KB), Simulation CPU Usage: 22952 ms
+INFO: [Common 17-206] Exiting xsim at Thu Nov 26 23:30:18 2026...

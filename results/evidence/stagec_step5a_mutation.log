@@ -1,0 +1,9 @@
+# Stage C step 5a mutation checks (NOT the design), 2 images each; both must FAIL.
+# align: conv_runner drives c_ld_row from a_row (no 1-clock delay to match the registered BRAM read)
+CR_LAYERS: conv1_dense=2704 conv1_s24=2704 conv2_dense=800 conv2_s24=589 errors (each over 20 images)
+CR_RULES: weight_rows_changed=0 (dense rows 0..2046 + 2:4 rows/idx 0..1023) act_loads_not_row2047=0 step_while_busy=0 capture_while_serializing=0 bad_or_dup_writes=0
+CR_RESULT: runs=8 values=7008 errs=6797 FAIL
+# wrow: the TB wrapper points accel_top ld_addr_w at the patch row instead of reserved row 2047
+CR_LAYERS: conv1_dense=0 conv1_s24=0 conv2_dense=0 conv2_s24=0 errors (each over 20 images)
+CR_RULES: weight_rows_changed=72 (dense rows 0..2046 + 2:4 rows/idx 0..1023) act_loads_not_row2047=38736 step_while_busy=0 capture_while_serializing=0 bad_or_dup_writes=0
+CR_RESULT: runs=8 values=7008 errs=38808 FAIL
