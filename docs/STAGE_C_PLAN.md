@@ -2,8 +2,7 @@
 
 Goal: run conv1 → pool → conv2 → pool → FC on chip (xsim first, Basys-3 later), bit-exact with IntNet.
 Status: **decision confirmed by the user: option C** (see section 4). Nothing here has been built or simulated yet.
-Labels: **[file]** = read from the cited file; **[computed]** = arithmetic on [file] facts;
-**[estimate]** = depends on an assumption that is stated next to it.
+Labels: **[file]** = read from the cited file; **[computed]** = arithmetic on [file] facts; **[estimate]** = rests on a stated assumption.
 
 ## 1. Model inventory
 
@@ -177,7 +176,8 @@ must also show a faster or more parallel conv engine; that would be a new design
 3. **RTL `requant_pool`:** (acc+B)·M rounding shift, clamp 0..127, 2×2 max over a 2-row window, with `tb_requant_pool`.
    *Done:* matches step-1 q1/q2 for all images. No latches, 0 synth warnings in an OOC run.
 4. **RTL `patch_gen` (im2col address generator):** [in][kh][kw] order, conv2 positions 0..9 × 0..9 only, with `tb_patch_gen`.
-   *Done:* the generated address stream equals a Python reference for both layers.
+   **Hard requirement:** positions in 2×2-pool-window order (4 consecutive = one window); `requant_pool` assumes it.
+   *Done:* the generated address stream equals a Python reference for both layers, and the TB checks the window order.
 5. **RTL `conv_seq`** (layer sequencer driving the existing cores + feature-map BRAMs), with `tb_stagec_core` running
    all layers for both models in xsim.
    **Hard rule:** `accel_top` writes a weight row and a data row on the same `ld_we`, so every activation load must

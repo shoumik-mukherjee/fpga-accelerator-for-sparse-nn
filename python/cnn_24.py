@@ -634,6 +634,10 @@ if a.stagec:
     write(os.path.join(bo, "sc_w24.mem"), pack8(kw_rows))
     write(os.path.join(bo, "sc_idx24.mem"), pack2(ki_rows))
     for tag, n in (("d", idn), ("s", ids)):
+        for M_, S_ in ((n.M1, n.S1), (n.M2, n.S2)):
+            assert S_ <= 30 and (1 << 13) <= M_ <= (1 << 14), (
+                "model %s: M=%d S=%d outside 2^13 <= M <= 2^14, S <= 30 -- rtl_nn/requant_pool.v saturates acc+B to "
+                "25 bits and is only exact in that range" % (tag, M_, S_))
         write(os.path.join(bo, "sc_bias_%s.mem" % tag), h32s(list(n.B1.tolist()) + list(n.B2.tolist())))
         write(os.path.join(bo, "sc_rq_%s.mem" % tag), h32s([n.M1, n.S1, n.M2, n.S2]))
     bsel = torch.tensor(board_picks())
