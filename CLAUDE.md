@@ -1,0 +1,109 @@
+# CLAUDE.md
+
+## 1. Project
+Low-power FPGA accelerator for sparse neural-network inference.
+Current approach: **2:4 structured sparsity** (`rtl_nn/accel24_top.v`), compared against a dense
+always-on design (`rtl_nn/accel_top.v`, with/without Phase-2 zero gating).
+Branch `el-phase3`, worktree `D:\Shoumik\wt-phase3` (main checkout: `D:\Shoumik\fpga-accelerator-for-sparse-nn`).
+
+**Done** (from commit history): Step 3b 4-design flow (pbase / pgated / s24base / s24gated);
+Step 5 real INT8 MNIST CNN, FC layer on hardware; Step 6 SDF sign-off; Step 7 Stage A/B Basys-3 demo
++ USB-UART; 20-class demo network; dashboard (Welcome / Hardware / How it works).
+
+### Status from handoff (per handoff, numbers not re-verified in this session)
+Source files below are under `vivado_nn24/`, which is **git-ignored**: they exist only in this local worktree.
+Measured, s24base (2:4) vs dense always-on:
+- Energy/inference **-30.3%** (glitch-aware SDF sign-off, mean of img0..4, vs fbase):
+  `vivado_nn24/signoff.log:994`
+- LUTs **-3.3%** (88 vs 91, vs pbase): `vivado_nn24/power_cnn.log:2869` (same in `power_nn24.log:2332`)
+- **Bit-exact**: SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `vivado_nn24/signoff.log:285-293`
+- WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `vivado_nn24/s24base_timing.rpt:141,154`
+- Finding: clock-enable gating saved nothing in Vivado's power model (pgated energy/job +2.3..+3.1% vs
+  fbase; s24gated worse than s24base): `vivado_nn24/power_cnn.log:2806-2810`. Skipping work (2:4) saves energy.
+
+Demo: 20-class "mix20" network (MNIST digits + 10 Quick, Draw! doodle classes) on Basys-3, with a
+browser dashboard over USB-UART.
+
+Board: Basys-3 has arrived; **bring-up not started** (hardware manager, Stage A switches, pyserial ping,
+dashboard link). Verified by the user before connecting: ROM files identical after re-export, board
+regression passed, dashboard model re-exported with score_scale and pushed.
+
+**Next step: Stage C** = the whole CNN on the FPGA. Open decision: whether both models' conv stacks run
+on one shared engine. **NOT confirmed. Do not start Stage C until the user confirms.**
+Remaining roadmap after Stage C: board bring-up, final report, PPT, paper.
+
+## 2. Repo map
+| Path | Contents |
+|---|---|
+| `rtl_nn/` | Accelerator RTL (single source): `accel24_top.v` (2:4 top), `stream_rd_24.v`, `accel_top.v` (dense top), `accel_ctrl.v`, `pe_array.v`, `sparse_mac.v`, `stream_rd_ctrl.v`, `simple_dp_bram.v` |
+| `rtl/` | `mac_array_top.v` only: Phase-4 MAC-array power benchmark |
+| `tb/` | Self-checking testbenches: `tb_nn24.v` (2:4), `tb_nn.v` (dense), `tb_accel_top.v`, `tb_pe_array_replay.v`, `tb_read_path.v`, `tb_top.v`, GUI/wave demos |
+| `board/` | Basys-3 demo: `rtl/basys3_top.v` + uart_rx/tx, seg7, bin2bcd; `basys3.xdc`; `build_board.tcl`; `mem/` ROMs; `tb/tb_board*.v`; `out/` (ignored) |
+| `python/` | `golden_model.py`, `gen_24.py` (2:4 pruning + golden vectors), `gen_sparse.py`, `gen_vectors.py`, `cnn_24.py` (MNIST/mix20 CNN, IntNet, `--board`/`--web` export), `requirements.txt` |
+| `scripts/` | `regress.py` (one-command regression); `synth_nn24.tcl`, `power_nn24.tcl`, `signoff_nn24.tcl` (Phase 3 flow); `export_dash.py`; older flows `synth_nn/top.tcl`, `power_nn/top.tcl`, `measure_power.tcl`, `power_demo_*.tcl`; SAIF repair `fix_saif.py`, `check_saif_fix.tcl`; `synth_check.tcl` |
+| `constrs/` | `accel_ooc.xdc` (out-of-context constraints) |
+| `constraints/`, `docs/`, `mem/` | Empty (`.gitkeep` only) |
+| `dashboard/` | Browser dashboard: `index.html`, `selftest.html`, `js/` (`cnn.js` = bit-exact IntNet), `data/hw.js` (from `export_dash.py`) |
+| `vivado_out/` | Committed Phase-4 reports (power/timing/util, baseline vs gated) |
+| `vivado_nn24/`, `vivado_nn/`, `build/`, `data/`, `ref/` | Generated outputs (git-ignored) |
+
+## 3. Toolchain
+- Windows 11, PowerShell. Give every command in PowerShell syntax.
+- Vivado v2026.1 (as the logs show), installed at `D:\vivado\2026.1\Vivado`. **xsim only; never use
+  iverilog** (no `regress.py --sim iverilog`). `regress.py` finds xsim via `XILINX_VIVADO`, `--vivado <dir>`, or that path.
+- Python: this worktree has no `.venv`. Activate the main checkout's venv:
+  `D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\Activate.ps1`
+  Packages: `python/requirements.txt` (numpy, torch cpu, pyserial, ...).
+- Board: Digilent Basys 3, part `xc7a35tcpg236-1`, 100 MHz clock on pin W5. USB-UART (RsRx B18,
+  RsTx A18) shares the PROG micro-USB with JTAG programming.
+
+## 4. How to run (project root; commands as documented in the scripts)
+Regression (run after every RTL change):
+```powershell
+python scripts/regress.py              # full run (xsim)
+python scripts/regress.py --quick      # sparsity sweep only at 50 %
+python scripts/regress.py --list       # list tests
+python scripts/regress.py -k nn        # only tests whose name contains "nn"
+```
+Test data / models:
+```powershell
+python python/gen_24.py [out_dir]      # 2:4 vectors (synth_nn24.tcl generates them if missing)
+python python/cnn_24.py                # train/reuse, evaluate, export FC layer to vivado_nn24/cnn
+python python/cnn_24.py --task mix20   # 20-class demo network
+python python/cnn_24.py --board        # Basys-3 ROMs -> board/mem/
+python python/cnn_24.py --web          # model + self-test -> dashboard/data/
+```
+Synthesis, power, sign-off (Phase 3):
+```powershell
+vivado -mode batch -source scripts/synth_nn24.tcl [-tclargs force] [-tclargs cnn]
+vivado -mode batch -source scripts/power_nn24.tcl -log vivado_nn24/power_nn24.log
+vivado -mode batch -source scripts/power_nn24.tcl -tclargs cnn       # after synth_nn24 -tclargs cnn
+vivado -mode batch -nojournal -log vivado_nn24/signoff.log -source scripts/signoff_nn24.tcl
+```
+Board bitstream (build only; programming needs explicit OK, see rules):
+```powershell
+vivado -mode batch -nojournal -log board/build_board.log -source board/build_board.tcl
+```
+Dashboard data from measured logs:
+```powershell
+python scripts/export_dash.py
+python scripts/export_dash.py --power vivado_nn24/power_cnn.log --signoff vivado_nn24/signoff.log
+```
+Measured-result sources: `vivado_nn24/*_power.rpt`, `*_util.rpt`, `*_timing.rpt`, `*_summary.txt`,
+`vivado_nn24/power_*.log`, `vivado_nn24/signoff.log`, `vivado_nn24/signoff/`, `board/out/{timing,util,drc}.rpt`,
+`build/regress/` logs; accuracy from `python/cnn_24.py` output.
+
+## 5. Rules
+- RTL must be synthesizable Verilog: no latches, aim for 0 synthesis warnings.
+- Every RTL change is followed by the regression (`python scripts/regress.py`); results must stay
+  bit-exact against the NumPy golden model.
+- Honesty: label every number as **measured** (cite the report/log file it came from) or **expected**.
+  Never invent or estimate numbers and present them as results.
+- Work one step at a time. After each step, stop and report what changed and what was verified.
+- Never `git push`, merge, rebase, or delete branches without explicit OK. Commit only when asked.
+- Do not program the board or open the hardware manager unless asked.
+- Keep explanations short; prefer showing the command and the result.
+
+## Notes
+- `PHASE3_HANDOFF.md` was lost; its contents were supplied by the user and are recorded in
+  "Status from handoff" above.
