@@ -211,6 +211,11 @@ def tests(quick):
     # Stage C step 5b: whole CNN on chip (stagec_top), pixels in, scores out, vs scores.mem/expect.mem + per-layer dumps
     T.append(dict(name="stagec_top", srcs=None, stagec="top", top="tb_stagec_top", gens={}, rt=0,
                   ok=r"TOP_RESULT: .*errs=0 PASS", bad=r"MISMATCH|FAIL"))
+    # Stage C step 6: the Stage C board top (whole CNN from pixels): button path + UART pixel frames
+    T.append(dict(name="board_stagec", srcs=None, board=True, top="tb_board_stagec", gens={}, rt=0,
+                  ok=r"BOARDC_RESULT: images=20 errs=0 ", bad=r"ERROR"))
+    T.append(dict(name="board_stagec_uart", srcs=None, board=True, top="tb_board_stagec_uart", gens={}, rt=0,
+                  ok=r"UARTC_RESULT: frames=20 runs=21 errs=0", bad=r"ERROR"))
     # Phase-4 benchmark scoreboard (GATED default changed per variant), 20 % duty
     for label, gated, hold in [("bench_base", 0, 0), ("bench_base_hold", 0, 1), ("bench_gated", 1, 0)]:
         T.append(dict(name=label, srcs=None, bench_gated=gated, top="tb_top",
@@ -350,7 +355,7 @@ def run_test(t, sim, py, log_root, timeout):
         it = re.search(r"idle_toggles=(\d+)", out)
         if not it or int(it.group(1)) != 0:
             return False, "gated output toggled while idle", log
-    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*|STAGEC_\w+_RESULT:.*|RQP_RESULT:.*|PG_RESULT:.*|CR_RESULT:.*|TOP_RESULT:.*)", out).group(0).strip()
+    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*|STAGEC_\w+_RESULT:.*|RQP_RESULT:.*|PG_RESULT:.*|CR_RESULT:.*|TOP_RESULT:.*|BOARDC_RESULT:.*|UARTC_RESULT:.*)", out).group(0).strip()
     return True, summary[:110], log
 
 # --------------------------------------------------------------------------
