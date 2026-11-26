@@ -73,6 +73,11 @@ python python/cnn_24.py --task mix20   # 20-class demo network
 python python/cnn_24.py --board        # Basys-3 ROMs -> board/mem/
 python python/cnn_24.py --web          # model + self-test -> dashboard/data/
 ```
+Stage C golden dumps + check (as run in step 1; `$s` = scratch dir, board/web outputs there were diffed vs committed):
+```powershell
+& D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe python/cnn_24.py --task mix20 --stagec --board --board_out "$s\board_mem" --web --web_out "$s\web"
+& D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe python/check_stagec.py
+```
 Synthesis, power, sign-off (Phase 3):
 ```powershell
 vivado -mode batch -source scripts/synth_nn24.tcl [-tclargs force] [-tclargs cnn]
