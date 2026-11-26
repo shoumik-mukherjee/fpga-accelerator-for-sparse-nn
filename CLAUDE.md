@@ -6,7 +6,7 @@ Current approach: **2:4 structured sparsity** (`rtl_nn/accel24_top.v`), compared
 always-on design (`rtl_nn/accel_top.v`, with/without Phase-2 zero gating).
 Branch `el-phase3`, worktree `D:\Shoumik\wt-phase3` (main checkout: `D:\Shoumik\fpga-accelerator-for-sparse-nn`).
 
-### Status (per handoff, numbers not re-verified in this session)
+### Status and measured results
 Done (from commit history): Step 3b 4-design flow (pbase / pgated / s24base / s24gated);
 Step 5 real INT8 MNIST CNN, FC layer on hardware; Step 6 SDF sign-off; Step 7 Stage A/B Basys-3 demo
 + USB-UART; 20-class demo network; dashboard (Welcome / Hardware / How it works).
@@ -15,6 +15,7 @@ Measured, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` i
 - Energy/inference **-30.3%** (glitch-aware SDF sign-off, mean of img0..4, vs fbase):
   `results/evidence/signoff.log:994`
 - LUTs **-3.3%** (88 vs 91, vs pbase): `results/evidence/power_cnn.log:2869` (same in `results/evidence/power_nn24.log:2332`)
+  88 = Slice LUTs (physical sites, s24base_util.rpt:35); 104 in s24base_summary.txt counts LUT primitives (16 dual-use sites).
 - **Bit-exact**: SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/signoff.log:285-293`
 - WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `results/evidence/s24base_timing.rpt:141,154`
 - Finding: clock-enable gating saved nothing in Vivado's power model (pgated energy/job +2.3..+3.1% vs
