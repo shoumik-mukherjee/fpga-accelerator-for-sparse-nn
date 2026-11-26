@@ -163,25 +163,24 @@ must also show a faster or more parallel conv engine; that would be a new design
 
 ## 5. Work list in build order (assuming C; each step ends with the regression)
 
-1. **Python golden dumps.** `cnn_24.py --stagec` writes, per test image, q0, conv1 acc, q1, conv2 acc, q2 and scores
-   as .mem files, using the IntNet arithmetic unchanged.
+1. **Python golden dumps.** `cnn_24.py --stagec` writes, per test image, q0, conv1 acc, q1, conv2 acc, q2 and scores.
    *Done:* reloading the dumps reproduces `IntNet.scores` for all 20 board images and the 64 self-test images.
-2. **Python export of the conv weights in core layouts.**
-   - Dense rows: lane = output channel; conv1 9 rows, conv2 72 rows × 2 passes.
-   - 2:4: conv2 36 beats × 2 passes + idx, with the FC packer generalized to K=72.
-   - Per layer and per model: B, M and S.
-   - Pixel ROM `sc_pix.mem`. (The dashboard pixel frame moved to step 7: the Stage B bitstream doesn't understand it.)
-
+2. **Python export of the conv weights in core layouts** (dense rows, 2:4 beats + idx, B/M/S, pixel ROM `sc_pix.mem`;
+   the dashboard pixel frame moved to step 7 because the Stage B bitstream doesn't understand it).
    *Done:* a NumPy replay of each core's job sequence equals the step-1 dumps, bit for bit.
-3. **RTL `requant_pool`:** (acc+B)·M rounding shift, clamp 0..127, 2×2 max over a 2-row window, with `tb_requant_pool`.
+3. **RTL `requant_pool`:** (acc+B)·M rounding shift, clamp 0..127, 2×2 max over 4 consecutive samples per channel.
    *Done:* matches step-1 q1/q2 for all images. No latches, 0 synth warnings in an OOC run.
 4. **RTL `patch_gen` (im2col address generator):** [in][kh][kw] order, conv2 positions 0..9 × 0..9 only, with `tb_patch_gen`.
    **Hard requirement:** positions in 2×2-pool-window order (4 consecutive = one window); `requant_pool` assumes it.
    *Done:* the generated address stream equals a Python reference for both layers, and the TB checks the window order.
 5. **RTL `conv_seq`** (layer sequencer driving the existing cores + feature-map BRAMs), with `tb_stagec_core` running
-   all layers for both models in xsim.
-   **Hard rule:** `accel_top` writes a weight row and a data row on the same `ld_we`, so every activation load must
-   point `ld_addr_w` at the reserved unused row (currently 2047).
+   all layers for both models in xsim. **Hard rules:**
+   - `accel_top` writes a weight row and a data row on the same `ld_we`: every activation load must point `ld_addr_w`
+     at the reserved unused row (currently 2047).
+   - Never send `step` to `patch_gen` while its `busy` is high; the TB asserts this and fails on any violation.
+   - Feature-map BRAMs have 1-cycle read latency: the sequencer delays `a_row`/`a_last` by one cycle to align with the
+     data, and step 5 is verified with a registered-read BRAM model, never a combinational one.
+
    *Done:* q1, q2 and the scores are bit-exact for every image; the cycle counts are logged; after a full inference
    the testbench reads back every weight row and confirms none changed.
 6. **Board integration:** `basys3_top` gets the pixel ROM, `cmd 02` pixel frame and a Stage C mode. Update `tb_board`
