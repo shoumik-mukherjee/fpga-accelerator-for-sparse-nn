@@ -1,0 +1,809 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 01-oct-2027.
+#-----------------------------------------------------------
+# Vivado v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Thu Nov 26 23:48:59 2026
+# Process ID         : 35992
+# Current directory  : D:/Shoumik/wt-phase3
+# Command line       : vivado.exe -mode batch -nojournal -log build/synth_stagec_top/synth.log -source scripts/synth_ooc.tcl -tclargs stagec_top conv_runner patch_gen requant_pool fc_runner accel_top accel24_top accel_ctrl stream_rd_ctrl stream_rd_24 pe_array sparse_mac simple_dp_bram -mem board/mem
+# Log file           : D:/Shoumik/wt-phase3/build/synth_stagec_top/synth.log
+# Journal file       : 
+# Running On         : LAPTOP-VM089JVN
+# Platform           : Windows 11
+# Operating System   : 26200
+# Processor Detail   : Intel(R) Core(TM) Ultra 5 125H
+# CPU Frequency      : 2995 MHz
+# CPU Physical cores : 14
+# CPU Logical cores  : 18
+# Host memory        : 16766 MB
+# Swap memory        : 17179 MB
+# Total Virtual      : 33945 MB
+# Available Virtual  : 9748 MB
+#-----------------------------------------------------------
+source scripts/synth_ooc.tcl
+# set top  [lindex $argv 0]
+# set part xc7a35tcpg236-1
+# set out  build/synth_$top
+# file mkdir $out
+# read_verilog rtl_nn/$top.v
+read_verilog: Time (s): cpu = 00:00:22 ; elapsed = 00:00:16 . Memory (MB): peak = 590.020 ; gain = 267.043
+# set rest [lrange $argv 1 end]
+# set mi [lsearch $rest -mem]
+# if {$mi >= 0} { read_mem [glob [lindex $rest [expr {$mi + 1}]]/*.mem]; set rest [lreplace $rest $mi [expr {$mi + 1}]] }
+# foreach dep $rest { read_verilog rtl_nn/$dep.v }
+# read_xdc -mode out_of_context constrs/stagec_ooc.xdc
+# synth_design -top $top -part $part -mode out_of_context
+Command: synth_design -top stagec_top -part xc7a35tcpg236-1 -mode out_of_context
+Starting synth_design
+Attempting to get a license for feature 'Vivado_Synthesis' and/or device 'xc7a35t'
+INFO: [Common 17-349] Got license for feature 'Vivado_Synthesis' and/or device 'xc7a35t'
+INFO: [Device 21-403] Loading part xc7a35tcpg236-1
+INFO: [Designutils 20-5008] Incremental synthesis strategy default
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 2 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 36384
+---------------------------------------------------------------------------------
+Starting RTL Elaboration : Time (s): cpu = 00:00:16 ; elapsed = 00:00:18 . Memory (MB): peak = 1350.555 ; gain = 578.020
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'stagec_top' [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:12]
+INFO: [Synth 8-3876] $readmem data file 'wd.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:46]
+INFO: [Synth 8-3876] $readmem data file 'sc_wd.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:46]
+INFO: [Synth 8-3876] $readmem data file 'w24.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:47]
+INFO: [Synth 8-3876] $readmem data file 'idx24.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:47]
+INFO: [Synth 8-3876] $readmem data file 'sc_w24.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:48]
+INFO: [Synth 8-3876] $readmem data file 'sc_idx24.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:48]
+INFO: [Synth 8-3876] $readmem data file 'sc_bias_d.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:49]
+INFO: [Synth 8-3876] $readmem data file 'sc_bias_s.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:49]
+INFO: [Synth 8-3876] $readmem data file 'biasd.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:50]
+INFO: [Synth 8-3876] $readmem data file 'biass.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:50]
+INFO: [Synth 8-3876] $readmem data file 'sc_rq_d.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:51]
+INFO: [Synth 8-3876] $readmem data file 'sc_rq_s.mem' is read successfully [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:51]
+INFO: [Synth 8-6157] synthesizing module 'simple_dp_bram' [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+	Parameter ADDR_W bound to: 10 - type: integer 
+	Parameter DATA_W bound to: 8 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'simple_dp_bram' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+INFO: [Synth 8-6157] synthesizing module 'simple_dp_bram__parameterized0' [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+	Parameter ADDR_W bound to: 11 - type: integer 
+	Parameter DATA_W bound to: 8 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'simple_dp_bram__parameterized0' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+INFO: [Synth 8-6157] synthesizing module 'simple_dp_bram__parameterized1' [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+	Parameter ADDR_W bound to: 9 - type: integer 
+	Parameter DATA_W bound to: 8 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'simple_dp_bram__parameterized1' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+INFO: [Synth 8-6157] synthesizing module 'conv_runner' [D:/Shoumik/wt-phase3/rtl_nn/conv_runner.v:14]
+INFO: [Synth 8-6157] synthesizing module 'patch_gen' [D:/Shoumik/wt-phase3/rtl_nn/patch_gen.v:13]
+INFO: [Synth 8-6155] done synthesizing module 'patch_gen' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/patch_gen.v:13]
+INFO: [Synth 8-6157] synthesizing module 'requant_pool' [D:/Shoumik/wt-phase3/rtl_nn/requant_pool.v:15]
+	Parameter N_CH bound to: 16 - type: integer 
+	Parameter CH_W bound to: 4 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'requant_pool' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/requant_pool.v:15]
+INFO: [Synth 8-6155] done synthesizing module 'conv_runner' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/conv_runner.v:14]
+INFO: [Synth 8-6157] synthesizing module 'fc_runner' [D:/Shoumik/wt-phase3/rtl_nn/fc_runner.v:9]
+	Parameter NOUT bound to: 20 - type: integer 
+	Parameter NPASS bound to: 3 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'fc_runner' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/fc_runner.v:9]
+INFO: [Synth 8-6157] synthesizing module 'accel_top' [D:/Shoumik/wt-phase3/rtl_nn/accel_top.v:7]
+	Parameter N_PE bound to: 8 - type: integer 
+	Parameter ADDR_W bound to: 11 - type: integer 
+	Parameter GATE_EN bound to: 0 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'accel_ctrl' [D:/Shoumik/wt-phase3/rtl_nn/accel_ctrl.v:7]
+	Parameter ADDR_W bound to: 11 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'accel_ctrl' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/accel_ctrl.v:7]
+INFO: [Synth 8-6157] synthesizing module 'stream_rd_ctrl' [D:/Shoumik/wt-phase3/rtl_nn/stream_rd_ctrl.v:8]
+	Parameter ADDR_W bound to: 11 - type: integer 
+	Parameter DATA_W bound to: 64 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'stream_rd_ctrl' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/stream_rd_ctrl.v:8]
+INFO: [Synth 8-6157] synthesizing module 'simple_dp_bram__parameterized2' [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+	Parameter ADDR_W bound to: 11 - type: integer 
+	Parameter DATA_W bound to: 64 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'simple_dp_bram__parameterized2' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+INFO: [Synth 8-6157] synthesizing module 'pe_array' [D:/Shoumik/wt-phase3/rtl_nn/pe_array.v:8]
+	Parameter N_PE bound to: 8 - type: integer 
+	Parameter GATE_EN bound to: 0 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'sparse_mac' [D:/Shoumik/wt-phase3/rtl_nn/sparse_mac.v:1]
+	Parameter GATE_EN bound to: 0 - type: integer 
+	Parameter SKIP_W bound to: 32 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'sparse_mac' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/sparse_mac.v:1]
+INFO: [Synth 8-6155] done synthesizing module 'pe_array' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/pe_array.v:8]
+INFO: [Synth 8-6155] done synthesizing module 'accel_top' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/accel_top.v:7]
+INFO: [Synth 8-6157] synthesizing module 'accel24_top' [D:/Shoumik/wt-phase3/rtl_nn/accel24_top.v:12]
+	Parameter N_PE bound to: 8 - type: integer 
+	Parameter ADDR_W bound to: 10 - type: integer 
+	Parameter GATE_EN bound to: 0 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'accel_ctrl__parameterized0' [D:/Shoumik/wt-phase3/rtl_nn/accel_ctrl.v:7]
+	Parameter ADDR_W bound to: 10 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'accel_ctrl__parameterized0' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/accel_ctrl.v:7]
+INFO: [Synth 8-6157] synthesizing module 'stream_rd_24' [D:/Shoumik/wt-phase3/rtl_nn/stream_rd_24.v:15]
+	Parameter N_PE bound to: 8 - type: integer 
+	Parameter ADDR_W bound to: 10 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'stream_rd_24' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/stream_rd_24.v:15]
+INFO: [Synth 8-6157] synthesizing module 'simple_dp_bram__parameterized3' [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+	Parameter ADDR_W bound to: 10 - type: integer 
+	Parameter DATA_W bound to: 64 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'simple_dp_bram__parameterized3' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+INFO: [Synth 8-6157] synthesizing module 'simple_dp_bram__parameterized4' [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+	Parameter ADDR_W bound to: 10 - type: integer 
+	Parameter DATA_W bound to: 16 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'simple_dp_bram__parameterized4' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/simple_dp_bram.v:6]
+INFO: [Synth 8-6155] done synthesizing module 'accel24_top' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/accel24_top.v:12]
+INFO: [Synth 8-6155] done synthesizing module 'stagec_top' (0#1) [D:/Shoumik/wt-phase3/rtl_nn/stagec_top.v:12]
+WARNING: [Synth 8-7129] Port base_g[9] in module stream_rd_24 is either unconnected or has no load
+---------------------------------------------------------------------------------
+Finished RTL Elaboration : Time (s): cpu = 00:00:22 ; elapsed = 00:00:25 . Memory (MB): peak = 1492.324 ; gain = 719.789
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:22 ; elapsed = 00:00:25 . Memory (MB): peak = 1492.324 ; gain = 719.789
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 1 : Time (s): cpu = 00:00:22 ; elapsed = 00:00:25 . Memory (MB): peak = 1492.324 ; gain = 719.789
+---------------------------------------------------------------------------------
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.093 . Memory (MB): peak = 1492.324 ; gain = 0.000
+INFO: [Project 1-570] Preparing netlist for logic optimization
+
+Processing XDC Constraints
+Initializing timing engine
+Parsing XDC File [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc]
+Finished Parsing XDC File [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc]
+Completed Processing XDC Constraints
+
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.011 . Memory (MB): peak = 1563.824 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Constraint Validation Runtime : Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.245 . Memory (MB): peak = 1565.629 ; gain = 0.000
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:46 ; elapsed = 00:00:51 . Memory (MB): peak = 1565.629 ; gain = 793.094
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xc7a35tcpg236-1
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:46 ; elapsed = 00:00:52 . Memory (MB): peak = 1565.629 ; gain = 793.094
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying 'set_property' XDC Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished applying 'set_property' XDC Constraints : Time (s): cpu = 00:00:46 ; elapsed = 00:00:52 . Memory (MB): peak = 1565.629 ; gain = 793.094
+---------------------------------------------------------------------------------
+INFO: [Synth 8-802] inferred FSM for state register 'st_reg' in module 'conv_runner'
+INFO: [Synth 8-802] inferred FSM for state register 'st_reg' in module 'fc_runner'
+INFO: [Synth 8-802] inferred FSM for state register 'state_reg' in module 'accel_ctrl'
+INFO: [Synth 8-802] inferred FSM for state register 'state_reg' in module 'accel_ctrl__parameterized0'
+---------------------------------------------------------------------------------------------------
+                   State |                     New Encoding |                Previous Encoding 
+---------------------------------------------------------------------------------------------------
+                  S_IDLE |                              000 |                              000
+                  S_STEP |                              001 |                              001
+                  S_LOAD |                              010 |                              010
+                    S_GO |                              011 |                              011
+                  S_WAIT |                              100 |                              100
+                 S_DRAIN |                              101 |                              101
+---------------------------------------------------------------------------------------------------
+INFO: [Synth 8-3354] encoded FSM with state register 'st_reg' using encoding 'sequential' in module 'conv_runner'
+---------------------------------------------------------------------------------------------------
+                   State |                     New Encoding |                Previous Encoding 
+---------------------------------------------------------------------------------------------------
+                  S_IDLE |                            00001 |                              000
+                  S_LOAD |                            00010 |                              001
+                    S_GO |                            00100 |                              010
+                  S_WAIT |                            01000 |                              011
+                   S_SER |                            10000 |                              100
+---------------------------------------------------------------------------------------------------
+INFO: [Synth 8-3354] encoded FSM with state register 'st_reg' using encoding 'one-hot' in module 'fc_runner'
+---------------------------------------------------------------------------------------------------
+                   State |                     New Encoding |                Previous Encoding 
+---------------------------------------------------------------------------------------------------
+                  S_IDLE |                              000 |                              000
+                 S_CLEAR |                              001 |                              001
+                  S_KICK |                              010 |                              010
+                   S_RUN |                              011 |                              011
+                 S_DRAIN |                              100 |                              100
+                  S_DONE |                              101 |                              101
+---------------------------------------------------------------------------------------------------
+INFO: [Synth 8-3354] encoded FSM with state register 'state_reg' using encoding 'sequential' in module 'accel_ctrl'
+---------------------------------------------------------------------------------------------------
+                   State |                     New Encoding |                Previous Encoding 
+---------------------------------------------------------------------------------------------------
+                  S_IDLE |                              000 |                              000
+                 S_CLEAR |                              001 |                              001
+                  S_KICK |                              010 |                              010
+                   S_RUN |                              011 |                              011
+                 S_DRAIN |                              100 |                              100
+                  S_DONE |                              101 |                              101
+---------------------------------------------------------------------------------------------------
+INFO: [Synth 8-3354] encoded FSM with state register 'state_reg' using encoding 'sequential' in module 'accel_ctrl__parameterized0'
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:48 ; elapsed = 00:00:54 . Memory (MB): peak = 1565.629 ; gain = 793.094
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input   41 Bit       Adders := 2     
+	   2 Input   33 Bit       Adders := 2     
+	   2 Input   32 Bit       Adders := 2     
+	   3 Input   31 Bit       Adders := 1     
+	   3 Input   17 Bit       Adders := 1     
+	   4 Input   11 Bit       Adders := 2     
+	   2 Input   11 Bit       Adders := 17    
+	   8 Input   11 Bit       Adders := 2     
+	   2 Input   10 Bit       Adders := 2     
+	   2 Input    9 Bit       Adders := 3     
+	   2 Input    7 Bit       Adders := 2     
+	   2 Input    5 Bit       Adders := 2     
+	   2 Input    4 Bit       Adders := 6     
+	   2 Input    3 Bit       Adders := 6     
+	   2 Input    2 Bit       Adders := 8     
++---Registers : 
+	              256 Bit    Registers := 2     
+	               64 Bit    Registers := 6     
+	               63 Bit    Registers := 1     
+	               61 Bit    Registers := 1     
+	               41 Bit    Registers := 2     
+	               32 Bit    Registers := 4     
+	               25 Bit    Registers := 2     
+	               20 Bit    Registers := 2     
+	               16 Bit    Registers := 5     
+	               15 Bit    Registers := 2     
+	               12 Bit    Registers := 1     
+	               11 Bit    Registers := 32    
+	               10 Bit    Registers := 3     
+	                9 Bit    Registers := 12    
+	                8 Bit    Registers := 37    
+	                7 Bit    Registers := 12    
+	                5 Bit    Registers := 16    
+	                4 Bit    Registers := 22    
+	                3 Bit    Registers := 6     
+	                2 Bit    Registers := 9     
+	                1 Bit    Registers := 230   
++---RAMs : 
+	             128K Bit	(2048 X 64 bit)          RAMs := 2     
+	              64K Bit	(1024 X 64 bit)          RAMs := 1     
+	              16K Bit	(2048 X 8 bit)          RAMs := 10    
+	              16K Bit	(1024 X 16 bit)          RAMs := 1     
+	               8K Bit	(1024 X 8 bit)          RAMs := 1     
+	               4K Bit	(512 X 8 bit)          RAMs := 2     
+	              112 Bit	(16 X 7 bit)          RAMs := 2     
++---ROMs : 
+	                    ROMs := 6     
++---Muxes : 
+	   2 Input   64 Bit        Muxes := 3     
+	   2 Input   32 Bit        Muxes := 3     
+	  17 Input   32 Bit        Muxes := 4     
+	   2 Input   16 Bit        Muxes := 1     
+	   3 Input   14 Bit        Muxes := 1     
+	   2 Input   11 Bit        Muxes := 25    
+	   5 Input   11 Bit        Muxes := 2     
+	   2 Input   10 Bit        Muxes := 2     
+	   2 Input    9 Bit        Muxes := 10    
+	   5 Input    9 Bit        Muxes := 2     
+	   2 Input    8 Bit        Muxes := 5     
+	   2 Input    7 Bit        Muxes := 7     
+	   2 Input    5 Bit        Muxes := 4     
+	   5 Input    5 Bit        Muxes := 2     
+	   2 Input    4 Bit        Muxes := 2     
+	   6 Input    4 Bit        Muxes := 2     
+	   2 Input    3 Bit        Muxes := 6     
+	   6 Input    3 Bit        Muxes := 6     
+	   5 Input    3 Bit        Muxes := 2     
+	   5 Input    2 Bit        Muxes := 2     
+	   4 Input    2 Bit        Muxes := 1     
+	   2 Input    1 Bit        Muxes := 110   
+	   6 Input    1 Bit        Muxes := 36    
+	   3 Input    1 Bit        Muxes := 4     
+	   5 Input    1 Bit        Muxes := 24    
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 90 (col length:60)
+BRAMs: 100 (col length: RAMB18 60 RAMB36 30)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+DSP Report: Generating DSP u_rq/prod2_reg, operation Mode is: (A*B'')'.
+DSP Report: register u_rq/prod2_reg is absorbed into DSP u_rq/prod2_reg.
+DSP Report: register u_rq/prod2_reg is absorbed into DSP u_rq/prod2_reg.
+DSP Report: register u_rq/prod2_reg is absorbed into DSP u_rq/prod2_reg.
+DSP Report: operator u_rq/prod20 is absorbed into DSP u_rq/prod2_reg.
+DSP Report: Generating DSP u_rq/prod2_reg, operation Mode is: (A*B'')'.
+DSP Report: register u_rq/prod2_reg is absorbed into DSP u_rq/prod2_reg.
+DSP Report: register u_rq/prod2_reg is absorbed into DSP u_rq/prod2_reg.
+DSP Report: register u_rq/prod2_reg is absorbed into DSP u_rq/prod2_reg.
+DSP Report: operator u_rq/prod20 is absorbed into DSP u_rq/prod2_reg.
+DSP Report: Generating DSP u_pe/g_pe[0].u_mac/acc_reg, operation Mode is: (P+(A2*B2)')'.
+DSP Report: register u_pe/g_pe[0].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[0].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[0].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[0].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[0].u_mac/acc0 is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[0].u_mac/prod0 is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[1].u_mac/acc_reg, operation Mode is: (P+(A2*B2)')'.
+DSP Report: register u_pe/g_pe[1].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[1].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[1].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[1].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[1].u_mac/acc0 is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[1].u_mac/prod0 is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[2].u_mac/acc_reg, operation Mode is: (P+(A2*B2)')'.
+DSP Report: register u_pe/g_pe[2].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[2].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[2].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[2].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[2].u_mac/acc0 is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[2].u_mac/prod0 is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[3].u_mac/acc_reg, operation Mode is: (P+(A2*B2)')'.
+DSP Report: register u_pe/g_pe[3].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[3].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[3].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[3].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[3].u_mac/acc0 is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[3].u_mac/prod0 is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[4].u_mac/acc_reg, operation Mode is: (P+(A2*B2)')'.
+DSP Report: register u_pe/g_pe[4].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[4].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[4].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[4].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[4].u_mac/acc0 is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[4].u_mac/prod0 is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[5].u_mac/acc_reg, operation Mode is: (P+(A2*B2)')'.
+DSP Report: register u_pe/g_pe[5].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[5].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[5].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[5].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[5].u_mac/acc0 is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[5].u_mac/prod0 is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[6].u_mac/acc_reg, operation Mode is: (P+(A2*B2)')'.
+DSP Report: register u_pe/g_pe[6].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[6].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[6].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[6].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[6].u_mac/acc0 is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[6].u_mac/prod0 is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[7].u_mac/acc_reg, operation Mode is: (P+(A2*B2)')'.
+DSP Report: register u_pe/g_pe[7].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[7].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[7].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[7].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[7].u_mac/acc0 is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[7].u_mac/prod0 is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[0].u_mac/acc_reg, operation Mode is: (P+(A2*B2)')'.
+DSP Report: register u_pe/g_pe[0].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[0].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[0].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[0].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[0].u_mac/acc0 is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[0].u_mac/prod0 is absorbed into DSP u_pe/g_pe[0].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[1].u_mac/acc_reg, operation Mode is: (P+(A''*B2)')'.
+DSP Report: register u_pe/g_pe[1].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[1].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[1].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[1].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[1].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[1].u_mac/acc0 is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[1].u_mac/prod0 is absorbed into DSP u_pe/g_pe[1].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[2].u_mac/acc_reg, operation Mode is: (P+(A''*B2)')'.
+DSP Report: register u_pe/g_pe[2].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[2].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[2].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[2].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[2].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[2].u_mac/acc0 is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[2].u_mac/prod0 is absorbed into DSP u_pe/g_pe[2].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[3].u_mac/acc_reg, operation Mode is: (P+(A''*B2)')'.
+DSP Report: register u_pe/g_pe[3].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[3].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[3].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[3].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[3].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[3].u_mac/acc0 is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[3].u_mac/prod0 is absorbed into DSP u_pe/g_pe[3].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[4].u_mac/acc_reg, operation Mode is: (P+(A''*B2)')'.
+DSP Report: register u_pe/g_pe[4].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[4].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[4].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[4].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[4].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[4].u_mac/acc0 is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[4].u_mac/prod0 is absorbed into DSP u_pe/g_pe[4].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[5].u_mac/acc_reg, operation Mode is: (P+(A''*B2)')'.
+DSP Report: register u_pe/g_pe[5].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[5].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[5].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[5].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[5].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[5].u_mac/acc0 is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[5].u_mac/prod0 is absorbed into DSP u_pe/g_pe[5].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[6].u_mac/acc_reg, operation Mode is: (P+(A''*B2)')'.
+DSP Report: register u_pe/g_pe[6].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[6].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[6].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[6].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[6].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[6].u_mac/acc0 is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[6].u_mac/prod0 is absorbed into DSP u_pe/g_pe[6].u_mac/acc_reg.
+DSP Report: Generating DSP u_pe/g_pe[7].u_mac/acc_reg, operation Mode is: (P+(A''*B2)')'.
+DSP Report: register u_pe/g_pe[7].u_mac/d_q_reg is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[7].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[7].u_mac/w_q_reg is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[7].u_mac/acc_reg is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: register u_pe/g_pe[7].u_mac/prod_reg is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[7].u_mac/acc0 is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+DSP Report: operator u_pe/g_pe[7].u_mac/prod0 is absorbed into DSP u_pe/g_pe[7].u_mac/acc_reg.
+INFO: [Synth 8-5784] Optimized 1 bits of RAM "u_q0/mem_reg" due to constant propagation. Old ram width 8 bits, new ram width 7 bits.
+INFO: [Synth 8-5784] Optimized 1 bits of RAM "u_q1d/mem_reg" due to constant propagation. Old ram width 8 bits, new ram width 7 bits.
+INFO: [Synth 8-5784] Optimized 1 bits of RAM "u_q1s/mem_reg" due to constant propagation. Old ram width 8 bits, new ram width 7 bits.
+INFO: [Synth 8-5784] Optimized 1 bits of RAM "u_q2d/mem_reg" due to constant propagation. Old ram width 8 bits, new ram width 7 bits.
+INFO: [Synth 8-5784] Optimized 1 bits of RAM "u_q2s/mem_reg" due to constant propagation. Old ram width 8 bits, new ram width 7 bits.
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:01:08 ; elapsed = 00:01:17 . Memory (MB): peak = 1596.020 ; gain = 823.484
+---------------------------------------------------------------------------------
+ Sort Area is  u_pe/g_pe[1].u_mac/acc_reg_d : 0 0 : 638 638 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[2].u_mac/acc_reg_f : 0 0 : 638 638 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[3].u_mac/acc_reg_10 : 0 0 : 638 638 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[4].u_mac/acc_reg_11 : 0 0 : 638 638 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[5].u_mac/acc_reg_12 : 0 0 : 638 638 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[6].u_mac/acc_reg_13 : 0 0 : 638 638 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[7].u_mac/acc_reg_14 : 0 0 : 638 638 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[0].u_mac/acc_reg_3 : 0 0 : 630 630 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[0].u_mac/acc_reg_c : 0 0 : 630 630 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[1].u_mac/acc_reg_5 : 0 0 : 630 630 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[2].u_mac/acc_reg_6 : 0 0 : 630 630 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[3].u_mac/acc_reg_7 : 0 0 : 630 630 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[4].u_mac/acc_reg_8 : 0 0 : 630 630 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[5].u_mac/acc_reg_9 : 0 0 : 630 630 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[6].u_mac/acc_reg_a : 0 0 : 630 630 : Used 1 time 100
+ Sort Area is  u_pe/g_pe[7].u_mac/acc_reg_b : 0 0 : 630 630 : Used 1 time 100
+ Sort Area is  u_rq/prod2_reg_0 : 0 0 : 2842 2842 : Used 1 time 0
+ Sort Area is  u_rq/prod2_reg_2 : 0 0 : 2842 2842 : Used 1 time 0
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+ROM: Preliminary Mapping Report
++------------+-------------+---------------+----------------+
+|Module Name | RTL Object  | Depth x Width | Implemented As | 
++------------+-------------+---------------+----------------+
+|stagec_top  | fb_s        | 32x10         | LUT            | 
+|stagec_top  | fb_d        | 32x10         | LUT            | 
+|stagec_top  | p_0_out     | 32x10         | LUT            | 
+|stagec_top  | p_0_out     | 32x10         | LUT            | 
+|stagec_top  | i_w24cv_reg | 128x61        | Block RAM      | 
+|stagec_top  | i_i24cv_reg | 128x16        | Block RAM      | 
++------------+-------------+---------------+----------------+
+
+
+Block RAM: Preliminary Mapping Report (see note below)
++------------+---------------------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+|Module Name | RTL Object                | PORT A (Depth x Width) | W | R | PORT B (Depth x Width) | W | R | Ports driving FF | RAMB18 | RAMB36 | 
++------------+---------------------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+|stagec_top  | u_q0/mem_reg              | 1 K x 8(READ_FIRST)    | W |   | 1 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|stagec_top  | u_q1d/mem_reg             | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|stagec_top  | u_q1s/mem_reg             | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|stagec_top  | u_q2d/mem_reg             | 512 x 8(READ_FIRST)    | W |   | 512 x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|stagec_top  | u_q2s/mem_reg             | 512 x 8(READ_FIRST)    | W |   | 512 x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_dense     | u_bram_w/mem_reg          | 2 K x 64(READ_FIRST)   | W |   | 2 K x 64(WRITE_FIRST)  |   | R | Port A and B     | 0      | 4      | 
+|u_dense     | u_bram_d/mem_reg          | 2 K x 64(READ_FIRST)   | W |   | 2 K x 64(WRITE_FIRST)  |   | R | Port A and B     | 0      | 4      | 
+|u_s24       | g_act[0].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[1].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[2].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[3].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[4].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[5].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[6].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[7].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | u_bram_w/mem_reg          | 1 K x 64(READ_FIRST)   | W |   | 1 K x 64(WRITE_FIRST)  |   | R | Port A and B     | 0      | 2      | 
+|u_s24       | u_bram_idx/mem_reg        | 1 K x 16(READ_FIRST)   | W |   | 1 K x 16(WRITE_FIRST)  |   | R | Port A and B     | 1      | 0      | 
++------------+---------------------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+
+Note: The table above is a preliminary report that shows the Block RAMs at the current stage of the synthesis flow. Some Block RAMs may be reimplemented as non Block RAM primitives later in the synthesis flow. Multiple instantiated Block RAMs are reported only once. 
+
+Distributed RAM: Preliminary Mapping Report (see note below)
++-------------+-------------+-----------+----------------------+---------------+
+|Module Name  | RTL Object  | Inference | Size (Depth x Width) | Primitives    | 
++-------------+-------------+-----------+----------------------+---------------+
+|conv_runner: | u_rq/mx_reg | Implied   | 16 x 7               | RAM16X1S x 7  | 
+|conv_runner: | u_rq/mx_reg | Implied   | 16 x 7               | RAM16X1S x 7  | 
+|stagec_top   | sc_d_reg    | Implied   | 32 x 32              | RAM32M x 6    | 
+|stagec_top   | sc_s_reg    | Implied   | 32 x 32              | RAM32M x 6    | 
++-------------+-------------+-----------+----------------------+---------------+
+
+Note: The table above is a preliminary report that shows the Distributed RAMs at the current stage of the synthesis flow. Some Distributed RAMs may be reimplemented as non Distributed RAM primitives later in the synthesis flow. Multiple instantiated RAMs are reported only once.
+
+DSP: Preliminary Mapping Report (see note below. The ' indicates corresponding REG is set)
++------------+----------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|Module Name | DSP Mapping    | A Size | B Size | C Size | D Size | P Size | AREG | BREG | CREG | DREG | ADREG | MREG | PREG | 
++------------+----------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|conv_runner | (A*B'')'       | 25     | 16     | -      | -      | 41     | 0    | 2    | -    | -    | -     | 1    | 0    | 
+|conv_runner | (A*B'')'       | 25     | 16     | -      | -      | 41     | 0    | 2    | -    | -    | -     | 1    | 0    | 
+|sparse_mac  | (P+(A2*B2)')'  | 8      | 8      | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A2*B2)')'  | 8      | 8      | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A2*B2)')'  | 8      | 8      | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A2*B2)')'  | 8      | 8      | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A2*B2)')'  | 8      | 8      | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A2*B2)')'  | 8      | 8      | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A2*B2)')'  | 8      | 8      | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A2*B2)')'  | 8      | 8      | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A2*B2)')'  | 8      | 8      | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B2)')' | 8      | 8      | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B2)')' | 8      | 8      | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B2)')' | 8      | 8      | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B2)')' | 8      | 8      | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B2)')' | 8      | 8      | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B2)')' | 8      | 8      | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B2)')' | 8      | 8      | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
++------------+----------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+
+Note: The table above is a preliminary report that shows the DSPs inferred at the current stage of the synthesis flow. Some DSP may be reimplemented as non DSP primitives later in the synthesis flow. Multiple instantiated DSPs are reported only once.
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying XDC Timing Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Applying XDC Timing Constraints : Time (s): cpu = 00:01:27 ; elapsed = 00:01:37 . Memory (MB): peak = 1784.289 ; gain = 1011.754
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:01:30 ; elapsed = 00:01:40 . Memory (MB): peak = 1820.312 ; gain = 1047.777
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+Block RAM: Final Mapping Report
++------------+---------------------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+|Module Name | RTL Object                | PORT A (Depth x Width) | W | R | PORT B (Depth x Width) | W | R | Ports driving FF | RAMB18 | RAMB36 | 
++------------+---------------------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+|stagec_top  | u_q0/mem_reg              | 1 K x 8(READ_FIRST)    | W |   | 1 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|stagec_top  | u_q1d/mem_reg             | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|stagec_top  | u_q1s/mem_reg             | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|stagec_top  | u_q2d/mem_reg             | 512 x 8(READ_FIRST)    | W |   | 512 x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|stagec_top  | u_q2s/mem_reg             | 512 x 8(READ_FIRST)    | W |   | 512 x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_dense     | u_bram_w/mem_reg          | 2 K x 64(READ_FIRST)   | W |   | 2 K x 64(WRITE_FIRST)  |   | R | Port A and B     | 0      | 4      | 
+|u_dense     | u_bram_d/mem_reg          | 2 K x 64(READ_FIRST)   | W |   | 2 K x 64(WRITE_FIRST)  |   | R | Port A and B     | 0      | 4      | 
+|u_s24       | g_act[0].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[1].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[2].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[3].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[4].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[5].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[6].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | g_act[7].u_bram_a/mem_reg | 2 K x 8(READ_FIRST)    | W |   | 2 K x 8(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|u_s24       | u_bram_w/mem_reg          | 1 K x 64(READ_FIRST)   | W |   | 1 K x 64(WRITE_FIRST)  |   | R | Port A and B     | 0      | 2      | 
+|u_s24       | u_bram_idx/mem_reg        | 1 K x 16(READ_FIRST)   | W |   | 1 K x 16(WRITE_FIRST)  |   | R | Port A and B     | 1      | 0      | 
++------------+---------------------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+
+
+Distributed RAM: Final Mapping Report
++-------------+-------------+-----------+----------------------+---------------+
+|Module Name  | RTL Object  | Inference | Size (Depth x Width) | Primitives    | 
++-------------+-------------+-----------+----------------------+---------------+
+|conv_runner: | u_rq/mx_reg | Implied   | 16 x 7               | RAM16X1S x 7  | 
+|conv_runner: | u_rq/mx_reg | Implied   | 16 x 7               | RAM16X1S x 7  | 
+|stagec_top   | sc_d_reg    | Implied   | 32 x 32              | RAM32M x 6    | 
+|stagec_top   | sc_s_reg    | Implied   | 32 x 32              | RAM32M x 6    | 
++-------------+-------------+-----------+----------------------+---------------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+INFO: [Synth 8-7052] The timing for the instance u_q0/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_q1d/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_dense/u_bram_w/mem_reg_0 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_dense/u_bram_w/mem_reg_1 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_dense/u_bram_w/mem_reg_2 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_dense/u_bram_w/mem_reg_3 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_dense/u_bram_d/mem_reg_0 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_dense/u_bram_d/mem_reg_1 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_dense/u_bram_d/mem_reg_2 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_dense/u_bram_d/mem_reg_3 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/g_act[0].u_bram_a/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/g_act[1].u_bram_a/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/g_act[2].u_bram_a/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/g_act[3].u_bram_a/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/g_act[4].u_bram_a/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/g_act[5].u_bram_a/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/g_act[6].u_bram_a/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/g_act[7].u_bram_a/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/u_bram_w/mem_reg_0 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/u_bram_w/mem_reg_1 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance u_s24/u_bram_idx/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_w24fc_reg_0 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_w24fc_reg_1 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_i24fc_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_wcv_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_wcv_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_wfc_reg_0 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_wfc_reg_1 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_wfc_reg_2 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_wfc_reg_3 (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_w24cv_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_w24cv_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+INFO: [Synth 8-7052] The timing for the instance i_i24cv_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the ram block. Providing additional output register may help in improving timing.
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:01:32 ; elapsed = 00:01:43 . Memory (MB): peak = 1831.727 ; gain = 1059.191
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:01:42 ; elapsed = 00:01:54 . Memory (MB): peak = 2077.527 ; gain = 1304.992
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:01:42 ; elapsed = 00:01:54 . Memory (MB): peak = 2077.527 ; gain = 1304.992
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Rebuilding User Hierarchy
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Rebuilding User Hierarchy : Time (s): cpu = 00:01:43 ; elapsed = 00:01:55 . Memory (MB): peak = 2077.527 ; gain = 1304.992
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Ports
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Ports : Time (s): cpu = 00:01:43 ; elapsed = 00:01:55 . Memory (MB): peak = 2077.527 ; gain = 1304.992
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:01:43 ; elapsed = 00:01:55 . Memory (MB): peak = 2082.516 ; gain = 1309.980
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Nets
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Nets : Time (s): cpu = 00:01:43 ; elapsed = 00:01:55 . Memory (MB): peak = 2082.516 ; gain = 1309.980
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+Static Shift Register Report:
++------------+------------------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+|Module Name | RTL Name               | Length | Width | Reset Signal | Pull out first Reg | Pull out last Reg | SRL16E | SRLC32E | 
++------------+------------------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+|stagec_top  | u_rA/u_rq/rq_ch_reg[3] | 4      | 4     | NO           | NO                 | YES               | 4      | 0       | 
+|stagec_top  | u_rA/u_rq/l4_reg       | 4      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|stagec_top  | u_rA/u_rq/f4_reg       | 4      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|stagec_top  | u_rB/u_rq/rq_ch_reg[3] | 4      | 4     | NO           | NO                 | YES               | 4      | 0       | 
+|stagec_top  | u_rB/u_rq/l4_reg       | 4      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|stagec_top  | u_rB/u_rq/f4_reg       | 4      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|stagec_top  | u_rA/u_rq/rq_valid_reg | 4      | 1     | YES          | NO                 | YES               | 1      | 0       | 
+|stagec_top  | u_rB/u_rq/rq_valid_reg | 4      | 1     | YES          | NO                 | YES               | 1      | 0       | 
++------------+------------------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+DSP Final Report (the ' indicates corresponding REG is set)
++------------+----------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|Module Name | DSP Mapping    | A Size | B Size | C Size | D Size | P Size | AREG | BREG | CREG | DREG | ADREG | MREG | PREG | 
++------------+----------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|sparse_mac  | (P+(A'*B')')'  | 30     | 18     | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A'*B')')'  | 30     | 18     | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A'*B')')'  | 30     | 18     | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A'*B')')'  | 30     | 18     | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A'*B')')'  | 30     | 18     | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A'*B')')'  | 30     | 18     | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A'*B')')'  | 30     | 18     | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A'*B')')'  | 30     | 18     | -      | -      | 32     | 1    | 1    | -    | -    | -     | 1    | 1    | 
+|conv_runner | (A*B'')'       | 30     | 14     | -      | -      | 40     | 0    | 2    | -    | -    | -     | 0    | 1    | 
+|conv_runner | (A*B'')'       | 30     | 14     | -      | -      | 40     | 0    | 2    | -    | -    | -     | 0    | 1    | 
+|sparse_mac  | (P+(A''*B')')' | 30     | 18     | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B')')' | 30     | 18     | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B')')' | 30     | 18     | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B')')' | 30     | 18     | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B')')' | 30     | 18     | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B')')' | 30     | 18     | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B')')' | 30     | 18     | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
+|sparse_mac  | (P+(A''*B')')' | 30     | 18     | -      | -      | 32     | 2    | 1    | -    | -    | -     | 1    | 1    | 
++------------+----------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+
+
+Report BlackBoxes: 
++-+--------------+----------+
+| |BlackBox name |Instances |
++-+--------------+----------+
++-+--------------+----------+
+
+Report Cell Usage: 
++------+---------+------+
+|      |Cell     |Count |
++------+---------+------+
+|1     |CARRY4   |   112|
+|2     |DSP48E1  |    18|
+|5     |LUT1     |    30|
+|6     |LUT2     |   272|
+|7     |LUT3     |   271|
+|8     |LUT4     |   366|
+|9     |LUT5     |   216|
+|10    |LUT6     |   500|
+|11    |MUXF7    |     2|
+|12    |RAM16X1S |    14|
+|13    |RAM32M   |    10|
+|14    |RAM32X1D |     4|
+|15    |RAMB18E1 |    16|
+|21    |RAMB36E1 |    18|
+|31    |SRL16E   |    14|
+|32    |FDRE     |  1461|
+|33    |FDSE     |    52|
++------+---------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:01:43 ; elapsed = 00:01:55 . Memory (MB): peak = 2082.516 ; gain = 1309.980
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 0 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:01:15 ; elapsed = 00:01:48 . Memory (MB): peak = 2082.516 ; gain = 1236.676
+Synthesis Optimization Complete : Time (s): cpu = 00:01:44 ; elapsed = 00:01:56 . Memory (MB): peak = 2082.516 ; gain = 1309.980
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.054 . Memory (MB): peak = 2091.738 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 194 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Parsing XDC File [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc]
+INFO: [Vivado 12-4761] HD.CLK_SRC property is set on port clk. The net connecting to the port drives either clock PIN or hierarchical black box. Use the create_clock constraint to create a clock on this port prior to setting HD.CLK_SRC.  [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc:3]
+Finished Parsing XDC File [D:/Shoumik/wt-phase3/constrs/stagec_ooc.xdc]
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 2095.426 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 28 instances were transformed.
+  RAM16X1S => RAM32X1S (RAMS32): 14 instances
+  RAM32M => RAM32M (RAMD32(x6), RAMS32(x2)): 10 instances
+  RAM32X1D => RAM32X1D (RAMD32(x2)): 4 instances
+
+Synth Design complete | Checksum: 5afbebc0
+INFO: [Common 17-83] Releasing license: Vivado_Synthesis
+112 Infos, 1 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:01:56 ; elapsed = 00:02:13 . Memory (MB): peak = 2095.426 ; gain = 1505.406
+# report_utilization    -file $out/util.rpt
+# report_timing_summary -file $out/timing.rpt
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -1, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 2 CPUs
+report_timing_summary: Time (s): cpu = 00:00:17 ; elapsed = 00:00:18 . Memory (MB): peak = 2095.426 ; gain = 0.000
+# set lat [llength [get_cells -quiet -hier -filter {PRIMITIVE_TYPE =~ REGISTER.LATCH.*}]]
+# puts "OOC_SYNTH: top=$top latches=$lat WNS=[get_property SLACK [get_timing_paths -delay_type max -max_paths 1]] (10 ns)"
+OOC_SYNTH: top=stagec_top latches=0 WNS=2.586 (10 ns)
+INFO: [Common 17-206] Exiting Vivado at Thu Nov 26 23:51:50 2026...
