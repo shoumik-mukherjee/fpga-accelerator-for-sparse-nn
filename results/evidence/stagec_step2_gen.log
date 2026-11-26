@@ -1,0 +1,22 @@
+﻿data (mix20, 20 classes): train 210000, test 20000 images
+1. dense FP32: loaded data\cnn20_dense.pt
+2. 2:4 model: loaded data\cnn20_24.pt
+
+=== Accuracy on 20000 test images ===
+            dense      2:4 (conv2+fc)
+  FP32      94.61%     94.51%
+  INT8      94.69%     94.43%
+  INT8 2:4 vs FP32 dense: -0.18 points
+  integer-only (board / dashboard / Stage C arithmetic):  dense 94.64%   2:4 94.45%
+  dense integer: digits 98.17% | doodles 91.10% | digit-or-doodle decided right 99.59%
+        per doodle: house 95%  sun 89%  fish 92%  car 97%  star 95%  clock 95%  tree 92%  apple 95%  flower 83%  smiley face 79%
+  2:4   integer: digits 97.77% | doodles 91.12% | digit-or-doodle decided right 99.59%
+        per doodle: house 94%  sun 88%  fish 93%  car 96%  star 94%  clock 95%  tree 93%  apple 95%  flower 83%  smiley face 80%
+
+
+=== Stage C golden dumps -> D:\Shoumik\wt-phase3\vivado_nn24\stagec ===
+  board    dense 20 images | trace == IntNet (q2, scores) OK | correct 20/20 | c1acc -85680..44487  c2acc -50371..36915
+  board    s24   20 images | trace == IntNet (q2, scores) OK | correct 20/20 | c1acc -92358..38775  c2acc -41140..29703
+  selftest dense 64 images | trace == IntNet (q2, scores) OK | correct 63/64 | c1acc -86360..46019  c2acc -50371..42100
+  selftest s24   64 images | trace == IntNet (q2, scores) OK | correct 63/64 | c1acc -93091..40156  c2acc -41140..33560
+  core layouts -> D:\Shoumik\wt-phase3\board\mem: sc_wd.mem 162 rows @1200, sc_w24.mem 72 beats @600, sc_pix.mem 20 images

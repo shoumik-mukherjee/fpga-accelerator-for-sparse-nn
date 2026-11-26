@@ -1,0 +1,5 @@
+stage C core layouts, task=mix20 classes=20 images=20 (python/cnn_24.py --stagec, section 10)
+sc_wd.mem: 162 rows at dense-core row 1200: conv1 dense 0..8, conv1 2:4 9..17, conv2 dense ch0-7 18..89, ch8-15 90..161
+sc_w24.mem/sc_idx24.mem: 72 beats at 2:4-core beat 600: conv2 2:4 ch0-7 beats 0..35, ch8-15 36..71 (base_g 0, length 36)
+patch order [c][ky][kx]; conv2 positions y,x 0..9 only (floor pool drops row/col 10)
+sc_bias_*.mem: B1[0..7], B2[0..15] | sc_rq_*.mem: M1 S1 M2 S2 | sc_pix.mem: image k at k*784

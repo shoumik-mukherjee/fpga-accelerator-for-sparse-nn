@@ -1,0 +1,15 @@
+﻿Stage C step 2 check: core layouts in board\mem replayed against the step-1 dumps in vivado_nn24\stagec
+  sc_wd.mem 162 rows, sc_w24.mem 72 beats, sc_idx24.mem 72 beats
+  dense sc_bias_d.mem == model.js B1,B2                      24 values  OK
+  dense sc_rq_d.mem == model.js M1,S1,M2,S2                   4 values  OK
+  s24 sc_bias_s.mem == model.js B1,B2                        24 values  OK
+  s24 sc_rq_s.mem == model.js M1,S1,M2,S2                     4 values  OK
+  sc_pix.mem == step-1 board pix.mem                      15680 values  OK
+  conv1 dense (dense core, rows 0..8)                   13520 jobs x 8 lanes =  108160 values  OK
+  conv1 s24 (dense core, rows 9..17)                    13520 jobs x 8 lanes =  108160 values  OK
+  conv2 dense (dense core, rows 18..161)                 4000 jobs x 8 lanes =   32000 values  OK
+  conv2 s24 (2:4 core, beats 0..71)                      4000 jobs x 8 lanes =   32000 values  OK
+  images: 20 | total jobs 35040, values 280320
+
+RESULT: PASS (0 failing checks)
+exit code: 0

@@ -5,13 +5,21 @@
 #   2. the full chain from pix.mem alone must equal every dump                   (end-to-end bit-exact)
 #   3. scores must equal the earlier, separate exports: board/mem/scores.mem + expect.mem (board set),
 #      dashboard/data/selftest.js sc_*/fc_*/pix/pred_* (selftest set)
-# Usage (project root):  python python/check_stagec.py [stagec_dir]      default vivado_nn24/stagec
+# Step 2 (--step 2): replay every core job of option C from the exported core layouts (board/mem/sc_*.mem), with the
+#   arithmetic of the two cores (dense: sum w[base_w+r]*d[r]; 2:4: lane i reads activation (base_g + b//2)*4 + idx),
+#   and compare with the step-1 conv1/conv2 dumps of the 20 board images; also bias, M/S and pixels vs model.js / dumps.
+# Usage (project root):  python python/check_stagec.py [stagec_dir] [--step 2] [--mem board/mem]
 # Exit code 0 = every check passed.
-import json, os, sys
+import argparse, json, os, sys
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "vivado_nn24", "stagec")
+ap = argparse.ArgumentParser()
+ap.add_argument("stagec_dir", nargs="?", default=os.path.join(ROOT, "vivado_nn24", "stagec"))
+ap.add_argument("--step", type=int, choices=[1, 2], default=1)
+ap.add_argument("--mem", default=os.path.join(ROOT, "board", "mem"))
+args = ap.parse_args()
+SC = args.stagec_dir
 
 
 def load_js(path):
@@ -61,6 +69,71 @@ def check(name, got, ref):
     fails += bad != 0
     print("  %-52s %8d values  %s" % (name, np.asarray(ref).size, "OK" if bad == 0 else "MISMATCH (%d)" % bad))
 
+def step2():
+    mem = args.mem
+    raw = lambda f: [int(l, 16) for l in open(os.path.join(mem, f)).read().split()]   # 64-bit rows as Python ints
+    lanes8 = lambda v: np.array([[((int(r) >> (8 * i)) & 0xFF) - (256 if (int(r) >> (8 * i)) & 0x80 else 0)
+                                  for i in range(8)] for r in v], np.int64)
+    WD = lanes8(raw("sc_wd.mem"))                                                       # (162, 8)
+    W24 = lanes8(raw("sc_w24.mem"))          # (72, 8)
+    IDX = np.array([[(int(r) >> (2 * i)) & 3 for i in range(8)] for r in raw("sc_idx24.mem")])
+    print("Stage C step 2 check: core layouts in %s replayed against the step-1 dumps in %s"
+          % (os.path.relpath(mem, ROOT), os.path.relpath(SC, ROOT)))
+    print("  sc_wd.mem %d rows, sc_w24.mem %d beats, sc_idx24.mem %d beats" % (len(WD), len(W24), len(IDX)))
+    for m, t in (("dense", "d"), ("s24", "s")):
+        P = NET[m]
+        check("%s sc_bias_%s.mem == model.js B1,B2" % (m, t), rd(os.path.join(mem, "sc_bias_%s.mem" % t), 32, 24)[0],
+              np.concatenate([P["B1"], P["B2"]]))
+        check("%s sc_rq_%s.mem == model.js M1,S1,M2,S2" % (m, t), rd(os.path.join(mem, "sc_rq_%s.mem" % t), 32, 4)[0],
+              [P["M1"], P["S1"], P["M2"], P["S2"]])
+    d0 = os.path.join(SC, "board")
+    n = len(open(os.path.join(d0, "index.txt")).read().splitlines())
+    pix = rd(os.path.join(d0, "pix.mem"), 8, 784)
+    check("sc_pix.mem == step-1 board pix.mem", rd(os.path.join(mem, "sc_pix.mem"), 8, 784), pix)
+    q0 = rd(os.path.join(d0, "q0.mem"), 8, 784).reshape(n, 28, 28)
+    G = {m: dict(c1=rd(os.path.join(d0, m, "c1acc.mem"), 32, 5408).reshape(n, 8, 26, 26),
+                 q1=rd(os.path.join(d0, m, "q1.mem"), 8, 1352).reshape(n, 8, 13, 13),
+                 c2=rd(os.path.join(d0, m, "c2acc.mem"), 32, 1936).reshape(n, 16, 11, 11)) for m in ("dense", "s24")}
+
+    def dense_job(base_w, patch):                     # accel_top: lane i = sum_r W[base_w+r][i] * d[r]
+        return (WD[base_w:base_w + len(patch)] * patch[:, None]).sum(0)
+
+    def s24_job(base_w, base_g, beats, act):          # accel24_top: lane i reads act[(base_g + b//2)*4 + idx]
+        b = np.arange(beats)
+        a = act[(base_g + b // 2)[:, None] * 4 + IDX[base_w:base_w + beats]]
+        return (W24[base_w:base_w + beats] * a).sum(0)
+
+    jobs = {"conv1 dense (dense core, rows 0..8)": 0, "conv1 s24 (dense core, rows 9..17)": 0,
+            "conv2 dense (dense core, rows 18..161)": 0, "conv2 s24 (2:4 core, beats 0..71)": 0}
+    bad = {k: 0 for k in jobs}
+    for k in range(n):
+        for m, base, key in (("dense", 0, "conv1 dense (dense core, rows 0..8)"), ("s24", 9, "conv1 s24 (dense core, rows 9..17)")):
+            for y in range(26):
+                for x in range(26):
+                    got = dense_job(base, q0[k, y:y + 3, x:x + 3].reshape(-1))
+                    bad[key] += int((got != G[m]["c1"][k, :, y, x]).sum()); jobs[key] += 1
+        for y in range(10):
+            for x in range(10):
+                pd = G["dense"]["q1"][k][:, y:y + 3, x:x + 3].reshape(-1)          # [c][ky][kx]
+                ps = G["s24"]["q1"][k][:, y:y + 3, x:x + 3].reshape(-1)
+                for p in range(2):
+                    key = "conv2 dense (dense core, rows 18..161)"
+                    got = dense_job(18 + 72 * p, pd)
+                    bad[key] += int((got != G["dense"]["c2"][k, 8 * p:8 * p + 8, y, x]).sum()); jobs[key] += 1
+                    key = "conv2 s24 (2:4 core, beats 0..71)"
+                    got = s24_job(36 * p, 0, 36, ps)
+                    bad[key] += int((got != G["s24"]["c2"][k, 8 * p:8 * p + 8, y, x]).sum()); jobs[key] += 1
+    global fails
+    for key in jobs:
+        fails += bad[key] != 0
+        print("  %-52s %6d jobs x 8 lanes = %7d values  %s" % (key, jobs[key], 8 * jobs[key],
+              "OK" if bad[key] == 0 else "MISMATCH (%d)" % bad[key]))
+    print("  images: %d | total jobs %d, values %d" % (n, sum(jobs.values()), 8 * sum(jobs.values())))
+    print("\nRESULT: %s (%d failing checks)" % ("PASS" if fails == 0 else "FAIL", fails))
+    sys.exit(1 if fails else 0)
+
+if args.step == 2:
+    step2()
 print("Stage C step 1 check: dumps in %s, weights from dashboard/data/model.js (task %s, %d classes)"
       % (os.path.relpath(SC, ROOT), model["task"], NCLS))
 for sname in ("board", "selftest"):

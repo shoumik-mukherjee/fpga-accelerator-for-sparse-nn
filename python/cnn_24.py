@@ -594,3 +594,55 @@ if a.stagec:
             print("  %-8s %-5s %2d images | trace == IntNet (q2, scores) OK | correct %d/%d | c1acc %d..%d  c2acc %d..%d"
                   % (sname, mname, len(sel), int((pred == yte[sel]).sum()), len(sel),
                      int(t["c1acc"].min()), int(t["c1acc"].max()), int(t["c2acc"].min()), int(t["c2acc"].max())))
+
+# ---------------------------------------------------------------- 10. Stage C core layouts (--stagec, step 2)
+# Conv weights in the memory layouts of the two existing cores, for option C (docs/STAGE_C_PLAN.md):
+#   dense core (accel_top) runs conv1 of both models and conv2 of the dense model, one output position per job,
+#   lane i = output channel; every lane gets the same patch (activation row = patch byte repeated 8 times).
+#   2:4 core (accel24_top) runs conv2 of the 2:4 model; same packer as the FC layer, per group of 4 of [c][ky][kx].
+# Written to <board_out> (default board/mem) as NEW files; the Stage A/B files are not touched:
+#   sc_wd.mem     162 rows x 16 hex, loaded at dense-core row DROWS (= NP*400, 1200 for mix20):
+#                   rows   0..8    conv1 dense model   (row r = tap ky*3+kx)
+#                   rows   9..17   conv1 2:4 model
+#                   rows  18..89   conv2 dense model, channels 0..7   (row r = c*9+ky*3+kx)
+#                   rows  90..161  conv2 dense model, channels 8..15
+#   sc_w24.mem / sc_idx24.mem   72 beats, loaded at 2:4-core beat SROWS (= NP*200, 600 for mix20):
+#                   beats 0..35 channels 0..7, beats 36..71 channels 8..15; job: base_g 0, length 36
+#   sc_bias_d.mem / sc_bias_s.mem   24 x 8 hex: B1[0..7], B2[0..15]      (requant bias, int32)
+#   sc_rq_d.mem / sc_rq_s.mem       4 x 8 hex: M1, S1, M2, S2
+#   sc_pix.mem    NB*784 x 2 hex   pixels of the --board images, image k at k*784, [y][x]
+#   sc_info.txt   the layout above with the offsets
+if a.stagec:
+    bo = a.board_out
+    os.makedirs(bo, exist_ok=True)
+    NP = (NCLS + 7) // 8
+    DOFF, SOFF = NP * LEN, NP * (LEN // 2)
+    c1 = lambda n: n.w1.reshape(8, 9).T.numpy()                       # (9, 8) taps x lanes
+    w2d = idn.w2.reshape(16, 72).numpy()
+    rows = np.concatenate([c1(idn), c1(ids), w2d[0:8].T, w2d[8:16].T])  # (162, 8)
+    w2s = ids.w2.reshape(16, 72).numpy()
+    assert ((w2s.reshape(16, 18, 4) != 0).sum(2) <= 2).all(), "INT8 conv2 lost the 2:4 pattern"
+    kw_rows, ki_rows = [], []
+    for p in range(2):
+        gp = w2s[8 * p:8 * p + 8].reshape(8, 18, 4)
+        kp = np.sort(np.argsort(-np.abs(gp), axis=2, kind="stable")[:, :, :2], axis=2)
+        assert (np.take_along_axis(gp, kp, axis=2) != 0).sum() == (gp != 0).sum(), "dropped a non-zero weight"
+        kw_rows.append(np.take_along_axis(gp, kp, axis=2).reshape(8, 36).T)
+        ki_rows.append(kp.reshape(8, 36).T)
+    kw_rows, ki_rows = np.concatenate(kw_rows), np.concatenate(ki_rows)   # (72, 8)
+    write(os.path.join(bo, "sc_wd.mem"), pack8(rows))
+    write(os.path.join(bo, "sc_w24.mem"), pack8(kw_rows))
+    write(os.path.join(bo, "sc_idx24.mem"), pack2(ki_rows))
+    for tag, n in (("d", idn), ("s", ids)):
+        write(os.path.join(bo, "sc_bias_%s.mem" % tag), h32s(list(n.B1.tolist()) + list(n.B2.tolist())))
+        write(os.path.join(bo, "sc_rq_%s.mem" % tag), h32s([n.M1, n.S1, n.M2, n.S2]))
+    bsel = torch.tensor(board_picks())
+    write(os.path.join(bo, "sc_pix.mem"), h8(pixels(xte[bsel]).reshape(-1).tolist()))
+    write(os.path.join(bo, "sc_info.txt"), [
+        "stage C core layouts, task=%s classes=%d images=%d (python/cnn_24.py --stagec, section 10)" % (a.task, NCLS, len(bsel)),
+        "sc_wd.mem: 162 rows at dense-core row %d: conv1 dense 0..8, conv1 2:4 9..17, conv2 dense ch0-7 18..89, ch8-15 90..161" % DOFF,
+        "sc_w24.mem/sc_idx24.mem: 72 beats at 2:4-core beat %d: conv2 2:4 ch0-7 beats 0..35, ch8-15 36..71 (base_g 0, length 36)" % SOFF,
+        "patch order [c][ky][kx]; conv2 positions y,x 0..9 only (floor pool drops row/col 10)",
+        "sc_bias_*.mem: B1[0..7], B2[0..15] | sc_rq_*.mem: M1 S1 M2 S2 | sc_pix.mem: image k at k*784"])
+    print("  core layouts -> %s: sc_wd.mem %d rows @%d, sc_w24.mem %d beats @%d, sc_pix.mem %d images"
+          % (os.path.abspath(bo), len(rows), DOFF, len(kw_rows), SOFF, len(bsel)))
