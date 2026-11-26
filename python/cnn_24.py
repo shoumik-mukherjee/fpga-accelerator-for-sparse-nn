@@ -241,7 +241,7 @@ def pixels(x):                                     # float images 0..1 -> uint8 
     return torch.clamp(torch.round(x * 255.0), 0, 255).long()
 
 def fixmul(m):
-    """real multiplier m -> (M, S) with M = round(m * 2^S) in [2^14, 2^15)"""
+    """real multiplier m -> (M, S) with M = round(m * 2^S); m * 2^S is in (2^13, 2^14], so M is in [2^13, 2^14]"""
     S = int(np.floor(14 - np.log2(m)))
     return int(round(m * 2.0 ** S)), S
 

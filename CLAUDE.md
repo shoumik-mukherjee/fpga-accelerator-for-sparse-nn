@@ -28,8 +28,8 @@ Board (per handoff, not file-verified): Basys-3 has arrived; **bring-up not star
 dashboard link). Verified by the user before connecting: ROM files identical after re-export, board
 regression passed, dashboard model re-exported with score_scale and pushed.
 
-**Next step: Stage C** = the whole CNN on the FPGA. Open decision: whether both models' conv stacks run
-on one shared engine. **NOT confirmed. Do not start Stage C until the user confirms.**
+**Next step: Stage C** = whole CNN on the FPGA. **Decision confirmed: option C** (`docs/STAGE_C_PLAN.md`): reuse the two
+FC cores as conv engines; dense core runs both conv1s, each model's core its conv2 + fc; skip the 21 pool-dropped conv2 positions.
 Remaining roadmap after Stage C: board bring-up, final report, PPT, paper.
 
 ## 2. Repo map
