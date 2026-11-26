@@ -68,12 +68,11 @@ Quantization (IntNet, `cnn_24.py:248-279`; the same rule is in `model.js` "about
   cosine LR, `:68,171`). It differs from HEAD only by the `score_scale` export lines (`diff`, HEAD `:514-515`).
 - **Weights:** `data/cnn20_dense.pt` (17:04) and `data/cnn20_24.pt` (17:20) are newer than that zip. Re-exported to
   `board/mem/*` and `dashboard/data/model.js` on 2026-11-16 01:17, committed in `6f19315`.
-- **Accuracy (written by the script at export, `cnn_24.py:511-513`):** `dashboard/data/model.js`:
-  `"accuracy":{"dense":94.64,"s24":94.45,"fp32_dense":94.61,"test_images":20000,"offline_standin":false}`
-- **Not found:** no training log with the printed accuracy table (the script prints to stdout only). Digit-or-doodle
-  99.59% appears only in commit `97435b7` and in a hand-copied constant (`scripts/export_dash.py:23`).
-- **Verdict:** the retrain finished and was exported. Accuracy comes from the export file, not a log. Re-evaluating
-  (`python python/cnn_24.py --task mix20`, no export flags) was not run in this session.
+- **Accuracy [file]** (`results/evidence/mix20_eval.log`, evaluation-only run by the user; models loaded, not trained, `:2-3`):
+  FP32 dense 94.61% / 2:4 94.51% (`:7`); INT8 94.69% / 94.43% (`:8`); integer-only dense 94.64% / 2:4 94.45% (`:10`);
+  digit-or-doodle 99.59% for both models (`:11`, `:13`), on 20,000 test images (`:5`).
+- **Cross-check:** `dashboard/data/model.js` and `scripts/export_dash.py:23` agree with the log on every value they record.
+- **Verdict:** the retrain finished and was exported; the exported accuracy reproduces from the saved weights.
 
 ## 3. Budget
 

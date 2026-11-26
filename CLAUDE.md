@@ -91,7 +91,7 @@ python scripts/export_dash.py --power vivado_nn24/power_cnn.log --signoff vivado
 ```
 Measured-result sources: `vivado_nn24/*_power.rpt`, `*_util.rpt`, `*_timing.rpt`, `*_summary.txt`,
 `vivado_nn24/power_*.log`, `vivado_nn24/signoff.log`, `vivado_nn24/signoff/`, `board/out/{timing,util,drc}.rpt`,
-`build/regress/` logs; accuracy from `python/cnn_24.py` output.
+`build/regress/` logs; mix20 accuracy: `results/evidence/mix20_eval.log:7-13` (`python/cnn_24.py` output).
 
 ## 5. Rules
 - RTL must be synthesizable Verilog: no latches, aim for 0 synthesis warnings.
