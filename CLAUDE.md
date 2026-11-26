@@ -100,15 +100,15 @@ Measured-result sources: `vivado_nn24/*_power.rpt`, `*_util.rpt`, `*_timing.rpt`
 
 ## 5. Rules
 - RTL must be synthesizable Verilog: no latches, aim for 0 synthesis warnings.
-- Every RTL change is followed by the regression (`python scripts/regress.py`); results must stay
-  bit-exact against the NumPy golden model.
+- Every RTL change is followed by the regression (`python scripts/regress.py`); results stay bit-exact vs the NumPy golden model.
 - Honesty: label every number as **measured** (cite the report/log file it came from) or **expected**.
   Never invent or estimate numbers and present them as results.
 - Work one step at a time. After each step, stop and report what changed and what was verified.
 - Never `git push`, merge, rebase, or delete branches without explicit OK. Commit only when asked.
 - Do not program the board or open the hardware manager unless asked.
 - Keep explanations short; prefer showing the command and the result.
+- Stage C: `accel_top` writes a weight row and a data row on the same `ld_we`. Every activation load must point
+  `ld_addr_w` at the reserved unused row (currently 2047); step 5's TB must check weight rows are unchanged.
 
 ## Notes
-- `PHASE3_HANDOFF.md` was lost; its contents were supplied by the user and are recorded in
-  "Status" above.
+- `PHASE3_HANDOFF.md` was lost; its contents were supplied by the user and are recorded in "Status" above.

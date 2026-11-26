@@ -3,7 +3,7 @@
 scripts/regress.py  --  one-command regression for the sparse-NN accelerator project.
 
 Runs every self-checking testbench, both GATE_EN / GATED variants where it applies,
-and prints one PASS/FAIL line per test plus a summary. Exit code 0 = all passed.
+and prints one PASS/FAIL/SKIP line per test plus a summary. Exit code 0 = no failures (SKIP is not a failure).
 
 Usage (from the project root, e.g. D:\\Shoumik\\wt-phase3):
     python scripts/regress.py              # full run (Vivado xsim)
@@ -195,6 +195,10 @@ def tests(quick):
     # Stage B: the testbench plays the dashboard over the UART pins (ping, 16 frames, bad checksum)
     T.append(dict(name="board_uart", srcs=None, board=True, top="tb_board_uart", gens={}, rt=0,
                   ok=r"UART_RESULT: frames=[1-9]\d* errs=0", bad=r"ERROR"))
+    # Stage C step 2: exported conv layouts (board/mem/sc_*.mem) on the unchanged cores vs the step-1 dumps.
+    # Needs vivado_nn24/stagec/ (git-ignored, torch venv): SKIP with the regenerate command when missing.
+    T.append(dict(name="stagec_cores", srcs=None, stagec="cores", top="tb_stagec_cores", gens={}, rt=0,
+                  ok=r"STAGEC_CORES_RESULT: .*errs=0 PASS", bad=r"MISMATCH|FAIL"))
     # Phase-4 benchmark scoreboard (GATED default changed per variant), 20 % duty
     for label, gated, hold in [("bench_base", 0, 0), ("bench_base_hold", 0, 1), ("bench_gated", 1, 0)]:
         T.append(dict(name=label, srcs=None, bench_gated=gated, top="tb_top",
@@ -238,6 +242,22 @@ def run_test(t, sim, py, log_root, timeout):
             shutil.copy(m, wd)
         srcs = NN_RTL + sorted(glob.glob(os.path.join(ROOT, "board", "rtl", "*.v"))) + \
                [os.path.join(ROOT, "board", "tb", t["top"] + ".v")]
+    if t.get("stagec") == "cores":
+        gold = os.path.join(ROOT, "vivado_nn24", "stagec", "board")
+        mem = os.path.join(ROOT, "board", "mem")
+        need = [os.path.join(gold, n) for n in ("q0.mem", "dense/q1.mem", "s24/q1.mem", "dense/c1acc.mem",
+                                               "s24/c1acc.mem", "dense/c2acc.mem", "s24/c2acc.mem")] +                [os.path.join(mem, n) for n in ("wd.mem", "w24.mem", "idx24.mem", "sc_wd.mem", "sc_w24.mem", "sc_idx24.mem")]
+        missing = [os.path.relpath(n, ROOT) for n in need if not os.path.exists(n)]
+        if missing:
+            return None, ("SKIP: %s missing -- regenerate with the torch venv: "
+                          "python python/cnn_24.py --task mix20 --stagec" % missing[0]), log
+        for n in ("wd.mem", "w24.mem", "idx24.mem", "sc_wd.mem", "sc_w24.mem", "sc_idx24.mem"):
+            shutil.copy(os.path.join(mem, n), wd)
+        shutil.copy(os.path.join(gold, "q0.mem"), wd)
+        for tag, m in (("d", "dense"), ("s", "s24")):
+            for src, dst in (("q1", "q1"), ("c1acc", "c1"), ("c2acc", "c2")):
+                shutil.copy(os.path.join(gold, m, src + ".mem"), os.path.join(wd, "%s_%s.mem" % (dst, tag)))
+        srcs = NN_RTL + [os.path.join(ROOT, "tb", t["top"] + ".v")]
     if "bench_gated" in t:
         srcs = [variant_copy(BENCH_RTL, wd, {"GATED": t["bench_gated"]}), os.path.join(ROOT, "tb", "tb_top.v")]
     for s in srcs:
@@ -257,7 +277,7 @@ def run_test(t, sim, py, log_root, timeout):
         it = re.search(r"idle_toggles=(\d+)", out)
         if not it or int(it.group(1)) != 0:
             return False, "gated output toggled while idle", log
-    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*)", out).group(0).strip()
+    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*|STAGEC_\w+_RESULT:.*)", out).group(0).strip()
     return True, summary[:110], log
 
 # --------------------------------------------------------------------------
@@ -295,15 +315,16 @@ def main():
             ok, msg, log = False, f"setup error: {e}", ""
         dt = time.time() - s
         results.append(ok)
-        print(f"{'PASS' if ok else 'FAIL'}  {t['name']:<18} {dt:6.1f}s  {msg}")
-        if not ok and log:
+        print(f"{'SKIP' if ok is None else 'PASS' if ok else 'FAIL'}  {t['name']:<18} {dt:6.1f}s  {msg}")
+        if ok is False and log:
             print(f"      log: {os.path.relpath(log, ROOT)}")
         sys.stdout.flush()
     print("-" * 100)
-    n_ok = sum(results)
-    print(f"SUMMARY: {n_ok}/{len(results)} passed in {time.time() - t0:.0f}s"
-          + ("" if n_ok == len(results) else "   <-- FAILURES"))
-    return 0 if n_ok == len(results) else 1
+    n_ok, n_skip = results.count(True), results.count(None)
+    n_fail = len(results) - n_ok - n_skip
+    print(f"SUMMARY: {n_ok}/{len(results)} passed, {n_skip} skipped, {n_fail} failed in {time.time() - t0:.0f}s"
+          + ("" if n_fail == 0 else "   <-- FAILURES"))
+    return 0 if n_fail == 0 else 1
 
 if __name__ == "__main__":
     sys.exit(main())

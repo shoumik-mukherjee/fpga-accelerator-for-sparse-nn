@@ -171,7 +171,7 @@ must also show a faster or more parallel conv engine; that would be a new design
    - Dense rows: lane = output channel; conv1 9 rows, conv2 72 rows × 2 passes.
    - 2:4: conv2 36 beats × 2 passes + idx, with the FC packer generalized to K=72.
    - Per layer and per model: B, M and S.
-   - Pixel ROM `pix.mem`; the 784 B UART frame format in the dashboard (`dashboard/js/board.js`).
+   - Pixel ROM `sc_pix.mem`. (The dashboard pixel frame moved to step 7: the Stage B bitstream doesn't understand it.)
 
    *Done:* a NumPy replay of each core's job sequence equals the step-1 dumps, bit for bit.
 3. **RTL `requant_pool`:** (acc+B)·M rounding shift, clamp 0..127, 2×2 max over a 2-row window, with `tb_requant_pool`.
@@ -180,11 +180,15 @@ must also show a faster or more parallel conv engine; that would be a new design
    *Done:* the generated address stream equals a Python reference for both layers.
 5. **RTL `conv_seq`** (layer sequencer driving the existing cores + feature-map BRAMs), with `tb_stagec_core` running
    all layers for both models in xsim.
-   *Done:* q1, q2 and the scores are bit-exact for every image; the cycle counts are logged.
+   **Hard rule:** `accel_top` writes a weight row and a data row on the same `ld_we`, so every activation load must
+   point `ld_addr_w` at the reserved unused row (currently 2047).
+   *Done:* q1, q2 and the scores are bit-exact for every image; the cycle counts are logged; after a full inference
+   the testbench reads back every weight row and confirms none changed.
 6. **Board integration:** `basys3_top` gets the pixel ROM, `cmd 02` pixel frame and a Stage C mode. Update `tb_board`
    and `tb_board_uart`.
    *Done:* both TBs pass with errs=0, `regress.py` passes, `build_board.tcl` meets 100 MHz (WNS ≥ 0), util is recorded.
-7. **Dashboard:** send pixels instead of FC inputs; the self-test stays 64/64.
+7. **Dashboard:** send the 784 B pixel frame (`dashboard/js/board.js`, moved here from step 2 because the Stage B
+   bitstream doesn't understand it) instead of FC inputs; the self-test stays 64/64.
    *Done:* the browser self-test passes, and a UART emulation in the TB gives the same scores.
 8. **Hardware (only after the user OKs bring-up).** Program the board, then ping, then run the stored images, then
    the live drawing.
