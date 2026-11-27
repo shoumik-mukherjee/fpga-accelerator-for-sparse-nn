@@ -65,7 +65,9 @@ if {![info exists ::env(DEMO_GUI_WAVE)]} {
     set fh [open $dir/launch.bat w]; fconfigure $fh -translation crlf
     puts $fh "@echo off"
     puts $fh "cd /d \"[file nativename $dir]\""
-    puts $fh "call \"[file nativename $bin/xsim.bat]\" demo_snap -gui -tclbatch \"[file nativename $self]\" -log xsim_demo.log"
+    # paths given to xsim are read by its Tcl, which eats backslashes: hand it forward slashes only
+    set self_fw [string map {\\ /} [file normalize $self]]
+    puts $fh "call \"[file nativename $bin/xsim.bat]\" demo_snap -gui -tclbatch \"$self_fw\" -log xsim_demo.log"
     close $fh
     catch {exec cmd /c [file nativename $dir/launch.bat]} msg
     puts "DEMO: simulator closed. Log: $dir/xsim_demo.log"
