@@ -1,0 +1,349 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 01-oct-2027.
+#-----------------------------------------------------------
+# Vivado v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Fri Nov 27 15:55:58 2026
+# Process ID         : 33560
+# Current directory  : D:/Shoumik/wt-phase3
+# Command line       : vivado.exe -mode batch -nojournal -log build\power_stagec\flow_m2.log -source scripts\power_stagec.tcl -tclargs reuse mode 2
+# Log file           : D:/Shoumik/wt-phase3/build/power_stagec/flow_m2.log
+# Journal file       : 
+# Running On         : LAPTOP-VM089JVN
+# Platform           : Windows 11
+# Operating System   : 26200
+# Processor Detail   : Intel(R) Core(TM) Ultra 5 125H
+# CPU Frequency      : 2995 MHz
+# CPU Physical cores : 14
+# CPU Logical cores  : 18
+# Host memory        : 16766 MB
+# Swap memory        : 26322 MB
+# Total Virtual      : 43088 MB
+# Available Virtual  : 2321 MB
+#-----------------------------------------------------------
+source {scripts\power_stagec.tcl}
+# set part     xc7a35tcpg236-1
+# set ref_ns   10.0
+# set comp     20
+# set ana_ns   [expr {$ref_ns / $comp}]
+# set scale    [expr {$ana_ns / $ref_ns}]
+# set T0       3000                 
+# array set SLOTS {1 50000 2 42000}  
+# set SLOT     0
+# set NIMG     20
+# set tj_c     40.0
+# set reuse    [expr {[info exists argv] && [lsearch $argv reuse] >= 0}]
+# set MODES    {1 2}
+# if {[info exists argv] && [set i [lsearch $argv mode]] >= 0} { set MODES [list [lindex $argv [expr {$i + 1}]]] }
+# if {[info exists argv] && [lsearch $argv summary] >= 0} { set MODES {} }   
+# if {[info exists argv] && [set i [lsearch $argv slot]] >= 0} { foreach m {1 2} { set SLOTS($m) [lindex $argv [expr {$i + 1}]] } }
+# set root [file normalize [pwd]]
+# for {set i 0} {$i < 5 && ![file exists $root/rtl_nn/stagec_top.v]} {incr i} { set root [file dirname $root] }
+# if {![file exists $root/rtl_nn/stagec_top.v]} { error "project root not found from [pwd]" }
+# cd $root
+# set is_win [expr {$::tcl_platform(platform) eq "windows"}]
+# set OUT [file normalize $root/build/power_stagec]
+# file mkdir $OUT
+# proc nat {p} { return [file nativename [file normalize $p]] }
+# proc read_file {p} { if {![file exists $p]} { return "" }; set fh [open $p r]; set t [read $fh]; close $fh; return $t }
+# proc tool_path {name} {
+#     global is_win
+#     set ext [expr {$is_win ? ".bat" : ""}]
+#     if {[info exists ::env(XILINX_VIVADO)]} { set p [file join $::env(XILINX_VIVADO) bin ${name}${ext}]; if {[file exists $p]} { return [nat $p] } }
+#     return ${name}${ext}
+# }
+# proc saif_div {s f} {
+#     set out ""; set pos 0
+#     while {[regexp -start $pos -indices {\((?:T0|T1|TX|TZ|TB|DURATION) +(\d+)\)} $s -> n]} {
+#         lassign $n a b
+#         append out [string range $s $pos [expr {$a - 1}]] [expr {[string range $s $a $b] / $f}]
+#         set pos [expr {$b + 1}]
+#     }
+#     append out [string range $s $pos end]
+#     return $out
+# }
+# proc saif_fix {s} {
+#     regsub -all {(INSTANCE\s+[^\s\\]+)\\\([^)]*\)} $s {\1} s
+#     regsub -all {\(\\\\(\S+?)\\ (\\\[[0-9]+\\\])?(\s+\(T0 )} $s {(\1\2\3} s
+#     return $s
+# }
+# foreach f [glob rtl_nn/*.v] { read_verilog $f }
+read_verilog: Time (s): cpu = 00:00:13 ; elapsed = 00:00:35 . Memory (MB): peak = 590.723 ; gain = 269.594
+# read_mem [glob board/mem/*.mem]
+# foreach m $MODES {
+#     set dcp $OUT/impl_m$m.dcp
+#     if {$reuse && [file exists $dcp] && [file exists $OUT/m${m}_timesim.v]} { puts "== MODE=$m: reusing $dcp"; continue }
+#     puts "== MODE=$m: synth / place / route (OOC, 10 ns)"
+#     synth_design -top stagec_top -part $part -mode out_of_context -flatten_hierarchy full -generic MODE=$m
+#     create_clock -period $ref_ns -name clk [get_ports clk]
+#     set_property HD.CLK_SRC BUFGCTRL_X0Y0 [get_ports clk]
+#     opt_design; place_design; route_design
+#     write_checkpoint -force $dcp
+#     report_utilization    -file $OUT/m${m}_util.rpt
+#     report_timing_summary -file $OUT/m${m}_timing.rpt
+#     set wns [get_property SLACK [get_timing_paths -delay_type max -max_paths 1]]
+#     set whs [get_property SLACK [get_timing_paths -delay_type min -max_paths 1]]
+#     puts "PWRC_IMPL: mode=$m WNS=$wns WHS=$whs (10 ns)"
+#     write_verilog -mode timesim -sdf_anno false -force $OUT/m${m}_timesim.v
+#     write_sdf     -mode timesim -force $OUT/m${m}_timesim.sdf
+#     write_verilog -mode funcsim -force $OUT/m${m}_funcsim.v
+#     close_design
+# }
+== MODE=2: reusing D:/Shoumik/wt-phase3/build/power_stagec/impl_m2.dcp
+# set RUNTPL {
+# puts "RUNTCL: start"
+# set __dut ""
+# foreach x [get_scopes -r *] { if {[string match -nocase {*/dut} $x]} { set __dut $x; break } }
+# if {$__dut eq ""} { puts "RUNTCL: ERROR no dut scope"; quit }
+# current_scope $__dut
+# set __objs [get_objects -r *]
+# current_scope /
+# set __t 0.0
+# foreach w {@WINDOWS@} {
+#     lassign $w __name __start __len
+#     set __gap [expr {$__start - $__t}]
+#     if {$__gap > 0} { run $__gap ns }
+#     open_saif "@DIR@/$__name.saif"
+#     log_saif $__objs
+#     run $__len ns
+#     close_saif
+#     set __t [expr {$__start + $__len}]
+# }
+# run all
+# puts "RUNTCL: done"
+# quit
+# }
+# proc run_sim {tag kind srcs sdf mode nimg period_ns exp_done windows {keep 0}} {
+#     global is_win OUT root RUNTPL T0 SLOT
+#     set sdir [file normalize $OUT/sim_$tag]
+#     set t0 [clock seconds]
+#     if {$keep} { puts "   $tag: reusing the finished simulation in $sdir (log re-checked below)"; return [parse_result $tag $sdir $t0] }
+#     file delete -force $sdir
+#     file mkdir $sdir
+#     foreach f [glob $root/board/mem/*.mem] { file copy -force $f $sdir/ }
+#     set fh [open $sdir/run.tcl w]
+#     puts $fh [string map [list @WINDOWS@ $windows @DIR@ [string map {\\ /} $sdir]] $RUNTPL]
+#     close $fh
+#     set tb   [file normalize $root/tb/tb_stagec_power.v]
+#     set glbl [file normalize [file join $::env(XILINX_VIVADO) data verilog src glbl.v]]
+#     set pps  [expr {int(round($period_ns * 1000))}]
+#     set gens "-generic_top \"MODE=$mode\" -generic_top \"NIMG=$nimg\" -generic_top \"PERIOD_PS=$pps\" -generic_top \"T0=$T0\" -generic_top \"SLOT=$SLOT\" -generic_top \"EXP_DONE=$exp_done\""
+#     set vl "\"[tool_path xvlog]\""
+#     if {$kind eq "rtl"} {
+#         set comp "$vl -d RTL [join [lmap s $srcs {format \"%s\" [nat $s]}] { }] \"[nat $tb]\""
+#         set elab "\"[tool_path xelab]\" -debug typical $gens tb_stagec_power -s snap"
+#     } else {
+#         set comp "$vl \"[nat [lindex $srcs 0]]\" \"[nat $tb]\" \"[nat $glbl]\""
+#         if {$kind eq "timesim"} {
+#             set elab "\"[tool_path xelab]\" -debug typical -L simprims_ver -L secureip -transport_int_delays -pulse_r 0 -pulse_int_r 0 -sdfmax \"/tb_stagec_power/dut=[nat $sdf]\" $gens tb_stagec_power glbl -s snap"
+#         } else {
+#             set elab "\"[tool_path xelab]\" -debug typical -L unisims_ver -L secureip $gens tb_stagec_power glbl -s snap"
+#         }
+#     }
+#     set nullin [expr {$is_win ? "nul" : "/dev/null"}]
+#     set steps [list [list 11 "$comp < $nullin"] [list 12 "$elab < $nullin"] \
+#                     [list 13 "\"[tool_path xsim]\" snap -tclbatch run.tcl -onerror quit -onfinish quit -log xsim_run.log < $nullin"]]
+#     set log [file join $sdir flow.log]
+#     set wrap [file join $sdir run.bat]
+#     set fh [open $wrap w]; fconfigure $fh -translation crlf
+#     puts $fh "@echo off"; puts $fh "cd /d \"[nat $sdir]\""
+#     foreach s $steps { lassign $s c cmd; puts $fh "call $cmd >> \"[nat $log]\" 2>&1"; puts $fh "if errorlevel 1 exit /b $c" }
+#     puts $fh "exit /b 0"
+#     close $fh
+#     if {[catch {exec cmd /c [nat $wrap]} out]} {
+#         puts "---- $tag FAILED; log tail ----"
+#         puts [join [lrange [split [read_file $log] "\n"] end-30 end] "\n"]
+#         return [list 0 "sim failed" ""]
+#     }
+#     return [parse_result $tag $sdir $t0]
+# }
+# proc parse_result {tag sdir t0} {
+#     set t [read_file $sdir/xsim_run.log]
+#     if {![regexp {PWR_RESULT: mode=(\d+) images=(\d+) errs=(\d+) done_cycle=(\d+) (PASS|FAIL)} $t -> md ni e dc ok]} {
+#         puts [join [lrange [split $t "\n"] end-25 end] "\n"]
+#         return [list 0 "no PWR_RESULT" ""]
+#     }
+#     if {[regexp {PRED MISMATCH|SLOT ERROR|SCORE MISMATCH} $t]} { set ok FAIL }
+#     set b ""; regexp {STAGEC_BOUND: mode=\d+ c1=(\d+) c2=(\d+) fc=(\d+) done=(\d+)} $t -> c1 c2 fc dn
+#     if {[info exists c1]} { set b [list $c1 $c2 $fc $dn] }
+#     puts "   $tag: [lindex [regexp -inline {PWR_RESULT: .*} $t] 0] ([expr {[clock seconds] - $t0}] s)"
+#     return [list [expr {$ok eq "PASS" && $e == 0}] "errs=$e done_cycle=$dc" $b $dc]
+# }
+# proc windows_for {nimg period_ns bnd} {
+#     global T0 SLOT
+#     lassign $bnd c1 c2 fc dn
+#     set w {}
+#     for {set k 0} {$k < $nimg} {incr k} {
+#         set e [expr {$T0 + $k * $SLOT}]                     ;# run is sampled at rising edge e = time (e - 0.5) * P
+#         set s [expr {($e - 0.5) * $period_ns}]
+#         lappend w [list img${k}_conv1 [format %.3f $s] [format %.3f [expr {$c1 * $period_ns}]]]
+#         lappend w [list img${k}_conv2 [format %.3f [expr {$s + $c1 * $period_ns}]] [format %.3f [expr {($c2 - $c1) * $period_ns}]]]
+#         lappend w [list img${k}_fc    [format %.3f [expr {$s + $c2 * $period_ns}]] [format %.3f [expr {($dn - $c2) * $period_ns}]]]
+#     }
+#     return $w
+# }
+# proc dyn_of {txt} {
+#     array set r {}
+#     foreach {k row} {Dyn {Dynamic \(W\)} Clocks Clocks Logic {Slice Logic} Signals Signals BRAM {Block RAM} DSP DSPs} {
+#         set r($k) 0.0
+#         if {[regexp "\\|\\s*$row\\s*\\|\\s*(<?)\\s*(\[0-9.\]+)" $txt -> lt v]} { set r($k) [expr {$lt eq "<" ? 0.0005 : $v}] }
+#     }
+#     return [array get r]
+# }
+# proc check_or_stop {tag ok msg dc exp} {
+#     if {!$ok || ($exp ne "" && $dc != $exp)} {
+#         puts "PWRC_STOP: $tag not bit-exact / not cycle-equal to RTL ($msg, done $dc vs RTL $exp): report_power NOT run"
+#         error "$tag failed the done-check"
+#     }
+#     puts "PWRC_CHECK: $tag PASS ($msg, done $dc == RTL $exp)"
+# }
+# file mkdir $OUT/power
+# foreach m $MODES {
+#     set SLOT $SLOTS($m)
+#     puts "== MODE=$m: RTL simulation (layer boundaries), SLOT=$SLOT"
+#     lassign [run_sim m${m}_rtl rtl [glob $root/rtl_nn/*.v] "" $m $NIMG $ref_ns 0 {}] ok msg b
+#     if {!$ok || $b eq ""} { error "MODE=$m RTL run failed: $msg" }
+#     set B($m) $b
+#     set dn [lindex $b 3]
+#     puts "PWRC_BOUND: mode=$m c1=[lindex $b 0] c2=[lindex $b 1] fc=[lindex $b 2] done=$dn"
+#     set W [windows_for $NIMG $ref_ns $b]
+#     set wtxt "# MODE=$m SAIF windows (ns, 10 ns clock): name start length; start = run edge T0+k*SLOT (T0=$T0 SLOT=$SLOT), lengths from RTL c1/c2/done
+# [join $W 
+# ]
+# "
+#     # reuse a finished SDF run only if it was made with exactly these windows and has all its SAIFs (its log is re-checked)
+#     set keep [expr {$reuse && [read_file $OUT/m${m}_saif_windows.txt] eq $wtxt && [file exists $OUT/sim_m${m}_sdf/xsim_run.log]
+#                     && [llength [glob -nocomplain $OUT/sim_m${m}_sdf/*.saif]] == 3 * $NIMG}]
+#     set fh [open $OUT/m${m}_saif_windows.txt w]; puts -nonewline $fh $wtxt; close $fh
+#     puts "== MODE=$m: timing simulation (SDF) @ 10 ns, $NIMG images"
+#     lassign [run_sim m${m}_sdf timesim [list $OUT/m${m}_timesim.v] $OUT/m${m}_timesim.sdf $m $NIMG $ref_ns $dn $W $keep] ok msg bsdf dc
+#     check_or_stop "MODE=$m SDF" $ok $msg $dc $dn
+#     puts "== MODE=$m: zero-delay @ 10 ns and @ $ana_ns ns, img0 (compression check)"
+#     lassign [run_sim m${m}_zd10 funcsim [list $OUT/m${m}_funcsim.v] "" $m 1 $ref_ns $dn [windows_for 1 $ref_ns $b]] ok msg b2 dc
+#     check_or_stop "MODE=$m ZD10" $ok $msg $dc $dn
+#     lassign [run_sim m${m}_zd05 funcsim [list $OUT/m${m}_funcsim.v] "" $m 1 $ana_ns $dn [windows_for 1 $ana_ns $b]] ok msg b2 dc
+#     check_or_stop "MODE=$m ZD05" $ok $msg $dc $dn
+#     set fh [open $OUT/m${m}_saif_list.txt w]
+#     foreach run {sdf zd10 zd05} { foreach f [lsort -dictionary [glob $OUT/sim_m${m}_$run/*.saif]] { puts $fh "[file size $f] sim_m${m}_$run/[file tail $f]" } }
+#     close $fh
+# 
+#     puts "== MODE=$m: report_power"
+#     array unset PW
+#     open_checkpoint $OUT/impl_m$m.dcp
+#     create_clock -period $ana_ns -name clk [get_ports clk]
+#     catch {set_operating_conditions -junction_temp $tj_c}
+#     foreach {run f nimg} [list sdf $comp $NIMG zd10 $comp 1 zd05 1 1] {
+#         for {set k 0} {$k < $nimg} {incr k} {
+#             foreach L {conv1 conv2 fc} {
+#                 set raw $OUT/sim_m${m}_$run/img${k}_$L.saif
+#                 if {![file exists $raw]} { error "missing $raw" }
+#                 set fh [open $raw r]; fconfigure $fh -translation binary; set s [read $fh]; close $fh
+#                 set s [saif_fix $s]
+#                 if {$f != 1} { set s [saif_div $s $f] }
+#                 set ps $OUT/power/m${m}_${run}_img${k}_$L.saif
+#                 set fh [open $ps w]; fconfigure $fh -translation binary; puts -nonewline $fh $s; close $fh
+#                 reset_switching_activity -all
+#                 read_saif -strip_path tb_stagec_power/dut $ps
+#                 set txt [report_power -return_string]
+#                 set mt "?"; regexp {Design Nets Matched\s*\|\s*([0-9.]+)%} $txt -> mt
+#                 set fh [open $OUT/power/m${m}_${run}_img${k}_${L}_power.rpt w]; puts $fh $txt; close $fh
+#                 set rr {}
+#                 foreach {kk v} [dyn_of $txt] { lappend rr $kk [expr {$v * 1000.0 * $scale}] }
+#                 set PW($m,$run,$k,$L) $rr
+#                 set PW($m,$run,$k,$L,match) $mt
+#                 file delete $ps
+#             }
+#         }
+#     }
+#     close_design
+#     set fh [open $OUT/energy_m$m.tcl w]
+#     puts $fh [list array set B [list $m $B($m)]]
+#     puts $fh [list array set PW [array get PW]]
+#     puts $fh [list set SLOT_USED($m) $SLOT]
+#     close $fh
+#     puts "PWRC_SAVED: $OUT/energy_m$m.tcl"
+# }
+== MODE=2: RTL simulation (layer boundaries), SLOT=42000
+   m2_rtl: PWR_RESULT: mode=2 images=20 errs=0 done_cycle=39728 PASS
+$finish called at time : 8407680 ns : File "D:/Shoumik/wt-phase3/tb/tb_stagec_power.v" Line 97
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 19592 KB (Peak: 19592 KB), Simulation CPU Usage: 10671 ms
+INFO: [Common 17-206] Exiting xsim at Fri Nov 27 15:57:03 2026...
+ (25 s)
+PWRC_BOUND: mode=2 c1=21649 c2=38666 fc=39727 done=39728
+== MODE=2: timing simulation (SDF) @ 10 ns, 20 images
+   m2_sdf: PWR_RESULT: mode=2 images=20 errs=0 done_cycle=39728 PASS
+$finish called at time : 8407680 ns : File "D:/Shoumik/wt-phase3/tb/tb_stagec_power.v" Line 97
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 99920 KB (Peak: 99920 KB), Simulation CPU Usage: 11812952 ms
+INFO: [Common 17-206] Exiting xsim at Fri Nov 27 19:41:08 2026...
+ (13449 s)
+PWRC_CHECK: MODE=2 SDF PASS (errs=0 done_cycle=39728, done 39728 == RTL 39728)
+== MODE=2: zero-delay @ 10 ns and @ 0.5 ns, img0 (compression check)
+   m2_zd10: PWR_RESULT: mode=2 images=1 errs=0 done_cycle=39728 PASS
+$finish called at time : 427680 ns : File "D:/Shoumik/wt-phase3/tb/tb_stagec_power.v" Line 97
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 48404 KB (Peak: 48404 KB), Simulation CPU Usage: 182968 ms
+INFO: [Common 17-206] Exiting xsim at Fri Nov 27 19:49:48 2026...
+ (517 s)
+PWRC_CHECK: MODE=2 ZD10 PASS (errs=0 done_cycle=39728, done 39728 == RTL 39728)
+   m2_zd05: PWR_RESULT: mode=2 images=1 errs=0 done_cycle=39728 PASS
+$finish called at time : 21384 ns : File "D:/Shoumik/wt-phase3/tb/tb_stagec_power.v" Line 97
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 48492 KB (Peak: 48492 KB), Simulation CPU Usage: 238546 ms
+INFO: [Common 17-206] Exiting xsim at Fri Nov 27 20:00:26 2026...
+ (638 s)
+PWRC_CHECK: MODE=2 ZD05 PASS (errs=0 done_cycle=39728, done 39728 == RTL 39728)
+== MODE=2: report_power
+Command: open_checkpoint D:/Shoumik/wt-phase3/build/power_stagec/impl_m2.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.976 . Memory (MB): peak = 604.168 ; gain = 6.594
+INFO: [Device 21-403] Loading part xc7a35tcpg236-1
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.145 . Memory (MB): peak = 797.879 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 200 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 2 CPU seconds
+WARNING: [Netlist 29-101] Netlist 'stagec_top' is not ideal for floorplanning, since the cellview 'stagec_top' contains a large number of primitives.  Please consider enabling hierarchy in synthesis if you want to do floorplanning.
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.184 . Memory (MB): peak = 893.488 ; gain = 0.551
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.068 . Memory (MB): peak = 1479.691 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.108 . Memory (MB): peak = 1479.691 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1479.691 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:01 ; elapsed = 00:00:01 . Memory (MB): peak = 1490.500 ; gain = 10.809
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1490.500 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.772 . Memory (MB): peak = 1490.500 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:02 ; elapsed = 00:00:03 . Memory (MB): peak = 1490.500 ; gain = 10.809
+Restored from archive | CPU: 3.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:03 ; elapsed = 00:00:04 . Memory (MB): peak = 1490.500 ; gain = 18.477
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1490.500 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 28 instances were transformed.
+  RAM16X1S => RAM32X1S (RAMS32): 14 instances
+  RAM32M => RAM32M (RAMD32(x6), RAMS32(x2)): 10 instances
+  RAM32X1D => RAM32X1D (RAMD32(x2)): 4 instances
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:02:33 ; elapsed = 00:05:39 . Memory (MB): peak = 1490.500 ; gain = 899.777
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase3/build/power_stagec/power/m2_sdf_img0_conv1.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase3/build/power_stagec/power/m2_sdf_img0_conv1.saif
+INFO: [Power 33-26] Design nets matched = 4715 of 4715
+Command: report_power -return_string
+15 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+report_power: Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 1490.500 ; gain = 0.000
+INFO: [Common 17-41] Interrupt caught. Command should exit soon.
+INFO: [Common 17-344] 'source' was cancelled
+INFO: [Common 17-206] Exiting Vivado at Fri Nov 27 20:47:57 2026...

@@ -1,0 +1,86 @@
+reference: procs saif_fix + saif_div from scripts/power_stagec.tcl (kept unchanged there), tclsh 8.6.18
+---- saif_fix (verbatim) ----
+proc saif_fix {s} {
+    regsub -all {(INSTANCE\s+[^\s\\]+)\\\([^)]*\)} $s {\1} s
+    regsub -all {\(\\\\(\S+?)\\ (\\\[[0-9]+\\\])?(\s+\(T0 )} $s {(\1\2\3} s
+    return $s
+}
+---- saif_div (verbatim) ----
+proc saif_div {s f} {
+    set out ""; set pos 0
+    while {[regexp -start $pos -indices {\((?:T0|T1|TX|TZ|TB|DURATION) +(\d+)\)} $s -> n]} {
+        lassign $n a b
+        append out [string range $s $pos [expr {$a - 1}]] [expr {[string range $s $a $b] / $f}]
+        set pos [expr {$b + 1}]
+    }
+    append out [string range $s $pos end]
+    return $out
+}
+candidate: scripts/saif_prep.py, python 3.13.0
+build/power_stagec/sim_m2_sdf/img0_conv1.saif /20  1063927 ->  1021964 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img0_conv2.saif /20  1062978 ->  1014765 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img0_fc.saif /20  1038880 ->   992378 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img1_conv1.saif /20  1062996 ->  1021247 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img1_conv2.saif /20  1063528 ->  1014883 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img1_fc.saif /20  1038666 ->   991991 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img2_conv1.saif /20  1063629 ->  1021845 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img2_conv2.saif /20  1062832 ->  1014912 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img2_fc.saif /20  1038817 ->   992169 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img3_conv1.saif /20  1063929 ->  1022099 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img3_conv2.saif /20  1063077 ->  1014941 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img3_fc.saif /20  1038987 ->   992352 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img4_conv1.saif /20  1063630 ->  1021678 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img4_conv2.saif /20  1062773 ->  1014871 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img4_fc.saif /20  1039151 ->   992357 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img5_conv1.saif /20  1063680 ->  1021865 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img5_conv2.saif /20  1063035 ->  1014917 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img5_fc.saif /20  1039045 ->   992312 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img6_conv1.saif /20  1063904 ->  1021988 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img6_conv2.saif /20  1062918 ->  1014877 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img6_fc.saif /20  1038937 ->   992265 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img7_conv1.saif /20  1063503 ->  1021736 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img7_conv2.saif /20  1062919 ->  1014915 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img7_fc.saif /20  1039094 ->   992537 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img8_conv1.saif /20  1063689 ->  1021851 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img8_conv2.saif /20  1063034 ->  1014966 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img8_fc.saif /20  1039042 ->   992443 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img9_conv1.saif /20  1063380 ->  1021703 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img9_conv2.saif /20  1063031 ->  1014996 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img9_fc.saif /20  1039047 ->   992513 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img10_conv1.saif /20  1063971 ->  1022110 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img10_conv2.saif /20  1062991 ->  1014755 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img10_fc.saif /20  1039174 ->   992637 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img11_conv1.saif /20  1063806 ->  1021808 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img11_conv2.saif /20  1062898 ->  1014815 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img11_fc.saif /20  1039116 ->   992438 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img12_conv1.saif /20  1063508 ->  1021750 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img12_conv2.saif /20  1062758 ->  1014927 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img12_fc.saif /20  1039145 ->   992392 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img13_conv1.saif /20  1063471 ->  1021668 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img13_conv2.saif /20  1062836 ->  1014930 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img13_fc.saif /20  1039106 ->   992350 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img14_conv1.saif /20  1063600 ->  1021760 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img14_conv2.saif /20  1062804 ->  1014894 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img14_fc.saif /20  1039148 ->   992538 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img15_conv1.saif /20  1064167 ->  1022087 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img15_conv2.saif /20  1062914 ->  1014703 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img15_fc.saif /20  1039370 ->   992666 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img16_conv1.saif /20  1064138 ->  1022210 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img16_conv2.saif /20  1062928 ->  1014910 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img16_fc.saif /20  1039480 ->   992846 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img17_conv1.saif /20  1063761 ->  1021858 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img17_conv2.saif /20  1062769 ->  1014836 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img17_fc.saif /20  1039120 ->   992486 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img18_conv1.saif /20  1063474 ->  1021739 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img18_conv2.saif /20  1063282 ->  1014903 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img18_fc.saif /20  1038755 ->   992235 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img19_conv1.saif /20  1064288 ->  1022224 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img19_conv2.saif /20  1062921 ->  1014642 bytes  IDENTICAL
+build/power_stagec/sim_m2_sdf/img19_fc.saif /20  1039337 ->   992700 bytes  IDENTICAL
+build/power_stagec/sim_m2_zd10/img0_conv1.saif /20   990752 ->   949936 bytes  IDENTICAL
+build/power_stagec/sim_m2_zd10/img0_conv2.saif /20   989851 ->   943553 bytes  IDENTICAL
+build/power_stagec/sim_m2_zd10/img0_fc.saif /20   966621 ->   921995 bytes  IDENTICAL
+build/power_stagec/sim_m2_zd05/img0_conv1.saif /1    975904 ->   949950 bytes  IDENTICAL
+build/power_stagec/sim_m2_zd05/img0_conv2.saif /1    969513 ->   943559 bytes  IDENTICAL
+build/power_stagec/sim_m2_zd05/img0_fc.saif /1    947965 ->   922011 bytes  IDENTICAL
+RESULT: 66 files, 66 byte-identical, 0 different -> PASS

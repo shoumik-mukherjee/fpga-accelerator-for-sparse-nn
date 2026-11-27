@@ -1,0 +1,8 @@
+# Step 6p: time of each old SAIF pre-processing step, standalone tclsh 8.6.18 (procs read verbatim from scripts/power_stagec.tcl), 120 s cap per test
+# r1/r2 = the two regsubs of saif_fix (r2 timed on r1's output); div = saif_div /20 (on the raw SAIF)
+m1_img0_conv1.saif       640225 bytes  r1      0.07 s
+m1_img0_conv1.saif       640225 bytes  r2      1.48 s
+m1_img0_conv1.saif       640225 bytes  div     2.24 s
+m2_img0_conv1.saif      1063927 bytes  r1      0.09 s
+m2_img0_conv1.saif      1063927 bytes  r2      2.11 s
+m2_img0_conv1.saif      1063927 bytes  div     3.52 s
