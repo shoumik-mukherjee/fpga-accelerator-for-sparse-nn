@@ -30,6 +30,7 @@ vivado*.str
 
 # Phase-2 generated outputs (rebuild from scripts/*.tcl)
 vivado_gui/
+vivado_proj/
 vivado_nn/
 ref/
 clockInfo.txt
