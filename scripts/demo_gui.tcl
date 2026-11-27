@@ -73,7 +73,7 @@ if {![info exists ::env(DEMO_GUI_WAVE)]} {
     puts "DEMO: simulator closed. Log: $dir/xsim_demo.log"
     if {[file exists $dir/xsim_demo.log]} {
         set fh [open $dir/xsim_demo.log r]; set t [read $fh]; close $fh
-        foreach l [split $t "\n"] { if {[regexp {STAGEC_CORES_(RESULT|CYCLES|JOBS)|DEMO_(MARK|ZOOM|WARN)} $l]} { puts $l } }
+        foreach l [split $t "\n"] { if {[regexp {STAGEC_CORES_(RESULT|CYCLES|JOBS)|DEMO_(MARK|ZOOM|WARN|INFO)} $l]} { puts $l } }
     }
     return
 }
@@ -84,59 +84,120 @@ proc grp {name {parent ""}} {
     if {![catch {add_wave_group $name} g]} { return $g }
     puts "DEMO_WARN: add_wave_group failed for '$name'; using a divider"; catch {add_wave_divider $name}; return ""
 }
-# add one signal; generate scopes are named g_pe[0] etc., so try the plain name, then with escaped brackets
-proc w {g radix args} {
-    set r [expr {$radix eq "" ? {} : [list -radix $radix]}]
-    set into [expr {$g eq "" ? {} : [list -into $g]}]
-    foreach s $args {
-        set ok 0
-        foreach p [list $s [string map {[ \\[ ] \\]} $s]] {
-            if {![catch {add_wave {*}$into {*}$r $p}]} { set ok 1; break }
-        }
-        if {!$ok} { puts "DEMO_WARN: could not add $s (drag it from the Scope panel instead)" }
+# ---- signal names. Every path is checked with get_objects before add_wave / get_value; a missing one prints
+# DEMO_WARN and is skipped (a failed add_wave counts as a Tcl error in the GUI: the first real run had 100 of them).
+# The top scope and its objects are looked up at run time (get_scopes / current_scope / get_objects -r *, as the
+# sign-off flow does), so the script does not depend on how this xsim spells the top or the generate scopes.
+# Paths below are relative to the testbench top; generate scopes g_pe[0..7] are written in braces or with \[ \].
+proc esc {p} { return [string map {[ \\[ ] \\]} $p] }
+proc norm {p} { return [string tolower [string map [list "\\" "" "." "/"] [string trim $p "/ "]]] }
+# get_objects / get_scopes without warnings or errors (falls back if -quiet is not accepted)
+proc q_objects {args} {
+    if {![catch {get_objects -quiet {*}$args} r]} { return $r }
+    if {![catch {get_objects {*}$args} r]} { return $r }
+    return {}
+}
+proc q_scopes {args} {
+    if {![catch {get_scopes -quiet {*}$args} r]} { return $r }
+    if {![catch {get_scopes {*}$args} r]} { return $r }
+    return {}
+}
+set ::scopes {}
+foreach pat {/* * /*/*} { lappend ::scopes {*}[q_scopes $pat] }
+lappend ::scopes {*}[q_scopes -r *]
+set ::scopes [lsort -unique $::scopes]
+set ::top ""
+foreach s [lsort -command {apply {{a b} {expr {[string length $a] - [string length $b]}}}} $::scopes] {
+    if {[string match -nocase "tb_stagec_cores*" [lindex [split [string trim $s /] /] end]]} { set ::top $s; break }
+}
+if {$::top eq ""} { set ::top $T; puts "DEMO_WARN: top scope not found among [llength $::scopes] scopes ([lrange $::scopes 0 9]); using $T" }
+set ::idx [dict create]
+set ::cs0 [current_scope]
+if {[catch {current_scope $::top} e]} { puts "DEMO_WARN: current_scope $::top failed: $e" } else {
+    set ntop [norm $::top]
+    foreach o [concat [q_objects *] [q_objects -r *]] {
+        set k [norm $o]
+        if {[string first "$ntop/" $k] == 0} { set k [string range $k [string length "$ntop/"] end] }
+        if {![dict exists $::idx $k]} { dict set ::idx $k $o }
     }
 }
+catch {current_scope $::cs0}
+puts "DEMO_INFO: current_scope at start '$::cs0', top '$::top', [llength $::scopes] scopes, [dict size $::idx] objects under the top"
+set ::res [dict create]
+# returns a name that get_objects accepts for <top>/<rel>, or "" if it does not exist
+proc resolve {rel} {
+    if {[dict exists $::res $rel]} { return [dict get $::res $rel] }
+    set c {}
+    foreach base [list $::top $::T] { lappend c "$base/$rel" [esc "$base/$rel"] }
+    set k [norm $rel]
+    if {[dict exists $::idx $k]} { set o [dict get $::idx $k]; lappend c $o [esc $o] }
+    set hit ""
+    foreach n $c { if {[llength [q_objects $n]] > 0} { set hit $n; break } }
+    dict set ::res $rel $hit
+    return $hit
+}
+set ::T $T
+set ::nmiss 0; set ::nadd 0
+proc w {g radix args} {
+    foreach rel $args {
+        set p [resolve $rel]
+        if {$p eq ""} { incr ::nmiss; puts "DEMO_WARN: missing $::top/$rel (get_objects finds nothing): not added"; continue }
+        set cmd [list add_wave]
+        if {$g ne ""}     { lappend cmd -into $g }
+        if {$radix ne ""} { lappend cmd -radix $radix }
+        lappend cmd $p
+        if {[catch $cmd e]} { incr ::nmiss; puts "DEMO_WARN: add_wave $p failed: $e" } else { incr ::nadd }
+    }
+}
+proc val {rel} {
+    set p [resolve $rel]
+    if {$p eq ""} { error "missing $::top/$rel (get_objects finds nothing)" }
+    return [get_value -radix unsigned $p]
+}
+if {[resolve clk] eq ""} {
+    puts "DEMO_WARN: even clk is not found. Scopes: [lrange $::scopes 0 14]"
+    puts "DEMO_WARN: objects under the top (first 15): [lrange [dict values $::idx] 0 14]"
+}
 
-set D  $T/u_dense
-set S  $T/u_s24
-set D0 $T/u_dense/u_pe/g_pe\[0\]/u_mac
-set S0 $T/u_s24/u_pe/g_pe\[0\]/u_mac
+set D0 {u_dense/u_pe/g_pe[0]/u_mac}
+set S0 {u_s24/u_pe/g_pe[0]/u_mac}
 
 set g [grp "1 Clock / reset"]
-w $g "" $T/clk $T/rst
+w $g "" clk rst
 
 set g [grp "2 Control (job position, go / busy / done)"]
-w $g unsigned $T/y $T/x $T/p
-w $g "" $T/d_go $T/d_busy $T/d_done $T/s_go $T/s_busy $T/s_done
+w $g unsigned y x p
+w $g "" d_go d_busy d_done s_go s_busy s_done
 
 set g [grp "3 Dense core (accel_top)"]
 set gi [grp "inputs" $g]
-w $gi unsigned $T/d_bw $T/d_len $D/u_stream/rd_addr_w
-w $gi "" $D/pe_valid
+w $gi unsigned d_bw d_len u_dense/u_stream/rd_addr_w
+w $gi "" u_dense/pe_valid
 w $gi dec $D0/data
 set gw [grp "weights" $g]
 w $gw dec $D0/weight
 set ga [grp "accumulators (lane 0 = output channel 0)" $g]
 w $ga dec $D0/prod $D0/acc
 set go [grp "outputs (8 lanes = 8 output channels)" $g]
-for {set i 0} {$i < 8} {incr i} { w $go dec $T/u_dense/u_pe/g_pe\[$i\]/u_mac/acc }
+for {set i 0} {$i < 8} {incr i} { w $go dec "u_dense/u_pe/g_pe\[$i\]/u_mac/acc" }
 
 set g [grp "4 2:4 core (accel24_top)"]
 set gi [grp "inputs" $g]
-w $gi unsigned $T/s_bw $T/s_len $S/u_stream/rd_addr_w $S/u_stream/grp1
-w $gi "" $S/pe_valid
+w $gi unsigned s_bw s_len u_s24/u_stream/rd_addr_w u_s24/u_stream/grp1
+w $gi "" u_s24/pe_valid
 w $gi dec $S0/data
 set gw [grp "kept weights + 2-bit index" $g]
 w $gw dec $S0/weight
-w $gw bin $S/u_stream/rd_data_idx
+w $gw bin u_s24/u_stream/rd_data_idx
 set ga [grp "accumulators (lane 0 = output channel 0)" $g]
 w $ga dec $S0/prod $S0/acc
 set go [grp "outputs (8 lanes = 8 output channels)" $g]
-for {set i 0} {$i < 8} {incr i} { w $go dec $T/u_s24/u_pe/g_pe\[$i\]/u_mac/acc }
+for {set i 0} {$i < 8} {incr i} { w $go dec "u_s24/u_pe/g_pe\[$i\]/u_mac/acc" }
 
 set g [grp "5 Result check (testbench)"]
-w $g dec $T/got $T/exp
-w $g unsigned $T/cyc $T/jobs_c2d $T/jobs_c2s $T/values $T/errs
+w $g dec got exp
+w $g unsigned cyc jobs_c2d jobs_c2s values errs
+puts "DEMO_INFO: $::nadd signals added, $::nmiss missing"
 
 # ---- markers + zoom: first conv2 dense job and the 2:4 job right after it
 # The testbench is fixed-sequence (tb_stagec_cores.v): conv1 = 676 pairs of 9-beat jobs on the dense core, then per
@@ -144,13 +205,6 @@ w $g unsigned $T/cyc $T/jobs_c2d $T/jobs_c2s $T/values $T/errs
 # d_len == 72 is the first conv2 dense job, and the next s_go is the 2:4 job for the same position.
 # Found by stepping the simulation and reading values with get_value (no add_condition: it failed in the first GUI run).
 # Sampling at 2 ns past each 10 ns boundary: negedges (testbench drives go) are at 10n ns, posedges (done) at 10n+5 ns.
-proc obj {p} {
-    foreach c [list $p [string map {[ \[ ] \]} $p]] {
-        if {![catch {get_objects $c} r] && [llength $r] > 0} { return [lindex $r 0] }
-    }
-    return $p
-}
-proc val {p} { return [get_value -radix unsigned [obj $p]] }
 proc now_ns {} {
     set t [current_time]
     if {![regexp {([0-9.eE+-]+)\s*([a-z]*)} $t -> v u]} { error "cannot parse current_time '$t'" }
@@ -169,17 +223,17 @@ proc step_until {step max test} {
 set ::mk [dict create]
 if {[catch {
     run 2 ns
-    if {![step_until 2us 1000 {[val $T/jobs_c1s] >= 672}]} { error "conv1 end not reached (jobs_c1s = [val $T/jobs_c1s])" }
-    if {![step_until 100ns 200 {[val $T/d_len] == 72}]}    { error "no dense job with length 72 found" }
+    if {![step_until 2us 1000 {[val jobs_c1s] >= 672}]} { error "conv1 end not reached (jobs_c1s = [val jobs_c1s])" }
+    if {![step_until 100ns 200 {[val d_len] == 72}]}    { error "no dense job with length 72 found" }
     # go was raised at the negedge [cyc] cycles before the last one (cyc = 1 one cycle after go, +1 per cycle)
     set tn [expr {[now_ns] - 2}]
-    if {[val $T/d_go] == 1} { set t0 $tn } else { set t0 [expr {$tn - 10 * [val $T/cyc]}] }
+    if {[val d_go] == 1} { set t0 $tn } else { set t0 [expr {$tn - 10 * [val cyc]}] }
     dict set ::mk d0 $t0
-    if {![step_until 10ns 200 {[val $T/d_done] == 1}]} { error "dense job done not seen" }
+    if {![step_until 10ns 200 {[val d_done] == 1}]} { error "dense job done not seen" }
     dict set ::mk d1 [expr {[now_ns] - 7}]
-    if {![step_until 10ns 50 {[val $T/s_go] == 1}]}    { error "2:4 job go not seen" }
+    if {![step_until 10ns 50 {[val s_go] == 1}]}    { error "2:4 job go not seen" }
     dict set ::mk s0 [expr {[now_ns] - 2}]
-    if {![step_until 10ns 100 {[val $T/s_done] == 1}]} { error "2:4 job done not seen" }
+    if {![step_until 10ns 100 {[val s_done] == 1}]} { error "2:4 job done not seen" }
     dict set ::mk s1 [expr {[now_ns] - 7}]
 } err]} { puts "DEMO_WARN: marker search failed at [current_time]: $err" }
 run all
