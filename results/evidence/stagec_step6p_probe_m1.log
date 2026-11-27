@@ -1,0 +1,484 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 01-oct-2027.
+#-----------------------------------------------------------
+# Vivado v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Fri Nov 27 21:36:36 2026
+# Process ID         : 32220
+# Current directory  : D:/Shoumik/wt-phase3
+# Command line       : vivado.exe -mode batch -nojournal -log build\power_stagec\probe_m1.log -source scripts\power_stagec.tcl -tclargs power mode 1 limit 1
+# Log file           : D:/Shoumik/wt-phase3/build/power_stagec/probe_m1.log
+# Journal file       : 
+# Running On         : LAPTOP-VM089JVN
+# Platform           : Windows 11
+# Operating System   : 26200
+# Processor Detail   : Intel(R) Core(TM) Ultra 5 125H
+# CPU Frequency      : 2995 MHz
+# CPU Physical cores : 14
+# CPU Logical cores  : 18
+# Host memory        : 16766 MB
+# Swap memory        : 17179 MB
+# Total Virtual      : 33945 MB
+# Available Virtual  : 16395 MB
+#-----------------------------------------------------------
+source {scripts\power_stagec.tcl}
+# set part     xc7a35tcpg236-1
+# set ref_ns   10.0
+# set comp     20
+# set ana_ns   [expr {$ref_ns / $comp}]
+# set scale    [expr {$ana_ns / $ref_ns}]
+# set T0       3000                 
+# array set SLOTS {1 50000 2 42000}  
+# set SLOT     0
+# set NIMG     20
+# set tj_c     40.0
+# set reuse    [expr {[info exists argv] && [lsearch $argv reuse] >= 0}]
+# set MODES    {1 2}
+# if {[info exists argv] && [set i [lsearch $argv mode]] >= 0} { set MODES [list [lindex $argv [expr {$i + 1}]]] }
+# if {[info exists argv] && [lsearch $argv summary] >= 0} { set MODES {} }   
+# if {[info exists argv] && [set i [lsearch $argv slot]] >= 0} { foreach m {1 2} { set SLOTS($m) [lindex $argv [expr {$i + 1}]] } }
+# set power_only [expr {[info exists argv] && [lsearch $argv power] >= 0}]
+# set limit      0
+# if {[info exists argv] && [set i [lsearch $argv limit]] >= 0} { set limit [lindex $argv [expr {$i + 1}]] }
+# set oldprep    [expr {[info exists argv] && [lsearch $argv oldprep] >= 0}]
+# if {$power_only} { set reuse 1 }
+# set root [file normalize [pwd]]
+# for {set i 0} {$i < 5 && ![file exists $root/rtl_nn/stagec_top.v]} {incr i} { set root [file dirname $root] }
+# if {![file exists $root/rtl_nn/stagec_top.v]} { error "project root not found from [pwd]" }
+# cd $root
+# set is_win [expr {$::tcl_platform(platform) eq "windows"}]
+# set OUT [file normalize $root/build/power_stagec]
+# file mkdir $OUT
+# proc nat {p} { return [file nativename [file normalize $p]] }
+# proc read_file {p} { if {![file exists $p]} { return "" }; set fh [open $p r]; set t [read $fh]; close $fh; return $t }
+# proc tool_path {name} {
+#     global is_win
+#     set ext [expr {$is_win ? ".bat" : ""}]
+#     if {[info exists ::env(XILINX_VIVADO)]} { set p [file join $::env(XILINX_VIVADO) bin ${name}${ext}]; if {[file exists $p]} { return [nat $p] } }
+#     return ${name}${ext}
+# }
+# proc saif_div {s f} {
+#     set out ""; set pos 0
+#     while {[regexp -start $pos -indices {\((?:T0|T1|TX|TZ|TB|DURATION) +(\d+)\)} $s -> n]} {
+#         lassign $n a b
+#         append out [string range $s $pos [expr {$a - 1}]] [expr {[string range $s $a $b] / $f}]
+#         set pos [expr {$b + 1}]
+#     }
+#     append out [string range $s $pos end]
+#     return $out
+# }
+# proc saif_fix {s} {
+#     regsub -all {(INSTANCE\s+[^\s\\]+)\\\([^)]*\)} $s {\1} s
+#     regsub -all {\(\\\\(\S+?)\\ (\\\[[0-9]+\\\])?(\s+\(T0 )} $s {(\1\2\3} s
+#     return $s
+# }
+# proc py_path {} {
+#     if {[info exists ::env(XILINX_VIVADO)]} {
+#         set p [file join $::env(XILINX_VIVADO) tps win64 python-3.13.0 python.exe]
+#         if {[file exists $p]} { return $p }
+#     }
+#     return python
+# }
+# proc saif_prep {raw ps f} {
+#     global root oldprep
+#     if {$oldprep} {
+#         set fh [open $raw r]; fconfigure $fh -translation binary; set s [read $fh]; close $fh
+#         set s [saif_fix $s]
+#         if {$f != 1} { set s [saif_div $s $f] }
+#         set fh [open $ps w]; fconfigure $fh -translation binary; puts -nonewline $fh $s; close $fh
+#     } else {
+#         exec [py_path] -I [file join $root scripts saif_prep.py] $raw $ps $f
+#     }
+# }
+# foreach f [glob rtl_nn/*.v] { read_verilog $f }
+read_verilog: Time (s): cpu = 00:00:08 ; elapsed = 00:00:10 . Memory (MB): peak = 586.672 ; gain = 266.805
+# read_mem [glob board/mem/*.mem]
+# foreach m $MODES {
+#     set dcp $OUT/impl_m$m.dcp
+#     if {$reuse && [file exists $dcp] && [file exists $OUT/m${m}_timesim.v]} { puts "== MODE=$m: reusing $dcp"; continue }
+#     puts "== MODE=$m: synth / place / route (OOC, 10 ns)"
+#     synth_design -top stagec_top -part $part -mode out_of_context -flatten_hierarchy full -generic MODE=$m
+#     create_clock -period $ref_ns -name clk [get_ports clk]
+#     set_property HD.CLK_SRC BUFGCTRL_X0Y0 [get_ports clk]
+#     opt_design; place_design; route_design
+#     write_checkpoint -force $dcp
+#     report_utilization    -file $OUT/m${m}_util.rpt
+#     report_timing_summary -file $OUT/m${m}_timing.rpt
+#     set wns [get_property SLACK [get_timing_paths -delay_type max -max_paths 1]]
+#     set whs [get_property SLACK [get_timing_paths -delay_type min -max_paths 1]]
+#     puts "PWRC_IMPL: mode=$m WNS=$wns WHS=$whs (10 ns)"
+#     write_verilog -mode timesim -sdf_anno false -force $OUT/m${m}_timesim.v
+#     write_sdf     -mode timesim -force $OUT/m${m}_timesim.sdf
+#     write_verilog -mode funcsim -force $OUT/m${m}_funcsim.v
+#     close_design
+# }
+== MODE=1: reusing D:/Shoumik/wt-phase3/build/power_stagec/impl_m1.dcp
+# set RUNTPL {
+# puts "RUNTCL: start"
+# set __dut ""
+# foreach x [get_scopes -r *] { if {[string match -nocase {*/dut} $x]} { set __dut $x; break } }
+# if {$__dut eq ""} { puts "RUNTCL: ERROR no dut scope"; quit }
+# current_scope $__dut
+# set __objs [get_objects -r *]
+# current_scope /
+# set __t 0.0
+# foreach w {@WINDOWS@} {
+#     lassign $w __name __start __len
+#     set __gap [expr {$__start - $__t}]
+#     if {$__gap > 0} { run $__gap ns }
+#     open_saif "@DIR@/$__name.saif"
+#     log_saif $__objs
+#     run $__len ns
+#     close_saif
+#     set __t [expr {$__start + $__len}]
+# }
+# run all
+# puts "RUNTCL: done"
+# quit
+# }
+# proc run_sim {tag kind srcs sdf mode nimg period_ns exp_done windows {keep 0}} {
+#     global is_win OUT root RUNTPL T0 SLOT
+#     set sdir [file normalize $OUT/sim_$tag]
+#     set t0 [clock seconds]
+#     if {$keep} { puts "   $tag: reusing the finished simulation in $sdir (log re-checked below)"; return [parse_result $tag $sdir $t0] }
+#     file delete -force $sdir
+#     file mkdir $sdir
+#     foreach f [glob $root/board/mem/*.mem] { file copy -force $f $sdir/ }
+#     set fh [open $sdir/run.tcl w]
+#     puts $fh [string map [list @WINDOWS@ $windows @DIR@ [string map {\\ /} $sdir]] $RUNTPL]
+#     close $fh
+#     set tb   [file normalize $root/tb/tb_stagec_power.v]
+#     set glbl [file normalize [file join $::env(XILINX_VIVADO) data verilog src glbl.v]]
+#     set pps  [expr {int(round($period_ns * 1000))}]
+#     set gens "-generic_top \"MODE=$mode\" -generic_top \"NIMG=$nimg\" -generic_top \"PERIOD_PS=$pps\" -generic_top \"T0=$T0\" -generic_top \"SLOT=$SLOT\" -generic_top \"EXP_DONE=$exp_done\""
+#     set vl "\"[tool_path xvlog]\""
+#     if {$kind eq "rtl"} {
+#         set comp "$vl -d RTL [join [lmap s $srcs {format \"%s\" [nat $s]}] { }] \"[nat $tb]\""
+#         set elab "\"[tool_path xelab]\" -debug typical $gens tb_stagec_power -s snap"
+#     } else {
+#         set comp "$vl \"[nat [lindex $srcs 0]]\" \"[nat $tb]\" \"[nat $glbl]\""
+#         if {$kind eq "timesim"} {
+#             set elab "\"[tool_path xelab]\" -debug typical -L simprims_ver -L secureip -transport_int_delays -pulse_r 0 -pulse_int_r 0 -sdfmax \"/tb_stagec_power/dut=[nat $sdf]\" $gens tb_stagec_power glbl -s snap"
+#         } else {
+#             set elab "\"[tool_path xelab]\" -debug typical -L unisims_ver -L secureip $gens tb_stagec_power glbl -s snap"
+#         }
+#     }
+#     set nullin [expr {$is_win ? "nul" : "/dev/null"}]
+#     set steps [list [list 11 "$comp < $nullin"] [list 12 "$elab < $nullin"] \
+#                     [list 13 "\"[tool_path xsim]\" snap -tclbatch run.tcl -onerror quit -onfinish quit -log xsim_run.log < $nullin"]]
+#     set log [file join $sdir flow.log]
+#     set wrap [file join $sdir run.bat]
+#     set fh [open $wrap w]; fconfigure $fh -translation crlf
+#     puts $fh "@echo off"; puts $fh "cd /d \"[nat $sdir]\""
+#     foreach s $steps { lassign $s c cmd; puts $fh "call $cmd >> \"[nat $log]\" 2>&1"; puts $fh "if errorlevel 1 exit /b $c" }
+#     puts $fh "exit /b 0"
+#     close $fh
+#     if {[catch {exec cmd /c [nat $wrap]} out]} {
+#         puts "---- $tag FAILED; log tail ----"
+#         puts [join [lrange [split [read_file $log] "\n"] end-30 end] "\n"]
+#         return [list 0 "sim failed" ""]
+#     }
+#     return [parse_result $tag $sdir $t0]
+# }
+# proc parse_result {tag sdir t0} {
+#     set t [read_file $sdir/xsim_run.log]
+#     if {![regexp {PWR_RESULT: mode=(\d+) images=(\d+) errs=(\d+) done_cycle=(\d+) (PASS|FAIL)} $t -> md ni e dc ok]} {
+#         puts [join [lrange [split $t "\n"] end-25 end] "\n"]
+#         return [list 0 "no PWR_RESULT" ""]
+#     }
+#     if {[regexp {PRED MISMATCH|SLOT ERROR|SCORE MISMATCH} $t]} { set ok FAIL }
+#     set b ""; regexp {STAGEC_BOUND: mode=\d+ c1=(\d+) c2=(\d+) fc=(\d+) done=(\d+)} $t -> c1 c2 fc dn
+#     if {[info exists c1]} { set b [list $c1 $c2 $fc $dn] }
+#     puts "   $tag: [lindex [regexp -inline {PWR_RESULT: .*} $t] 0] ([expr {[clock seconds] - $t0}] s)"
+#     return [list [expr {$ok eq "PASS" && $e == 0}] "errs=$e done_cycle=$dc" $b $dc]
+# }
+# proc windows_for {nimg period_ns bnd} {
+#     global T0 SLOT
+#     lassign $bnd c1 c2 fc dn
+#     set w {}
+#     for {set k 0} {$k < $nimg} {incr k} {
+#         set e [expr {$T0 + $k * $SLOT}]                     ;# run is sampled at rising edge e = time (e - 0.5) * P
+#         set s [expr {($e - 0.5) * $period_ns}]
+#         lappend w [list img${k}_conv1 [format %.3f $s] [format %.3f [expr {$c1 * $period_ns}]]]
+#         lappend w [list img${k}_conv2 [format %.3f [expr {$s + $c1 * $period_ns}]] [format %.3f [expr {($c2 - $c1) * $period_ns}]]]
+#         lappend w [list img${k}_fc    [format %.3f [expr {$s + $c2 * $period_ns}]] [format %.3f [expr {($dn - $c2) * $period_ns}]]]
+#     }
+#     return $w
+# }
+# proc dyn_of {txt} {
+#     array set r {}
+#     foreach {k row} {Dyn {Dynamic \(W\)} Clocks Clocks Logic {Slice Logic} Signals Signals BRAM {Block RAM} DSP DSPs} {
+#         set r($k) 0.0
+#         if {[regexp "\\|\\s*$row\\s*\\|\\s*(<?)\\s*(\[0-9.\]+)" $txt -> lt v]} { set r($k) [expr {$lt eq "<" ? 0.0005 : $v}] }
+#     }
+#     return [array get r]
+# }
+# proc check_or_stop {tag ok msg dc exp} {
+#     if {!$ok || ($exp ne "" && $dc != $exp)} {
+#         puts "PWRC_STOP: $tag not bit-exact / not cycle-equal to RTL ($msg, done $dc vs RTL $exp): report_power NOT run"
+#         error "$tag failed the done-check"
+#     }
+#     puts "PWRC_CHECK: $tag PASS ($msg, done $dc == RTL $exp)"
+# }
+# file mkdir $OUT/power
+# foreach m $MODES {
+#     set SLOT $SLOTS($m)
+#     if {$power_only} {
+#         # no simulation: re-check the finished runs from their logs and take the boundaries from the RTL log
+#         puts "== MODE=$m: power only -- re-checking the finished simulations from their logs (nothing is re-simulated)"
+#         if {![file exists $OUT/impl_m$m.dcp]} { error "power: $OUT/impl_m$m.dcp missing" }
+#         lassign [parse_result m${m}_rtl $OUT/sim_m${m}_rtl [clock seconds]] ok msg b
+#         if {!$ok || $b eq ""} { error "power: MODE=$m RTL log not PASS or has no STAGEC_BOUND ($msg)" }
+#         set B($m) $b
+#         set dn [lindex $b 3]
+#         puts "PWRC_BOUND: mode=$m c1=[lindex $b 0] c2=[lindex $b 1] fc=[lindex $b 2] done=$dn"
+#         set W [windows_for $NIMG $ref_ns $b]
+#         set wtxt "# MODE=$m SAIF windows (ns, 10 ns clock): name start length; start = run edge T0+k*SLOT (T0=$T0 SLOT=$SLOT), lengths from RTL c1/c2/done
+# [join $W
+# ]
+# "
+#         if {[read_file $OUT/m${m}_saif_windows.txt] ne $wtxt} { error "power: m${m}_saif_windows.txt does not match the RTL boundaries / SLOT=$SLOT" }
+#         foreach {run n} [list sdf $NIMG zd10 1 zd05 1] {
+#             set nf [llength [lsearch -all -inline -not [lmap f [glob -nocomplain $OUT/sim_m${m}_$run/*.saif] {file size $f}] 0]]
+#             if {$nf != 3 * $n} { error "power: sim_m${m}_$run has $nf non-empty SAIFs, expected [expr {3 * $n}]" }
+#             lassign [parse_result m${m}_$run $OUT/sim_m${m}_$run [clock seconds]] ok msg bb dc
+#             check_or_stop "MODE=$m [string toupper $run]" $ok $msg $dc $dn
+#         }
+#     } else {
+#     puts "== MODE=$m: RTL simulation (layer boundaries), SLOT=$SLOT"
+#     lassign [run_sim m${m}_rtl rtl [glob $root/rtl_nn/*.v] "" $m $NIMG $ref_ns 0 {}] ok msg b
+#     if {!$ok || $b eq ""} { error "MODE=$m RTL run failed: $msg" }
+#     set B($m) $b
+#     set dn [lindex $b 3]
+#     puts "PWRC_BOUND: mode=$m c1=[lindex $b 0] c2=[lindex $b 1] fc=[lindex $b 2] done=$dn"
+#     set W [windows_for $NIMG $ref_ns $b]
+#     set wtxt "# MODE=$m SAIF windows (ns, 10 ns clock): name start length; start = run edge T0+k*SLOT (T0=$T0 SLOT=$SLOT), lengths from RTL c1/c2/done
+# [join $W 
+# ]
+# "
+#     # reuse a finished SDF run only if it was made with exactly these windows and has all its SAIFs (its log is re-checked)
+#     set keep [expr {$reuse && [read_file $OUT/m${m}_saif_windows.txt] eq $wtxt && [file exists $OUT/sim_m${m}_sdf/xsim_run.log]
+#                     && [llength [glob -nocomplain $OUT/sim_m${m}_sdf/*.saif]] == 3 * $NIMG}]
+#     set fh [open $OUT/m${m}_saif_windows.txt w]; puts -nonewline $fh $wtxt; close $fh
+#     puts "== MODE=$m: timing simulation (SDF) @ 10 ns, $NIMG images"
+#     lassign [run_sim m${m}_sdf timesim [list $OUT/m${m}_timesim.v] $OUT/m${m}_timesim.sdf $m $NIMG $ref_ns $dn $W $keep] ok msg bsdf dc
+#     check_or_stop "MODE=$m SDF" $ok $msg $dc $dn
+#     puts "== MODE=$m: zero-delay @ 10 ns and @ $ana_ns ns, img0 (compression check)"
+#     lassign [run_sim m${m}_zd10 funcsim [list $OUT/m${m}_funcsim.v] "" $m 1 $ref_ns $dn [windows_for 1 $ref_ns $b]] ok msg b2 dc
+#     check_or_stop "MODE=$m ZD10" $ok $msg $dc $dn
+#     lassign [run_sim m${m}_zd05 funcsim [list $OUT/m${m}_funcsim.v] "" $m 1 $ana_ns $dn [windows_for 1 $ana_ns $b]] ok msg b2 dc
+#     check_or_stop "MODE=$m ZD05" $ok $msg $dc $dn
+#     set fh [open $OUT/m${m}_saif_list.txt w]
+#     foreach run {sdf zd10 zd05} { foreach f [lsort -dictionary [glob $OUT/sim_m${m}_$run/*.saif]] { puts $fh "[file size $f] sim_m${m}_$run/[file tail $f]" } }
+#     close $fh
+#     }
+# 
+#     set PD [expr {$limit > 0 ? "$OUT/power_probe" : "$OUT/power"}]
+#     file mkdir $PD
+#     puts "== MODE=$m: report_power ([expr {$limit > 0 ? "first $limit windows only, into $PD" : "66 windows"}]; pre-pass: [expr {$oldprep ? "old Tcl saif_fix/saif_div" : "saif_prep.py ([py_path])"}])"
+#     array unset PW
+#     open_checkpoint $OUT/impl_m$m.dcp
+#     create_clock -period $ana_ns -name clk [get_ports clk]
+#     catch {set_operating_conditions -junction_temp $tj_c}
+#     set nwin 0
+#     foreach {run f nimg} [list sdf $comp $NIMG zd10 $comp 1 zd05 1 1] {
+#         for {set k 0} {$k < $nimg} {incr k} {
+#             foreach L {conv1 conv2 fc} {
+#                 if {$limit > 0 && $nwin >= $limit} { continue }
+#                 incr nwin
+#                 set raw $OUT/sim_m${m}_$run/img${k}_$L.saif
+#                 if {![file exists $raw]} { error "missing $raw" }
+#                 set ps $PD/m${m}_${run}_img${k}_$L.saif
+#                 set t1 [clock milliseconds]
+#                 saif_prep $raw $ps $f
+#                 set t2 [clock milliseconds]
+#                 reset_switching_activity -all
+#                 read_saif -strip_path tb_stagec_power/dut $ps
+#                 set txt [report_power -return_string]
+#                 set t3 [clock milliseconds]
+#                 set mt "?"; regexp {Design Nets Matched\s*\|\s*([0-9.]+)%} $txt -> mt
+#                 set fh [open $PD/m${m}_${run}_img${k}_${L}_power.rpt w]; puts $fh $txt; close $fh
+#                 set rr {}
+#                 foreach {kk v} [dyn_of $txt] { lappend rr $kk [expr {$v * 1000.0 * $scale}] }
+#                 set PW($m,$run,$k,$L) $rr
+#                 set PW($m,$run,$k,$L,match) $mt
+#                 puts [format "PWRC_WIN: %2d m%d %-4s img%-2d %-5s Dyn %8.3f mW  matched %s%  prep %.1f s  power %.1f s" $nwin $m $run $k $L \
+#                     [dict get $rr Dyn] $mt [expr {($t2 - $t1) / 1000.0}] [expr {($t3 - $t2) / 1000.0}]]
+#                 file delete $ps
+#             }
+#         }
+#     }
+#     close_design
+#     if {$limit > 0} { puts "PWRC_PROBE: MODE=$m, $nwin windows analysed into $PD; energy_m$m.tcl NOT written"; continue }
+#     set fh [open $OUT/energy_m$m.tcl w]
+#     puts $fh [list array set B [list $m $B($m)]]
+#     puts $fh [list array set PW [array get PW]]
+#     puts $fh [list set SLOT_USED($m) $SLOT]
+#     close $fh
+#     puts "PWRC_SAVED: $OUT/energy_m$m.tcl"
+# }
+== MODE=1: power only -- re-checking the finished simulations from their logs (nothing is re-simulated)
+   m1_rtl: PWR_RESULT: mode=1 images=20 errs=0 done_cycle=47325 PASS
+$finish called at time : 10003650 ns : File "D:/Shoumik/wt-phase3/tb/tb_stagec_power.v" Line 97
+exit 0
+INFO: [Common 17-206] Exiting xsim at Fri Nov 27 10:36:32 2026...
+ (0 s)
+PWRC_BOUND: mode=1 c1=21649 c2=45666 fc=47324 done=47325
+   m1_sdf: PWR_RESULT: mode=1 images=20 errs=0 done_cycle=47325 PASS
+$finish called at time : 10003650 ns : File "D:/Shoumik/wt-phase3/tb/tb_stagec_power.v" Line 97
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 69808 KB (Peak: 69808 KB), Simulation CPU Usage: 2811577 ms
+INFO: [Common 17-206] Exiting xsim at Fri Nov 27 11:31:34 2026...
+ (0 s)
+PWRC_CHECK: MODE=1 SDF PASS (errs=0 done_cycle=47325, done 47325 == RTL 47325)
+   m1_zd10: PWR_RESULT: mode=1 images=1 errs=0 done_cycle=47325 PASS
+$finish called at time : 503650 ns : File "D:/Shoumik/wt-phase3/tb/tb_stagec_power.v" Line 97
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 35540 KB (Peak: 35540 KB), Simulation CPU Usage: 14186 ms
+INFO: [Common 17-206] Exiting xsim at Fri Nov 27 11:32:18 2026...
+ (0 s)
+PWRC_CHECK: MODE=1 ZD10 PASS (errs=0 done_cycle=47325, done 47325 == RTL 47325)
+   m1_zd05: PWR_RESULT: mode=1 images=1 errs=0 done_cycle=47325 PASS
+$finish called at time : 25182500 ps : File "D:/Shoumik/wt-phase3/tb/tb_stagec_power.v" Line 97
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 35696 KB (Peak: 35696 KB), Simulation CPU Usage: 23874 ms
+INFO: [Common 17-206] Exiting xsim at Fri Nov 27 11:32:59 2026...
+ (0 s)
+PWRC_CHECK: MODE=1 ZD05 PASS (errs=0 done_cycle=47325, done 47325 == RTL 47325)
+== MODE=1: report_power (first 1 windows only, into D:/Shoumik/wt-phase3/build/power_stagec/power_probe; pre-pass: saif_prep.py (D:/vivado/2026.1/Vivado/tps/win64/python-3.13.0/python.exe))
+Command: open_checkpoint D:/Shoumik/wt-phase3/build/power_stagec/impl_m1.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.055 . Memory (MB): peak = 601.668 ; gain = 6.227
+INFO: [Device 21-403] Loading part xc7a35tcpg236-1
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 796.871 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 127 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+WARNING: [Netlist 29-101] Netlist 'stagec_top' is not ideal for floorplanning, since the cellview 'stagec_top' contains a large number of primitives.  Please consider enabling hierarchy in synthesis if you want to do floorplanning.
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 890.199 ; gain = 0.625
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1469.070 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1469.070 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1469.070 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.035 . Memory (MB): peak = 1479.836 ; gain = 10.766
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1479.836 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.032 . Memory (MB): peak = 1479.836 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.094 . Memory (MB): peak = 1479.836 ; gain = 10.766
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.148 . Memory (MB): peak = 1479.836 ; gain = 16.727
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1479.836 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 19 instances were transformed.
+  RAM16X1S => RAM32X1S (RAMS32): 7 instances
+  RAM32M => RAM32M (RAMD32(x6), RAMS32(x2)): 8 instances
+  RAM32X1D => RAM32X1D (RAMD32(x2)): 4 instances
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:09 ; elapsed = 00:00:26 . Memory (MB): peak = 1479.836 ; gain = 893.164
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase3/build/power_stagec/power_probe/m1_sdf_img0_conv1.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase3/build/power_stagec/power_probe/m1_sdf_img0_conv1.saif
+INFO: [Power 33-26] Design nets matched = 2753 of 2753
+Command: report_power -return_string
+15 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+PWRC_WIN:  1 m1 sdf  img0  conv1 Dyn   27.250 mW  matched 100%  prep 1.4 s  power 0.4 s
+PWRC_PROBE: MODE=1, 1 windows analysed into D:/Shoumik/wt-phase3/build/power_stagec/power_probe; energy_m1.tcl NOT written
+# proc g {m run k L key} { global PW; return [dict get $PW($m,$run,$k,$L) $key] }
+# proc len_of {m L} {
+#     global B
+#     lassign $B($m) c1 c2 fc dn
+#     return [expr {$L eq "conv1" ? $c1 : $L eq "conv2" ? $c2 - $c1 : $dn - $c2}]
+# }
+# array unset PW
+# array unset B
+# set have {}
+# foreach m {1 2} { if {[file exists $OUT/energy_m$m.tcl]} { source $OUT/energy_m$m.tcl; lappend have $m } }
+## array set B {1 {21649 45666 47324 47325}}
+## array set PW {1,zd05,0,conv2 {Signals 2.2 BRAM 16.35 Logic 0.75 DSP 1.75 Clocks 12.700000000000001 Dyn 33.800000000000004} 1,sdf,15,conv2 {Signals 2.35 BRAM 16.35 Logic 1.0 DSP 1.75 Clocks 12.700000000000001 Dyn 34.15} 1,sdf,13,fc,match 100 1,sdf,6,conv2,match 100 1,zd10,0,conv1 {Signals 1.7000000000000002 BRAM 10.3 Logic 1.0 DSP 0.8500000000000001 Clocks 12.700000000000001 Dyn 26.55} 1,sdf,19,conv1 {Signals 2.0500000000000003 BRAM 10.350000000000001 Logic 1.5 DSP 0.9 Clocks 12.700000000000001 Dyn 27.55} 1,sdf,8,fc {Signals 1.6500000000000001 BRAM 16.7 Logic 0.45 DSP 1.1 Clocks 12.700000000000001 Dyn 32.550000000000004} 1,sdf,8,conv2,match 100 1,zd10,0,conv2 {Signals 2.2 BRAM 16.35 Logic 0.75 DSP 1.75 Clocks 12.700000000000001 Dyn 33.800000000000004} 1,sdf,19,conv2 {Signals 2.35 BRAM 16.35 Logic 1.0 DSP 1.75 Clocks 12.700000000000001 Dyn 34.2} 1,sdf,18,fc {Signals 1.5 BRAM 16.55 Logic 0.45 DSP 0.9 Clocks 12.700000000000001 Dyn 32.050000000000004} 1,sdf,10,conv2,match 100 1,sdf,3,conv1 {Signals 2.0 BRAM 10.350000000000001 Logic 1.5 DSP 0.9 Clocks 12.700000000000001 Dyn 27.400000000000002} 1,sdf,9,fc,match 100 1,sdf,3,conv2 {Signals 2.35 BRAM 16.35 Logic 1.0 DSP 1.8 Clocks 12.700000000000001 Dyn 34.25} 1,sdf,12,conv2,match 100 1,sdf,2,fc,match 100 1,sdf,3,fc {Signals 1.7000000000000002 BRAM 16.75 Logic 0.45 DSP 1.1500000000000001 Clocks 12.700000000000001 Dyn 32.800000000000004} 1,sdf,13,fc {Signals 1.6500000000000001 BRAM 16.650000000000002 Logic 0.45 DSP 1.1500000000000001 Clocks 12.700000000000001 Dyn 32.6} 1,sdf,14,conv2,match 100 1,sdf,7,conv1 {Signals 1.8 BRAM 10.25 Logic 1.35 DSP 0.65 Clocks 12.700000000000001 Dyn 26.8} 1,sdf,14,fc,match 100 1,sdf,7,conv2 {Signals 2.2 BRAM 16.1 Logic 0.9500000000000001 DSP 1.7000000000000002 Clocks 12.700000000000001 Dyn 33.7} 1,sdf,16,conv2,match 100 1,sdf,10,conv1 {Signals 2.0 BRAM 10.350000000000001 Logic 1.5 DSP 0.8500000000000001 Clocks 12.700000000000001 Dyn 27.400000000000002} 1,sdf,0,conv1,match 100 1,sdf,10,conv2 {Signals 2.3000000000000003 BRAM 16.35 Logic 1.0 DSP 1.75 Clocks 12.700000000000001 Dyn 34.1} 1,sdf,18,conv2,match 100 1,sdf,2,conv1,match 100 1,sdf,14,conv1 {Signals 1.9000000000000001 BRAM 10.3 Logic 1.4500000000000002 DSP 0.8 Clocks 12.700000000000001 Dyn 27.150000000000002} 1,sdf,4,conv1,match 100 1,sdf,14,conv2 {Signals 2.25 BRAM 16.25 Logic 1.0 DSP 1.7000000000000002 Clocks 12.700000000000001 Dyn 33.95} 1,sdf,3,fc,match 100 1,sdf,6,conv1,match 100 1,sdf,6,fc {Signals 1.6500000000000001 BRAM 16.650000000000002 Logic 0.45 DSP 1.1 Clocks 12.700000000000001 Dyn 32.550000000000004} 1,zd05,0,fc,match 99 1,sdf,18,conv1 {Signals 1.75 BRAM 10.25 Logic 1.35 DSP 0.6000000000000001 Clocks 12.700000000000001 Dyn 26.700000000000003} 1,sdf,16,fc {Signals 1.6500000000000001 BRAM 16.650000000000002 Logic 0.45 DSP 1.1 Clocks 12.700000000000001 Dyn 32.5} 1,sdf,15,fc,match 100 1,sdf,8,conv1,match 100 1,sdf,18,conv2 {Signals 2.2 BRAM 16.1 Logic 0.9500000000000001 DSP 1.6500000000000001 Clocks 12.700000000000001 Dyn 33.6} 1,sdf,10,conv1,match 100 1,sdf,2,conv1 {Signals 1.9000000000000001 BRAM 10.3 Logic 1.4500000000000002 DSP 0.75 Clocks 12.700000000000001 Dyn 27.1} 1,sdf,1,fc {Signals 1.4500000000000002 BRAM 16.5 Logic 0.4 DSP 0.8 Clocks 12.700000000000001 Dyn 31.85} 1,sdf,2,conv2 {Signals 2.3000000000000003 BRAM 16.25 Logic 1.0 DSP 1.7000000000000002 Clocks 12.700000000000001 Dyn 33.95} 1,sdf,12,conv1,match 100 1,sdf,11,fc {Signals 1.7000000000000002 BRAM 16.7 Logic 0.5 DSP 1.2000000000000002 Clocks 12.700000000000001 Dyn 32.75} 1,sdf,14,conv1,match 100 1,sdf,6,conv1 {Signals 1.9500000000000002 BRAM 10.350000000000001 Logic 1.4500000000000002 DSP 0.8 Clocks 12.700000000000001 Dyn 27.25} 1,sdf,4,fc,match 100 1,sdf,6,conv2 {Signals 2.35 BRAM 16.35 Logic 1.0 DSP 1.75 Clocks 12.700000000000001 Dyn 34.2} 1,sdf,16,conv1,match 100 1,sdf,18,conv1,match 100 1,sdf,16,fc,match 100 1,sdf,9,fc {Signals 1.6 BRAM 16.650000000000002 Logic 0.45 DSP 1.05 Clocks 12.700000000000001 Dyn 32.4} 1,sdf,1,conv2,match 100 1,zd10,0,fc {Signals 1.6 BRAM 16.7 Logic 0.4 DSP 1.05 Clocks 12.700000000000001 Dyn 32.4} 1,sdf,19,fc {Signals 1.6500000000000001 BRAM 16.7 Logic 0.45 DSP 1.1500000000000001 Clocks 12.700000000000001 Dyn 32.65} 1,sdf,13,conv1 {Signals 1.85 BRAM 10.25 Logic 1.4000000000000001 DSP 0.7000000000000001 Clocks 12.700000000000001 Dyn 26.900000000000002} 1,sdf,13,conv2 {Signals 2.25 BRAM 16.150000000000002 Logic 1.0 DSP 1.7000000000000002 Clocks 12.700000000000001 Dyn 33.75} 1,sdf,3,conv2,match 100 1,sdf,4,fc {Signals 1.7000000000000002 BRAM 16.7 Logic 0.45 DSP 1.1500000000000001 Clocks 12.700000000000001 Dyn 32.7} 1,sdf,14,fc {Signals 1.6 BRAM 16.6 Logic 0.45 DSP 1.05 Clocks 12.700000000000001 Dyn 32.45} 1,sdf,5,conv2,match 100 1,sdf,17,conv1 {Signals 1.9000000000000001 BRAM 10.3 Logic 1.4500000000000002 DSP 0.75 Clocks 12.700000000000001 Dyn 27.05} 1,sdf,5,fc,match 100 1,sdf,17,conv2 {Signals 2.25 BRAM 16.2 Logic 1.0 DSP 1.7000000000000002 Clocks 12.700000000000001 Dyn 33.9} 1,sdf,1,conv1 {Signals 1.7000000000000002 BRAM 10.25 Logic 1.3 DSP 0.5 Clocks 12.700000000000001 Dyn 26.450000000000003} 1,sdf,7,conv2,match 100 1,sdf,1,conv2 {Signals 2.15 BRAM 16.05 Logic 0.9500000000000001 DSP 1.6500000000000001 Clocks 12.700000000000001 Dyn 33.5} 1,sdf,17,fc,match 100 1,sdf,9,conv2,match 100 1,sdf,11,conv2,match 100 1,sdf,10,fc,match 100 1,sdf,5,conv1 {Signals 1.9000000000000001 BRAM 10.3 Logic 1.4500000000000002 DSP 0.8 Clocks 12.700000000000001 Dyn 27.150000000000002} 1,sdf,13,conv2,match 100 1,sdf,5,conv2 {Signals 2.3000000000000003 BRAM 16.3 Logic 1.0 DSP 1.75 Clocks 12.700000000000001 Dyn 34.1} 1,zd05,0,conv2,match 99 1,sdf,15,conv2,match 100 1,sdf,9,conv1 {Signals 1.8 BRAM 10.3 Logic 1.4000000000000001 DSP 0.65 Clocks 12.700000000000001 Dyn 26.85} 1,sdf,6,fc,match 100 1,sdf,7,fc {Signals 1.6500000000000001 BRAM 16.650000000000002 Logic 0.45 DSP 1.1 Clocks 12.700000000000001 Dyn 32.5} 1,sdf,17,fc {Signals 1.6500000000000001 BRAM 16.650000000000002 Logic 0.45 DSP 1.1500000000000001 Clocks 12.700000000000001 Dyn 32.6} 1,sdf,17,conv2,match 100 1,sdf,9,conv2 {Signals 2.25 BRAM 16.2 Logic 0.9500000000000001 DSP 1.7000000000000002 Clocks 12.700000000000001 Dyn 33.85} 1,sdf,1,conv1,match 100 1,sdf,12,conv1 {Signals 1.85 BRAM 10.3 Logic 1.4000000000000001 DSP 0.7000000000000001 Clocks 12.700000000000001 Dyn 26.950000000000003} 1,zd10,0,conv2,match 99 1,sdf,19,conv2,match 100 1,sdf,18,fc,match 100 1,sdf,12,conv2 {Signals 2.25 BRAM 16.150000000000002 Logic 0.9500000000000001 DSP 1.7000000000000002 Clocks 12.700000000000001 Dyn 33.75} 1,sdf,2,fc {Signals 1.6 BRAM 16.7 Logic 0.45 DSP 1.05 Clocks 12.700000000000001 Dyn 32.5} 1,sdf,3,conv1,match 100 1,sdf,12,fc {Signals 1.6 BRAM 16.650000000000002 Logic 0.45 DSP 1.1 Clocks 12.700000000000001 Dyn 32.45} 1,sdf,11,fc,match 100 1,sdf,5,conv1,match 100 1,sdf,16,conv1 {Signals 2.0 BRAM 10.350000000000001 Logic 1.5 DSP 0.9 Clocks 12.700000000000001 Dyn 27.450000000000003} 1,sdf,16,conv2 {Signals 2.35 BRAM 16.35 Logic 1.0 DSP 1.8 Clocks 12.700000000000001 Dyn 34.2} 1,sdf,0,conv1 {Signals 1.9500000000000002 BRAM 10.3 Logic 1.4500000000000002 DSP 0.8500000000000001 Clocks 12.700000000000001 Dyn 27.25} 1,sdf,7,conv1,match 100 1,sdf,0,conv2 {Signals 2.35 BRAM 16.35 Logic 1.0 DSP 1.75 Clocks 12.700000000000001 Dyn 34.2} 1,sdf,9,conv1,match 100 1,sdf,7,fc,match 100 1,sdf,11,conv1,match 100 1,sdf,0,fc,match 100 1,sdf,4,conv1 {Signals 1.85 BRAM 10.3 Logic 1.4000000000000001 DSP 0.65 Clocks 12.700000000000001 Dyn 26.85} 1,zd10,0,fc,match 99 1,sdf,19,fc,match 100 1,sdf,13,conv1,match 100 1,sdf,4,conv2 {Signals 2.3000000000000003 BRAM 16.3 Logic 1.0 DSP 1.7000000000000002 Clocks 12.700000000000001 Dyn 34.0} 1,sdf,12,fc,match 100 1,zd05,0,conv1,match 99 1,sdf,15,conv1,match 100 1,sdf,5,fc {Signals 1.6500000000000001 BRAM 16.7 Logic 0.45 DSP 1.1 Clocks 12.700000000000001 Dyn 32.550000000000004} 1,zd05,0,fc {Signals 1.6 BRAM 16.7 Logic 0.4 DSP 1.05 Clocks 12.700000000000001 Dyn 32.4} 1,sdf,15,fc {Signals 1.7000000000000002 BRAM 16.75 Logic 0.5 DSP 1.2000000000000002 Clocks 12.700000000000001 Dyn 32.800000000000004} 1,sdf,8,conv1 {Signals 1.9000000000000001 BRAM 10.3 Logic 1.4500000000000002 DSP 0.8 Clocks 12.700000000000001 Dyn 27.150000000000002} 1,sdf,17,conv1,match 100 1,sdf,8,conv2 {Signals 2.35 BRAM 16.3 Logic 1.0 DSP 1.8 Clocks 12.700000000000001 Dyn 34.15} 1,sdf,11,conv1 {Signals 1.9000000000000001 BRAM 10.3 Logic 1.4500000000000002 DSP 0.75 Clocks 12.700000000000001 Dyn 27.150000000000002} 1,sdf,0,fc {Signals 1.6 BRAM 16.7 Logic 0.45 DSP 1.05 Clocks 12.700000000000001 Dyn 32.5} 1,sdf,0,conv2,match 100 1,zd10,0,conv1,match 99 1,sdf,19,conv1,match 100 1,sdf,11,conv2 {Signals 2.25 BRAM 16.25 Logic 0.9500000000000001 DSP 1.7000000000000002 Clocks 12.700000000000001 Dyn 33.9} 1,sdf,10,fc {Signals 1.7000000000000002 BRAM 16.7 Logic 0.45 DSP 1.1500000000000001 Clocks 12.700000000000001 Dyn 32.7} 1,sdf,8,fc,match 100 1,sdf,1,fc,match 100 1,sdf,2,conv2,match 100 1,zd05,0,conv1 {Signals 1.7000000000000002 BRAM 10.3 Logic 1.0 DSP 0.8500000000000001 Clocks 12.700000000000001 Dyn 26.55} 1,sdf,15,conv1 {Signals 2.0 BRAM 10.350000000000001 Logic 1.5 DSP 0.8 Clocks 12.700000000000001 Dyn 27.3} 1,sdf,4,conv2,match 100}
+## set SLOT_USED(1) 50000
+# set minmatch 100.0
+# foreach key [array names PW *,match] { if {$PW($key) ne "?" && $PW($key) < $minmatch} { set minmatch $PW($key) } }
+# puts ""
+
+# puts "================ Step 6p: whole-CNN energy (routed OOC stagec_top, SDF @ 10 ns, SAIF /$comp, mW @ 100 MHz) ================"
+================ Step 6p: whole-CNN energy (routed OOC stagec_top, SDF @ 10 ns, SAIF /20, mW @ 100 MHz) ================
+# set wl {}
+# foreach m $have { lappend wl "MODE=$m: $B($m)" }
+# puts "Modes with results: $have; layer windows (cycles, c1 c2 fc done): [join $wl { | }]"
+Modes with results: 1; layer windows (cycles, c1 c2 fc done): MODE=1: 21649 45666 47324 47325
+# puts "SAIF annotation: lowest Design Nets Matched over all windows = $minmatch %"
+SAIF annotation: lowest Design Nets Matched over all windows = 99 %
+# puts ""
+
+# puts "C1. Compression self-check, img0, zero delay: dynamic power (mW) simulated @0.5 ns vs @10 ns compressed /$comp"
+C1. Compression self-check, img0, zero delay: dynamic power (mW) simulated @0.5 ns vs @10 ns compressed /20
+# foreach m $have { foreach L {conv1 conv2 fc} {
+#     set a [g $m zd05 0 $L Dyn]; set b [g $m zd10 0 $L Dyn]
+#     puts [format "   MODE=%d %-5s  %8.3f  %8.3f  diff %+.3f" $m $L $a $b [expr {$b - $a}]]
+# } }
+   MODE=1 conv1    26.550    26.550  diff +0.000
+   MODE=1 conv2    33.800    33.800  diff +0.000
+   MODE=1 fc       32.400    32.400  diff +0.000
+# puts ""
+
+# puts "C2. Glitch-aware dynamic power per layer (mW, SDF), mean over $NIMG images, and window length (cycles)"
+C2. Glitch-aware dynamic power per layer (mW, SDF), mean over 20 images, and window length (cycles)
+# array set E {}
+# foreach m $have {
+#     set E($m) 0.0
+#     foreach L {conv1 conv2 fc} {
+#         set sp 0.0; set se 0.0
+#         for {set k 0} {$k < $NIMG} {incr k} {
+#             set p [g $m sdf $k $L Dyn]
+#             set sp [expr {$sp + $p}]
+#             set se [expr {$se + $p * [len_of $m $L] * $ref_ns / 1000.0}]
+#         }
+#         set E($m,$L) [expr {$se / $NIMG}]
+#         set E($m) [expr {$E($m) + $E($m,$L)}]
+#         set PM($m,$L) [expr {$sp / $NIMG}]
+#         puts [format "   MODE=%d %-5s  P %8.3f mW  x %6d cycles  ->  E %8.2f nJ   (glitch img0: %+.3f mW vs zero-delay)" $m $L \
+#             $PM($m,$L) [len_of $m $L] $E($m,$L) [expr {[g $m sdf 0 $L Dyn] - [g $m zd10 0 $L Dyn]}]]
+#     }
+# }
+   MODE=1 conv1  P   27.092 mW  x  21649 cycles  ->  E  5865.26 nJ   (glitch img0: +0.700 mW vs zero-delay)
+   MODE=1 conv2  P   33.970 mW  x  24017 cycles  ->  E  8158.57 nJ   (glitch img0: +0.400 mW vs zero-delay)
+   MODE=1 fc     P   32.522 mW  x   1659 cycles  ->  E   539.55 nJ   (glitch img0: +0.100 mW vs zero-delay)
+# puts ""
+
+# if {[llength $have] == 2} {
+# puts "C3. Energy per inference (nJ, dynamic, mean over $NIMG images):"
+# foreach L {conv1 conv2 fc} {
+#     puts [format "   %-5s  dense %8.2f   2:4 %8.2f   %+6.1f%" $L $E(1,$L) $E(2,$L) [expr {100.0 * ($E(2,$L) - $E(1,$L)) / $E(1,$L)}]]
+# }
+# puts [format "   TOTAL  dense %8.2f   2:4 %8.2f   %+6.1f%   (end to end, 2:4 vs dense)" $E(1) $E(2) [expr {100.0 * ($E(2) - $E(1)) / $E(1)}]]
+# } else { puts "C3. (end-to-end comparison printed once both energy_m1.tcl and energy_m2.tcl exist)" }
+C3. (end-to-end comparison printed once both energy_m1.tcl and energy_m2.tcl exist)
+# foreach m $have { puts [format "   MODE=%d energy per inference %8.2f nJ (sum of layers)" $m $E($m)] }
+   MODE=1 energy per inference 14563.38 nJ (sum of layers)
+# puts ""
+
+# puts "C4. img0 component breakdown (mW, SDF): MODE layer  Dyn Clocks Logic Signals BRAM DSP"
+C4. img0 component breakdown (mW, SDF): MODE layer  Dyn Clocks Logic Signals BRAM DSP
+# foreach m $have { foreach L {conv1 conv2 fc} {
+#     puts [format "   MODE=%d %-5s %7.3f %7.3f %7.3f %7.3f %7.3f %7.3f" $m $L [g $m sdf 0 $L Dyn] [g $m sdf 0 $L Clocks] \
+#         [g $m sdf 0 $L Logic] [g $m sdf 0 $L Signals] [g $m sdf 0 $L BRAM] [g $m sdf 0 $L DSP]]
+# } }
+   MODE=1 conv1  27.250  12.700   1.450   1.950  10.300   0.850
+   MODE=1 conv2  34.200  12.700   1.000   2.350  16.350   1.750
+   MODE=1 fc     32.500  12.700   0.450   1.600  16.700   1.050
+# puts "Reports: $OUT/power/*_power.rpt"
+Reports: D:/Shoumik/wt-phase3/build/power_stagec/power/*_power.rpt
+INFO: [Common 17-206] Exiting Vivado at Fri Nov 27 21:37:37 2026...

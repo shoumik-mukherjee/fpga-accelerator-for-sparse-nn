@@ -7,10 +7,14 @@
 // Weight-overwrite rule (plan step 5): after init, accel_top's ld_addr_w is tied to the reserved row 2047, so
 // activation loads can never touch a weight row. Feature maps: simple_dp_bram, 1-cycle registered read.
 // q0: (254p+255)//510 == ((254p+255)*32897) >> 24 for every p in 0..255 (checked exhaustively), built from shifts.
+// MODE (step 6p, energy runs): 0 = both models (default, the verified 5b behaviour); 1 = dense model only
+// (conv1 dense -> conv2 dense -> FC on the dense core); 2 = 2:4 model only (conv1 2:4 on the dense core -> conv2 2:4
+// -> FC on the 2:4 core). done then follows the selected model only.
 `default_nettype none
 
 module stagec_top #(
     parameter NCLS  = 20,
+    parameter MODE  = 0,             // 0 both models, 1 dense only, 2 2:4 only
     parameter DROWS = 1200,          // FC rows in front of the conv region (3 passes x 400)
     parameter SROWS = 600            // FC beats in front of the conv region (3 passes x 200)
 ) (
@@ -118,16 +122,20 @@ module stagec_top #(
             if (!tst) begin
                 if (run && i_done) begin
                     tst <= 1'b1; cyc <= 20'd1; ph <= 2'd0; d_fc <= 1'b0; s_fc <= 1'b0; d_fin <= 1'b0; s_fin <= 1'b0;
+                    if (MODE == 2) ph <= 2'd1;
                     rA_start <= 1'b1;
                 end
             end else begin
-                if (rA_done && ph == 2'd0) begin ph <= 2'd1; rA_start <= 1'b1; end
-                if (rA_done && ph == 2'd1) begin ph <= 2'd2; rA_start <= 1'b1; rB_start <= 1'b1; end
+                if (rA_done && ph == 2'd0) begin ph <= (MODE == 1) ? 2'd2 : 2'd1; rA_start <= 1'b1; end
+                if (rA_done && ph == 2'd1) begin
+                    if (MODE == 2) rB_start <= 1'b1;
+                    else begin ph <= 2'd2; rA_start <= 1'b1; rB_start <= 1'b1; end
+                end
                 if (rA_done && ph == 2'd2) begin d_fc <= 1'b1; fD_start <= 1'b1; end
                 if (rB_done)               begin s_fc <= 1'b1; fS_start <= 1'b1; end
                 if (fD_done) begin d_fin <= 1'b1; cyc_d <= cyc; end
                 if (fS_done) begin s_fin <= 1'b1; cyc_s <= cyc; end
-                if (d_fin && s_fin) begin tst <= 1'b0; done <= 1'b1; end
+                if ((MODE == 1) ? d_fin : (MODE == 2) ? s_fin : (d_fin && s_fin)) begin tst <= 1'b0; done <= 1'b1; end
             end
         end
     end

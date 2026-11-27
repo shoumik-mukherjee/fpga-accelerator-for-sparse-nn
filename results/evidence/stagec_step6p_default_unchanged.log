@@ -1,0 +1,10 @@
+# Stage C step 6p: default MODE=0 unchanged -- board rebuild (board/build_board_stagec.tcl) after adding the MODE parameter
+# diff results/evidence/stagec_step6_util.rpt (step 6) vs rebuilt board/out/stagec/util.rpt:
+4c4
+< | Date         : Fri Nov 27 00:21:24 2026
+---
+> | Date         : Fri Nov 27 00:50:00 2026
+# (only the Date header line differs)
+# rebuilt: BOARDC_BUILD: LUT=2235 FF=1939 DSP=18 BRAM=39 latches=0 WNS=1.314 WHS=0.036 (100 MHz)
+# step 6 : BOARDC_BUILD: LUT=2235 FF=1939 DSP=18 BRAM=39 latches=0 WNS=1.314 WHS=0.036 (100 MHz)
+# warnings rebuilt 28, step 6 28

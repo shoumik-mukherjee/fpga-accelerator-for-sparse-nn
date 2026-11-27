@@ -1,0 +1,132 @@
+#-----------------------------------------------------------
+# xsim v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Fri Nov 27 16:00:00 2026
+# Process ID         : 33144
+# Current directory  : D:/Shoumik/wt-phase3/build/power_stagec/sim_m2_sdf
+# Command line       : xsim.exe -log xsim_run.log -mode tcl -source {xsim.dir/snap/xsim_script.tcl}
+# Log file           : D:/Shoumik/wt-phase3/build/power_stagec/sim_m2_sdf/xsim_run.log
+# Journal file       : D:/Shoumik/wt-phase3/build/power_stagec/sim_m2_sdf\xsim.jou
+# Running On         : LAPTOP-VM089JVN
+# Platform           : Windows 11
+# Operating System   : 26200
+# Processor Detail   : Intel(R) Core(TM) Ultra 5 125H
+# CPU Frequency      : 2995 MHz
+# CPU Physical cores : 14
+# CPU Logical cores  : 18
+# Host memory        : 16766 MB
+# Swap memory        : 27403 MB
+# Total Virtual      : 44169 MB
+# Available Virtual  : 2681 MB
+#-----------------------------------------------------------
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## puts "RUNTCL: start"
+RUNTCL: start
+## set __dut ""
+## foreach x [get_scopes -r *] { if {[string match -nocase {*/dut} $x]} { set __dut $x; break } }
+## if {$__dut eq ""} { puts "RUNTCL: ERROR no dut scope"; quit }
+## current_scope $__dut
+## set __objs [get_objects -r *]
+## current_scope /
+## set __t 0.0
+## foreach w {{img0_conv1 29995.000 216490.000} {img0_conv2 246485.000 170170.000} {img0_fc 416655.000 10620.000} {img1_conv1 449995.000 216490.000} {img1_conv2 666485.000 170170.000} {img1_fc 836655.000 10620.000} {img2_conv1 869995.000 216490.000} {img2_conv2 1086485.000 170170.000} {img2_fc 1256655.000 10620.000} {img3_conv1 1289995.000 216490.000} {img3_conv2 1506485.000 170170.000} {img3_fc 1676655.000 10620.000} {img4_conv1 1709995.000 216490.000} {img4_conv2 1926485.000 170170.000} {img4_fc 2096655.000 10620.000} {img5_conv1 2129995.000 216490.000} {img5_conv2 2346485.000 170170.000} {img5_fc 2516655.000 10620.000} {img6_conv1 2549995.000 216490.000} {img6_conv2 2766485.000 170170.000} {img6_fc 2936655.000 10620.000} {img7_conv1 2969995.000 216490.000} {img7_conv2 3186485.000 170170.000} {img7_fc 3356655.000 10620.000} {img8_conv1 3389995.000 216490.000} {img8_conv2 3606485.000 170170.000} {img8_fc 3776655.000 10620.000} {img9_conv1 3809995.000 216490.000} {img9_conv2 4026485.000 170170.000} {img9_fc 4196655.000 10620.000} {img10_conv1 4229995.000 216490.000} {img10_conv2 4446485.000 170170.000} {img10_fc 4616655.000 10620.000} {img11_conv1 4649995.000 216490.000} {img11_conv2 4866485.000 170170.000} {img11_fc 5036655.000 10620.000} {img12_conv1 5069995.000 216490.000} {img12_conv2 5286485.000 170170.000} {img12_fc 5456655.000 10620.000} {img13_conv1 5489995.000 216490.000} {img13_conv2 5706485.000 170170.000} {img13_fc 5876655.000 10620.000} {img14_conv1 5909995.000 216490.000} {img14_conv2 6126485.000 170170.000} {img14_fc 6296655.000 10620.000} {img15_conv1 6329995.000 216490.000} {img15_conv2 6546485.000 170170.000} {img15_fc 6716655.000 10620.000} {img16_conv1 6749995.000 216490.000} {img16_conv2 6966485.000 170170.000} {img16_fc 7136655.000 10620.000} {img17_conv1 7169995.000 216490.000} {img17_conv2 7386485.000 170170.000} {img17_fc 7556655.000 10620.000} {img18_conv1 7589995.000 216490.000} {img18_conv2 7806485.000 170170.000} {img18_fc 7976655.000 10620.000} {img19_conv1 8009995.000 216490.000} {img19_conv2 8226485.000 170170.000} {img19_fc 8396655.000 10620.000}} {
+##     lassign $w __name __start __len
+##     set __gap [expr {$__start - $__t}]
+##     if {$__gap > 0} { run $__gap ns }
+##     open_saif "D:/Shoumik/wt-phase3/build/power_stagec/sim_m2_sdf/$__name.saif"
+##     log_saif $__objs
+##     run $__len ns
+##     close_saif
+##     set __t [expr {$__start + $__len}]
+## }
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:24 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:29 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:40 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:03:29 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:45 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:08 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:16 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:29 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:02:44 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:10 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:32 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:42 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:16 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:03:14 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:42 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:16 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:25 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:02:40 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:29 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:42 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:03:24 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:43 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:16 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:25 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:40 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:03:26 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:46 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:15 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:27 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:02:43 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:15 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:27 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:38 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:15 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:25 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:02:51 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:10 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:42 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:57 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:11 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:03:51 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:02:59 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:11 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:43 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:02:58 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:10 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:03:47 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:03:20 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:10 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:17 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:05 ; elapsed = 00:20:05 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:04 ; elapsed = 00:15:45 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:01:12 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:01:36 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:06 ; elapsed = 00:23:09 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:04 ; elapsed = 00:12:31 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:43 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:01 ; elapsed = 00:01:22 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:04 ; elapsed = 00:16:15 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:04 ; elapsed = 00:12:36 . Memory (MB): peak = 232.863 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:42 . Memory (MB): peak = 232.863 ; gain = 0.000
+## run all
+PWR_RESULT: mode=2 images=20 errs=0 done_cycle=39728 PASS
+$finish called at time : 8407680 ns : File "D:/Shoumik/wt-phase3/tb/tb_stagec_power.v" Line 97
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 99920 KB (Peak: 99920 KB), Simulation CPU Usage: 11812952 ms
+INFO: [Common 17-206] Exiting xsim at Fri Nov 27 19:41:08 2026...
