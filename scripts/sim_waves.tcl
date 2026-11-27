@@ -1,123 +1,84 @@
 # scripts/sim_waves.tcl -- waveform setup for the Vivado project vivado_proj/sparse_nn_accel.xpr (sim_1).
-# Set as sim_1's xsim.simulate.custom_tcl by scripts/make_project.tcl, so "Run Behavioral Simulation" sources
-# it instead of Vivado's default "run 1000ns" script. Testbench: tb/tb_stagec_cores.v with NIMG=1 (board image 0):
-# conv1 of both models on the dense core, then conv2 for 100 positions, dense model on the dense core (72-beat jobs)
-# and 2:4 model on the 2:4 core (36-beat jobs), every accumulator checked against the Python dumps.
-# What it does: logs all signals (log_wave -r /), builds the labelled groups (1 clock/reset, 2 control, 3 dense core,
-# 4 2:4 core, 5 result check), steps to the first conv2 dense job and the 2:4 job after it, runs to the end
-# (STAGEC_CORES_RESULT ... errs=0 PASS), places 4 markers (dense go/done, 2:4 go/done) and zooms on the two jobs.
+# Set as sim_1's xsim.simulate.custom_tcl by scripts/make_project.tcl, so "Run Behavioral Simulation" sources it
+# instead of Vivado's default "run 1000ns" script. Testbench: tb/tb_stagec_cores.v with its default NIMG = 20
+# (no generic, so the top scope keeps its plain name /tb_stagec_cores): conv1 of both models on the dense core,
+# then conv2 for 100 positions per image, dense model on the dense core (72-beat jobs) and 2:4 model on the 2:4
+# core (36-beat jobs), every accumulator checked against the Python dumps.
 #
-# Names. With the NIMG generic the top scope is an escaped identifier, e.g. "/\tb_stagec_cores(NIMG=1) " (backslash,
-# trailing space), and a project simulation starts with current_scope inside an initial block. So nothing is
-# hard-coded: the top is taken from get_scopes exactly as returned, every scope under it is visited with
-# current_scope and its objects are listed with get_objects; a wanted signal is then looked up in that list by a
-# normalised key (no backslashes/spaces, "." = "/", lower case), and the name xsim returned is what add_wave and
-# get_value get. A name not in the list prints SIM_WARN and is skipped.
-# Everything lives in namespace ::simw and is called fully qualified: Vivado sources this file inside its own
-# namespace, so unqualified procs called from global level (uplevel #0) are not found.
-# The whole script runs inside one catch: it prints SIM_WARN and never stops the simulation with a Tcl error.
+# What it does:
+#   1. adds the labelled groups (1 clock/reset, 2 control, 3 dense core, 4 2:4 core, 5 result check); only these
+#      signals are logged (add_wave logs what it adds; no log_wave -r /, to keep memory low);
+#   2. steps to the first conv2 dense job of image 0 and the 2:4 job after it, then runs to the end
+#      (STAGEC_CORES_RESULT ... errs=0 PASS);
+#   3. places 4 markers (dense go/done, 2:4 go/done) and zooms on the two jobs;
+#   4. saves the wave config as vivado_proj/sparse_nn_accel.wcfg and registers it on sim_1 (xsim.view), so the
+#      next Run Behavioral Simulation opens it. When that file is already open, steps 1 and 3 are skipped (the
+#      groups and markers are in it) and only the run and the zoom are done.
+# Paths are plain /tb_stagec_cores/...; each is checked with get_objects first, a missing one prints SIM_WARN and
+# is skipped. All procs live in ::simw and are called fully qualified (Vivado sources this file inside its own
+# namespace). The whole script runs inside one catch: it never stops the simulation with a Tcl error.
+# Check mode (batch xsim): env SIM_WAVES_CHECK=1 runs only the path check and the marker search.
+# env SIM_WAVES_WCFG=<file> overrides where the wave config is saved (for a batch test outside the project).
 
 namespace eval ::simw {
-    variable top ""
-    variable idx [dict create]
+    variable T /tb_stagec_cores
     variable res [dict create]
     variable nadd 0
     variable nmiss 0
     variable mk [dict create]
+    variable check [info exists ::env(SIM_WAVES_CHECK)]
+    variable here [file dirname [file normalize [info script]]]
 }
 
-proc ::simw::norm {p} { return [string tolower [string map [list "\\" "" " " "" "." "/"] [string trim $p "/ "]]] }
 proc ::simw::q {cmd args} {
     if {![catch {$cmd -quiet {*}$args} r]} { return $r }
     if {![catch {$cmd {*}$args} r]} { return $r }
     return {}
 }
-proc ::simw::esc {p} { return [string map {[ \\[ ] \\]} $p] }
-
-# top scope + object index
-proc ::simw::index {} {
-    variable top; variable idx
-    set cs0 [::simw::q current_scope]
-    set scopes {}
-    foreach pat {/* * /*/*} { lappend scopes {*}[::simw::q get_scopes $pat] }
-    catch {current_scope /}
-    lappend scopes {*}[::simw::q get_scopes /*]
-    set scopes [lsort -unique $scopes]
-    set top ""
-    foreach s [lsort -command {apply {{a b} {expr {[string length $a] - [string length $b]}}}} $scopes] {
-        set tail [string trimleft [lindex [split [string trim $s "/ "] /] end] "\\"]
-        if {[string match -nocase "tb_stagec_cores*" $tail]} { set top $s; break }
-    }
-    if {$top eq ""} {
-        puts "SIM_WARN: no tb_stagec_cores* scope among: [lrange $scopes 0 14]"
-        catch {current_scope $cs0}
-        return
-    }
-    # every scope under the top (recursive), then the objects of each one
-    set all [list $top]
-    if {![catch {current_scope $top}]} { lappend all {*}[::simw::q get_scopes -r *] }
-    set all [lsort -unique $all]
-    set ntop [::simw::norm $top]
-    set nobj 0
-    foreach s $all {
-        if {[catch {current_scope $s}]} { continue }
-        foreach o [::simw::q get_objects *] {
-            set k [::simw::norm $o]
-            if {[string first "$ntop/" $k] == 0} { set k [string range $k [string length "$ntop/"] end] }
-            if {![dict exists $idx $k]} { dict set idx $k $o; incr nobj }
-        }
-    }
-    # also the recursive listing from the top, in case a scope could not be entered
-    if {![catch {current_scope $top}]} {
-        foreach o [::simw::q get_objects -r *] {
-            set k [::simw::norm $o]
-            if {[string first "$ntop/" $k] == 0} { set k [string range $k [string length "$ntop/"] end] }
-            if {![dict exists $idx $k]} { dict set idx $k $o; incr nobj }
-        }
-    }
-    # leave the current scope at the testbench top (a project sim starts inside an initial block)
-    catch {current_scope $top}
-    puts "SIM_INFO: start scope '$cs0'; top '$top'; [llength $all] scopes, $nobj objects indexed"
-}
-
-# name xsim accepts for <top>/<rel>, or ""
+# xsim's name for /tb_stagec_cores/<rel>. Measured in xsim 2026.1 (batch, this testbench): each generate
+# instance g_pe[i]/u_mac is ONE escaped identifier "\g_pe[i].u_mac " (backslash, trailing space), so
+# u_dense/u_pe/g_pe[0]/u_mac/acc is /tb_stagec_cores/u_dense/u_pe/\g_pe[0].u_mac /acc. Because of the space, such a
+# name must reach get_objects / add_wave as one list element ([list $n]; a bare $n adds the whole scope), while
+# get_value takes it as a plain string. Returns "" if get_objects does not find it.
 proc ::simw::resolve {rel} {
-    variable top; variable idx; variable res
+    variable T; variable res
     if {[dict exists $res $rel]} { return [dict get $res $rel] }
-    set k [::simw::norm $rel]
+    set c [list "$T/$rel"]
+    if {[regexp {^(.*)/g_pe\[([0-9]+)\]/u_mac/(.*)$} $rel -> pre i sig]} {
+        set bs "\\"
+        set c [list "$T/$pre/${bs}g_pe\[$i\].u_mac /$sig" "$T/$rel"]
+    }
     set hit ""
-    if {[dict exists $idx $k]} { set hit [dict get $idx $k] }
-    if {$hit eq "" && $top ne ""} {
-        # not indexed: try the path built from the real top, plain and with escaped brackets
-        foreach n [list "[string trimright $top /]/$rel" [::simw::esc "[string trimright $top /]/$rel"]] {
-            if {[llength [::simw::q get_objects $n]] > 0} { set hit $n; break }
-        }
+    foreach n $c {
+        if {[llength [::simw::q get_objects [list $n]]] > 0} { set hit $n; break }
     }
     dict set res $rel $hit
     return $hit
 }
 proc ::simw::val {rel} {
-    variable top
+    variable T
     set p [::simw::resolve $rel]
-    if {$p eq ""} { error "missing $top/$rel (not found by get_objects)" }
+    if {$p eq ""} { error "missing $T/$rel (not found by get_objects)" }
     return [get_value -radix unsigned $p]
 }
 proc ::simw::grp {name {parent ""}} {
+    variable check
+    if {$check} { return "" }
     if {$parent ne "" && ![catch {add_wave_group -into $parent $name} g]} { return $g }
     if {![catch {add_wave_group $name} g]} { return $g }
     puts "SIM_WARN: add_wave_group failed for '$name'; using a divider"; catch {add_wave_divider $name}; return ""
 }
+# radix: unsigned = unsigned decimal, dec = signed decimal, bin = binary, "" = default
 proc ::simw::w {g radix args} {
-    variable top; variable nadd; variable nmiss
+    variable T; variable nadd; variable nmiss; variable check
     foreach rel $args {
         set p [::simw::resolve $rel]
-        if {$p eq ""} { incr nmiss; puts "SIM_WARN: missing $top/$rel (not found by get_objects): not added"; continue }
+        if {$p eq ""} { incr nmiss; puts "SIM_WARN: missing $T/$rel (not found by get_objects): not added"; continue }
+        if {$check} { incr nadd; continue }
         set opt {}
         if {$g ne ""}     { lappend opt -into $g }
         if {$radix ne ""} { lappend opt -radix $radix }
-        if {![catch {add_wave {*}$opt $p}]} { incr nadd; continue }
-        if {![catch {add_wave {*}$opt [::simw::esc $p]} e]} { incr nadd; continue }
-        incr nmiss; puts "SIM_WARN: add_wave $p failed: $e"
+        if {[catch {add_wave {*}$opt [list $p]} e]} { incr nmiss; puts "SIM_WARN: add_wave $p failed: $e" } else { incr nadd }
     }
 }
 proc ::simw::now_ns {} {
@@ -135,23 +96,14 @@ proc ::simw::step_until {step max test} {
     }
     return [expr $test]
 }
+proc ::simw::wcfg_file {} {
+    variable here
+    if {[info exists ::env(SIM_WAVES_WCFG)]} { return $::env(SIM_WAVES_WCFG) }
+    if {![catch {get_property DIRECTORY [current_project]} d] && $d ne ""} { return [file join $d sparse_nn_accel.wcfg] }
+    return [file join [file dirname $here] vivado_proj sparse_nn_accel.wcfg]
+}
 
-proc ::simw::main {} {
-    variable nadd; variable nmiss; variable mk
-    # a custom_tcl replaces Vivado's default script, which is what normally opens the wave window
-    if {[catch {current_wave_config} wc] || $wc eq ""} {
-        if {[catch {create_wave_config sparse_nn_accel} e]} { puts "SIM_WARN: create_wave_config failed: $e" }
-    }
-    if {[catch {log_wave -r /} e]} { puts "SIM_WARN: log_wave -r / failed: $e (only the added signals are recorded)" } else {
-        puts "SIM_INFO: log_wave -r /: all signals recorded (drag any of them from the Scope/Objects panels)"
-    }
-    # the marker search assumes it starts at time 0 (re-sourced after a run: restart first)
-    if {![catch {::simw::now_ns} t0] && $t0 != 0} {
-        puts "SIM_INFO: current time is $t0 ns, restarting the simulation"
-        if {[catch {restart} e]} { puts "SIM_WARN: restart failed: $e" }
-    }
-    ::simw::index
-
+proc ::simw::add_groups {} {
     set D0 {u_dense/u_pe/g_pe[0]/u_mac}
     set S0 {u_s24/u_pe/g_pe[0]/u_mac}
     set g [::simw::grp "1 Clock / reset"]
@@ -188,9 +140,38 @@ proc ::simw::main {} {
     set g [::simw::grp "5 Result check (testbench)"]
     ::simw::w $g dec got exp
     ::simw::w $g unsigned cyc jobs_c2d jobs_c2s values errs
-    puts "SIM_INFO: $nadd signals added, $nmiss missing"
+}
 
-    # ---- markers + zoom: first conv2 dense job and the 2:4 job right after it
+proc ::simw::main {} {
+    variable T; variable nadd; variable nmiss; variable mk; variable check
+    # only for tb_stagec_cores: under any other testbench just run, add/save nothing
+    if {[lsearch -exact [::simw::q get_scopes /*] $T] < 0} {
+        puts "SIM_INFO: top $T not present (top scopes: [::simw::q get_scopes /*]); running without the waveform setup"
+        if {[catch {run all} e]} { puts "SIM_WARN: run all: $e" }
+        return
+    }
+    set wf [::simw::wcfg_file]
+    set loaded 0
+    if {!$check} {
+        # the saved wave config is opened by Vivado (xsim.view) before this script runs
+        if {![catch {get_waves *} wv] && [llength $wv] > 0} {
+            set loaded 1
+            puts "SIM_INFO: wave config already open ([llength $wv] waves, from $wf): groups and markers not added again"
+        } elseif {[catch {current_wave_config} wc] || $wc eq ""} {
+            if {[catch {create_wave_config sparse_nn_accel} e]} { puts "SIM_WARN: create_wave_config failed: $e" }
+        }
+    }
+    # the marker search assumes it starts at time 0 (re-sourced after a run: restart first)
+    if {![catch {::simw::now_ns} t0] && $t0 != 0} {
+        puts "SIM_INFO: current time is $t0 ns, restarting the simulation"
+        if {[catch {restart} e]} { puts "SIM_WARN: restart failed: $e" }
+    }
+    if {!$loaded} {
+        ::simw::add_groups
+        puts "SIM_INFO: $nadd found, $nmiss missing ([expr {$check ? {checked with get_objects} : {signals added}}])"
+    }
+
+    # ---- markers + zoom: first conv2 dense job (image 0) and the 2:4 job right after it
     # tb_stagec_cores.v is fixed-sequence: conv1 = 676 pairs of 9-beat jobs on the dense core, then per conv2
     # position 72 patch loads (288 cycles), d_job(72 beats), one idle cycle, s_job(36 beats). So the first job with
     # d_len == 72 is the first conv2 dense job, and the next s_go is the 2:4 job for the same position.
@@ -216,13 +197,16 @@ proc ::simw::main {} {
     foreach {k lab} $labels {
         if {![dict exists $mk $k]} { puts "SIM_MARK: $lab NOT FOUND"; continue }
         set t [dict get $mk $k]
-        if {[catch {add_wave_marker -name $lab $t ns} e1]} {
-            if {[catch {add_wave_marker $t ns} e2]} {
-                puts "SIM_WARN: add_wave_marker failed for '$lab' at $t ns: with -name: $e1 | without -name: $e2"
-            } else { puts "SIM_WARN: add_wave_marker -name failed ($e1); placed an unnamed marker at $t ns" }
+        if {!$check && !$loaded} {
+            if {[catch {add_wave_marker -name $lab $t ns} e1]} {
+                if {[catch {add_wave_marker $t ns} e2]} {
+                    puts "SIM_WARN: add_wave_marker failed for '$lab' at $t ns: with -name: $e1 | without -name: $e2"
+                } else { puts "SIM_WARN: add_wave_marker -name failed ($e1); placed an unnamed marker at $t ns" }
+            }
         }
         puts "SIM_MARK: $lab at $t ns"
     }
+    if {$check} { return }
     if {[dict exists $mk d0] && [dict exists $mk s1]} {
         set a [expr {[dict get $mk d0] - 200}]; set b [expr {[dict get $mk s1] + 200}]
         if {[catch {wave_zoom_range ${a}ns ${b}ns} e1]} {
@@ -231,6 +215,16 @@ proc ::simw::main {} {
             } else { puts "SIM_ZOOM: $a ns .. $b ns" }
         } else { puts "SIM_ZOOM: $a ns .. $b ns" }
     } else { puts "SIM_WARN: no zoom: first dense conv2 job and/or its 2:4 job not found" }
+
+    # ---- save the wave config and register it on sim_1, so the next run opens it
+    if {!$loaded} {
+        if {[catch {save_wave_config $wf} e]} { puts "SIM_WARN: save_wave_config $wf failed: $e" } else {
+            puts "SIM_INFO: wave config saved: $wf"
+            if {[catch {set_property xsim.view [list $wf] [get_filesets sim_1]} e]} {
+                puts "SIM_WARN: could not register $wf on sim_1 (xsim.view): $e"
+            } else { puts "SIM_INFO: registered on sim_1 (xsim.view): opens with every Run Behavioral Simulation" }
+        }
+    }
     puts "SIM: done. Dense job = 72 beats on 8 lanes; 2:4 job = 36 beats (2 kept weights per 4) for the same output position."
     puts "SIM: the PASS line above (STAGEC_CORES_RESULT ... errs=0 PASS) means every accumulator matched the Python model."
 }

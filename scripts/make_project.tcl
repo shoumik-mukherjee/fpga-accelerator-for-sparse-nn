@@ -11,12 +11,14 @@
 #   sources_1  rtl_nn/*.v + board/rtl/*.v, top basys3_stagec (the Stage C board top); board/mem/*.mem (Memory Files:
 #              used by synthesis and copied into every simulation run directory)
 #   constrs_1  board/basys3.xdc
-#   sim_1      (active) tb/tb_stagec_cores.v, top tb_stagec_cores, generic NIMG=1; the 7 golden dumps it reads
+#   sim_1      (active) tb/tb_stagec_cores.v, top tb_stagec_cores, no generic (default NIMG = 20; with a generic
+#              the top scope becomes the escaped "\tb_stagec_cores(NIMG=1) " and plain paths fail); the 7 golden dumps it reads
 #              (q0, q1_d, q1_s, c1_d, c1_s, c2_d, c2_s .mem); xsim.simulate.custom_tcl = scripts/sim_waves.tcl
 #   sim_2      board/tb/tb_board_stagec.v (top) + board/tb/tb_board_stagec_uart.v: the full basys3_stagec board top
 # The golden dumps are the one exception to "reference, don't copy": the testbench reads them under other names
-# (q1_d.mem = vivado_nn24/stagec/board/dense/q1.mem, ...) and with NIMG=1 needs image 0 only, so they are written,
-# trimmed to image 0 (same as the regression's staging), to vivado_proj/sim_data/.
+# (q1_d.mem = vivado_nn24/stagec/board/dense/q1.mem, ...), so they are copied, all 20 images (the testbench loops over
+# NIMG = 20 images; image-0-only data would leave images 1..19 unloaded), to vivado_proj/sim_data/ (same as the
+# regression's staging).
 # vivado_nn24/ is generated (python/cnn_24.py --task mix20 --stagec), so this does not duplicate repo files.
 #
 # Run settings follow board/build_board_stagec.tcl (non-project: synth_design, opt_design, place_design,
@@ -75,10 +77,9 @@ foreach f {wd w24 idx24 sc_wd sc_w24 sc_idx24 sc_bias_d sc_bias_s sc_rq_d sc_rq_
     need board/mem/$f.mem "run: python python/cnn_24.py --task mix20 --board --stagec"
 }
 set gold [file join $root vivado_nn24 stagec board]
-set dumps {q0.mem q0.mem 784  dense/q1.mem q1_d.mem 1352  s24/q1.mem q1_s.mem 1352
-           dense/c1acc.mem c1_d.mem 5408  s24/c1acc.mem c1_s.mem 5408
-           dense/c2acc.mem c2_d.mem 1936  s24/c2acc.mem c2_s.mem 1936}
-foreach {src dst lines} $dumps { need $gold/$src "run: python python/cnn_24.py --task mix20 --stagec" }
+set dumps {q0.mem q0.mem  dense/q1.mem q1_d.mem  s24/q1.mem q1_s.mem
+           dense/c1acc.mem c1_d.mem  s24/c1acc.mem c1_s.mem  dense/c2acc.mem c2_d.mem  s24/c2acc.mem c2_s.mem}
+foreach {src dst} $dumps { need $gold/$src "run: python python/cnn_24.py --task mix20 --stagec" }
 
 if {[file exists $pdir]} {
     if {$mode ne "force"} { error "PROJ: $pdir exists; rerun with -tclargs force to rebuild it (generated files only)" }
@@ -88,10 +89,7 @@ if {[file exists $pdir]} {
     file delete -force $pdir
 }
 file mkdir $pdir/sim_data
-foreach {src dst lines} $dumps {
-    set fh [open $gold/$src r]; set l [lrange [split [read $fh] "\n"] 0 [expr {$lines - 1}]]; close $fh
-    set fh [open $pdir/sim_data/$dst w]; puts $fh [join $l "\n"]; close $fh
-}
+foreach {src dst} $dumps { file copy -force $gold/$src $pdir/sim_data/$dst }
 
 create_project sparse_nn_accel $pdir -part $part
 set_property target_language Verilog [current_project]
@@ -114,7 +112,8 @@ foreach {r p v} {synth_1 AUTO_INCREMENTAL_CHECKPOINT 0  impl_1 AUTO_INCREMENTAL_
     if {[catch {set_property $p $v [get_runs $r]} e]} { puts "PROJ: note: $r $p not set ($e)" }
 }
 
-# sim_1: dense core vs 2:4 core, image 0, waveform view
+# sim_1: dense core vs 2:4 core, 20 images, waveform view (scripts/sim_waves.tcl saves vivado_proj/sparse_nn_accel.wcfg
+# after the first run and registers it as sim_1's xsim.view)
 set s1 [get_filesets sim_1]
 add_files -norecurse -fileset sim_1 tb/tb_stagec_cores.v
 set sd [lsort [glob $pdir/sim_data/*.mem]]
@@ -122,7 +121,6 @@ add_files -norecurse -fileset sim_1 $sd
 foreach f $sd { catch {set_property file_type {Memory File} [get_files -of_objects $s1 [file normalize $f]]} }
 set_property top tb_stagec_cores $s1
 set_property top_lib xil_defaultlib $s1
-set_property generic {NIMG=1} $s1
 set_property -name xsim.elaborate.debug_level -value typical -objects $s1
 set_property -name xsim.elaborate.xelab.more_options -value {--timescale 1ns/1ps} -objects $s1
 set_property -name xsim.simulate.custom_tcl -value [file normalize scripts/sim_waves.tcl] -objects $s1
@@ -133,6 +131,9 @@ create_fileset -simset sim_2
 set s2 [get_filesets sim_2]
 add_files -norecurse -fileset sim_2 [list board/tb/tb_board_stagec.v board/tb/tb_board_stagec_uart.v]
 set_property top tb_board_stagec $s2
+# create_fileset copies the current simset's options: sim_2 must not run sim_1's waveform script
+set_property -name xsim.simulate.custom_tcl -value {} -objects $s2
+catch {set_property -name xsim.view -value {} -objects $s2}
 set_property top_lib xil_defaultlib $s2
 set_property -name xsim.elaborate.xelab.more_options -value {--timescale 1ns/1ps} -objects $s2
 set_property -name xsim.simulate.runtime -value all -objects $s2
@@ -143,7 +144,7 @@ update_compile_order -fileset sim_1
 update_compile_order -fileset sim_2
 
 puts "PROJ: design top [get_property top [get_filesets sources_1]], [llength $rtl] Verilog files, [llength $mems] .mem files (referenced)"
-puts "PROJ: sim_1 top [get_property top $s1] generic [get_property generic $s1], custom_tcl [get_property xsim.simulate.custom_tcl $s1]"
+puts "PROJ: sim_1 top [get_property top $s1] (no generic), custom_tcl [get_property xsim.simulate.custom_tcl $s1]"
 puts "PROJ: sim_2 top [get_property top $s2]; active simset [current_fileset -simset]"
 puts "PROJ: created $xpr (no synthesis run)"
 close_project
