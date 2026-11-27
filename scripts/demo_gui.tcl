@@ -13,8 +13,8 @@
 # How it works: this file runs twice.
 #   1. In Vivado batch: stages the .mem files (image 0 only) into build/demo_gui/, compiles with xvlog/xelab
 #      (-debug typical), then opens the simulator GUI on the snapshot with this same file as -tclbatch.
-#   2. Inside the simulator GUI (env DEMO_GUI_WAVE=1): builds the waveform groups, arms conditions that find
-#      the first conv2 dense job and the first conv2 2:4 job, runs to the end, places 4 markers, zooms in.
+#   2. Inside the simulator GUI (env DEMO_GUI_WAVE=1): builds the waveform groups, steps the simulation to the
+#      first conv2 dense job and the 2:4 job after it, runs to the end, places 4 markers, zooms in on the two jobs.
 # Needs: board/mem/{wd,w24,idx24,sc_wd,sc_w24,sc_idx24}.mem and vivado_nn24/stagec/board/ (python/cnn_24.py
 #   --task mix20 --stagec, same files as the regression test).
 
@@ -73,7 +73,7 @@ if {![info exists ::env(DEMO_GUI_WAVE)]} {
     puts "DEMO: simulator closed. Log: $dir/xsim_demo.log"
     if {[file exists $dir/xsim_demo.log]} {
         set fh [open $dir/xsim_demo.log r]; set t [read $fh]; close $fh
-        foreach l [split $t "\n"] { if {[regexp {STAGEC_CORES_(RESULT|CYCLES|JOBS)|DEMO_MARK} $l]} { puts $l } }
+        foreach l [split $t "\n"] { if {[regexp {STAGEC_CORES_(RESULT|CYCLES|JOBS)|DEMO_(MARK|ZOOM|WARN)} $l]} { puts $l } }
     }
     return
 }
@@ -138,41 +138,70 @@ set g [grp "5 Result check (testbench)"]
 w $g dec $T/got $T/exp
 w $g unsigned $T/cyc $T/jobs_c2d $T/jobs_c2s $T/values $T/errs
 
-# markers: first conv2 dense job (go with length 72) and the 2:4 job right after it (first s_go, 36 beats)
-set ::mk [dict create]
-proc mark_now {key} {
-    if {[dict exists $::mk $key]} { return }
-    set t 0; set u ns
-    regexp {([0-9.]+)\s*([a-z]*)} [current_time] -> t u
-    if {$u eq ""} { set u ns }
-    dict set ::mk $key [list $t $u]
+# ---- markers + zoom: first conv2 dense job and the 2:4 job right after it
+# The testbench is fixed-sequence (tb_stagec_cores.v): conv1 = 676 pairs of 9-beat jobs on the dense core, then per
+# conv2 position 72 patch loads (288 cycles), d_job(72 beats), one idle cycle, s_job(36 beats). So the first job with
+# d_len == 72 is the first conv2 dense job, and the next s_go is the 2:4 job for the same position.
+# Found by stepping the simulation and reading values with get_value (no add_condition: it failed in the first GUI run).
+# Sampling at 2 ns past each 10 ns boundary: negedges (testbench drives go) are at 10n ns, posedges (done) at 10n+5 ns.
+proc obj {p} {
+    foreach c [list $p [string map {[ \[ ] \]} $p]] {
+        if {![catch {get_objects $c} r] && [llength $r] > 0} { return [lindex $r 0] }
+    }
+    return $p
 }
+proc val {p} { return [get_value -radix unsigned [obj $p]] }
+proc now_ns {} {
+    set t [current_time]
+    if {![regexp {([0-9.eE+-]+)\s*([a-z]*)} $t -> v u]} { error "cannot parse current_time '$t'" }
+    set f [dict create fs 1e-6 ps 1e-3 ns 1.0 us 1e3 ms 1e6 s 1e9 {} 1.0]
+    if {![dict exists $f $u]} { error "unknown time unit '$u' in current_time '$t'" }
+    return [expr {round($v * [dict get $f $u])}]
+}
+# run in steps of $step until $test (a Tcl expression) is true; at most $max steps
+proc step_until {step max test} {
+    for {set i 0} {$i < $max} {incr i} {
+        if {[uplevel #0 [list expr $test]]} { return 1 }
+        run $step
+    }
+    return [uplevel #0 [list expr $test]]
+}
+set ::mk [dict create]
 if {[catch {
-    add_condition -name c_dgo {/tb_stagec_cores/d_go == 1} {
-        if {![dict exists $::mk d0] && [get_value -radix unsigned /tb_stagec_cores/d_len] == 72} { mark_now d0 }
-    }
-    add_condition -name c_ddone {/tb_stagec_cores/d_done == 1} {
-        if {[dict exists $::mk d0] && ![dict exists $::mk d1]} { mark_now d1 }
-    }
-    add_condition -name c_sgo {/tb_stagec_cores/s_go == 1} { mark_now s0 }
-    add_condition -name c_sdone {/tb_stagec_cores/s_done == 1} {
-        if {[dict exists $::mk s0]} { mark_now s1 }
-    }
-} err]} { puts "DEMO_WARN: add_condition failed ($err): no automatic markers" }
+    run 2 ns
+    if {![step_until 2us 1000 {[val $T/jobs_c1s] >= 672}]} { error "conv1 end not reached (jobs_c1s = [val $T/jobs_c1s])" }
+    if {![step_until 100ns 200 {[val $T/d_len] == 72}]}    { error "no dense job with length 72 found" }
+    # go was raised at the negedge [cyc] cycles before the last one (cyc = 1 one cycle after go, +1 per cycle)
+    set tn [expr {[now_ns] - 2}]
+    if {[val $T/d_go] == 1} { set t0 $tn } else { set t0 [expr {$tn - 10 * [val $T/cyc]}] }
+    dict set ::mk d0 $t0
+    if {![step_until 10ns 200 {[val $T/d_done] == 1}]} { error "dense job done not seen" }
+    dict set ::mk d1 [expr {[now_ns] - 7}]
+    if {![step_until 10ns 50 {[val $T/s_go] == 1}]}    { error "2:4 job go not seen" }
+    dict set ::mk s0 [expr {[now_ns] - 2}]
+    if {![step_until 10ns 100 {[val $T/s_done] == 1}]} { error "2:4 job done not seen" }
+    dict set ::mk s1 [expr {[now_ns] - 7}]
+} err]} { puts "DEMO_WARN: marker search failed at [current_time]: $err" }
 run all
-foreach c {c_dgo c_ddone c_sgo c_sdone} { catch {remove_condition $c} }
 
 set labels {d0 "dense job: go (72 beats)" d1 "dense job: done" s0 "2:4 job: go (36 beats)" s1 "2:4 job: done"}
 foreach {k lab} $labels {
-    if {[dict exists $::mk $k]} {
-        lassign [dict get $::mk $k] t u
-        if {[catch {add_wave_marker -name $lab $t $u} err]} { catch {add_wave_marker $t $u} }
-        puts "DEMO_MARK: $lab at $t $u"
-    } else { puts "DEMO_MARK: $lab NOT FOUND" }
+    if {![dict exists $::mk $k]} { puts "DEMO_MARK: $lab NOT FOUND"; continue }
+    set t [dict get $::mk $k]
+    if {[catch {add_wave_marker -name $lab $t ns} e1]} {
+        if {[catch {add_wave_marker $t ns} e2]} {
+            puts "DEMO_WARN: add_wave_marker failed for '$lab' at $t ns: with -name: $e1 | without -name: $e2"
+        } else { puts "DEMO_WARN: add_wave_marker -name failed ($e1); placed an unnamed marker at $t ns" }
+    }
+    puts "DEMO_MARK: $lab at $t ns"
 }
 if {[dict exists $::mk d0] && [dict exists $::mk s1]} {
-    lassign [dict get $::mk d0] t0 u0; lassign [dict get $::mk s1] t1 u1
-    if {$u0 eq $u1} { catch {wave_zoom_range [expr {$t0 - 100}]$u0 [expr {$t1 + 100}]$u1} }
-}
+    set a [expr {[dict get $::mk d0] - 200}]; set b [expr {[dict get $::mk s1] + 200}]
+    if {[catch {wave_zoom_range ${a}ns ${b}ns} e1]} {
+        if {[catch {wave_zoom_range "$a ns" "$b ns"} e2]} {
+            puts "DEMO_WARN: wave_zoom_range $a..$b ns failed: $e1 | $e2 (zoom by hand: View > Zoom, or drag between the markers)"
+        } else { puts "DEMO_ZOOM: $a ns .. $b ns" }
+    } else { puts "DEMO_ZOOM: $a ns .. $b ns" }
+} else { puts "DEMO_WARN: no zoom: first dense conv2 job and/or its 2:4 job not found" }
 puts "DEMO: done. Dense job = 72 beats on 8 lanes; 2:4 job = 36 beats (2 kept weights per 4) for the same output position."
 puts "DEMO: the PASS line above (STAGEC_CORES_RESULT ... errs=0 PASS) means every accumulator matched the Python model."
