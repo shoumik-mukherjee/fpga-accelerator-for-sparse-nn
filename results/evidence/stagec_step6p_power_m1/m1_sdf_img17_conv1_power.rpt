@@ -1,0 +1,159 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+-------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version     : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date             : Fri Nov 27 12:49:02 2026
+| Host             : LAPTOP-VM089JVN running 64-bit major release  (build 9200)
+| Command          : report_power -return_string
+| Design           : stagec_top
+| Device           : xc7a35tcpg236-1
+| Design State     : routed
+| Grade            : commercial
+| Process          : typical
+| Characterization : Production
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+Power Report
+
+Table of Contents
+-----------------
+1. Summary
+1.1 On-Chip Components
+1.2 Power Supply Summary
+1.3 Confidence Level
+2. Settings
+2.1 Environment
+2.2 Clock Constraints
+3. Detailed Reports
+3.1 By Hierarchy
+
+1. Summary
+----------
+
++--------------------------+-----------------------------------------------------------------------+
+| Total On-Chip Power (W)  | 0.619                                                                 |
+| Design Power Budget (W)  | Unspecified*                                                          |
+| Power Budget Margin (W)  | NA                                                                    |
+| Dynamic (W)              | 0.541                                                                 |
+| Device Static (W)        | 0.078                                                                 |
+| Effective TJA (C/W)      | 5.0                                                                   |
+| Max Ambient (C)          | 81.9                                                                  |
+| Junction Temperature (C) | 40.0                                                                  |
+| Confidence Level         | High                                                                  |
+| Setting File             | ---                                                                   |
+| Simulation Activity File | D:/Shoumik/wt-phase3/build/power_stagec/power/m1_sdf_img17_conv1.saif |
+| Design Nets Matched      | 100%   (2753/2753)                                                    |
++--------------------------+-----------------------------------------------------------------------+
+* Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
+
+
+1.1 On-Chip Components
+----------------------
+
++--------------------------+-----------+----------+-----------+-----------------+
+| On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
++--------------------------+-----------+----------+-----------+-----------------+
+| Clocks                   |     0.254 |        3 |       --- |             --- |
+| Slice Logic              |     0.029 |     2009 |       --- |             --- |
+|   LUT as Logic           |     0.024 |      736 |     20800 |            3.54 |
+|   CARRY4                 |     0.003 |       69 |      8150 |            0.85 |
+|   Register               |     0.001 |      864 |     41600 |            2.08 |
+|   LUT as Shift Register  |    <0.001 |        6 |      9600 |            0.06 |
+|   LUT as Distributed RAM |    <0.001 |       43 |      9600 |            0.45 |
+|   F7/F8 Muxes            |    <0.001 |       14 |     32600 |            0.04 |
+|   Others                 |     0.000 |        7 |       --- |             --- |
+| Signals                  |     0.038 |     2035 |       --- |             --- |
+| Block RAM                |     0.206 |     14.5 |        50 |           29.00 |
+| DSPs                     |     0.015 |        9 |        90 |           10.00 |
+| Static Power             |     0.078 |          |           |                 |
+| Total                    |     0.619 |          |           |                 |
++--------------------------+-----------+----------+-----------+-----------------+
+
+
+1.2 Power Supply Summary
+------------------------
+
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Vccint    |       1.000 |     0.543 |       0.525 |      0.017 |       NA    | Unspecified | NA         |
+| Vccaux    |       1.800 |     0.013 |       0.000 |      0.013 |       NA    | Unspecified | NA         |
+| Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco18    |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco135   |       1.350 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco12    |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccaux_io |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccbram   |       1.000 |     0.017 |       0.016 |      0.001 |       NA    | Unspecified | NA         |
+| MGTAVcc   |       1.000 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| MGTAVtt   |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccadc    |       1.800 |     0.020 |       0.000 |      0.020 |       NA    | Unspecified | NA         |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+
+
+1.3 Confidence Level
+--------------------
+
++-----------------------------+------------+------------------------------------------------+--------+
+| User Input Data             | Confidence | Details                                        | Action |
++-----------------------------+------------+------------------------------------------------+--------+
+| Design implementation state | High       | Design is routed                               |        |
+| Clock nodes activity        | High       | User specified more than 95% of clocks         |        |
+| I/O nodes activity          | High       | User specified more than 95% of inputs         |        |
+| Internal nodes activity     | High       | User specified more than 25% of internal nodes |        |
+| Device models               | High       | Device models are Production                   |        |
+|                             |            |                                                |        |
+| Overall confidence level    | High       |                                                |        |
++-----------------------------+------------+------------------------------------------------+--------+
+
+
+2. Settings
+-----------
+
+2.1 Environment
+---------------
+
++-----------------------+--------------------------+
+| Ambient Temp (C)      | 36.9                     |
+| ThetaJA (C/W)         | 5.0                      |
+| Airflow (LFM)         | 250                      |
+| Heat Sink             | medium (Medium Profile)  |
+| ThetaSA (C/W)         | 4.6                      |
+| Board Selection       | medium (10"x10")         |
+| # of Board Layers     | 12to15 (12 to 15 Layers) |
+| Board Temperature (C) | 25.0                     |
++-----------------------+--------------------------+
+
+
+2.2 Clock Constraints
+---------------------
+
++-------+--------+-----------------+
+| Clock | Domain | Constraint (ns) |
++-------+--------+-----------------+
+| clk   | clk    |             0.5 |
++-------+--------+-----------------+
+
+
+3. Detailed Reports
+-------------------
+
+3.1 By Hierarchy
+----------------
+
++-----------------------+-----------+
+| Name                  | Power (W) |
++-----------------------+-----------+
+| stagec_top            |     0.541 |
+|   sc_d_reg_0_31_0_5   |     0.002 |
+|   sc_d_reg_0_31_12_17 |     0.002 |
+|   sc_d_reg_0_31_18_23 |     0.002 |
+|   sc_d_reg_0_31_24_29 |     0.002 |
+|   sc_d_reg_0_31_6_11  |     0.002 |
+|   sc_s_reg_0_31_0_5   |     0.002 |
+|   sc_s_reg_0_31_24_29 |     0.002 |
+|   sc_s_reg_0_31_6_11  |     0.002 |
++-----------------------+-----------+
+
+
+
