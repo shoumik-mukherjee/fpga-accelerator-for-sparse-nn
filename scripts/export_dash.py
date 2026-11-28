@@ -11,7 +11,9 @@
 # Inputs (first file found is used; a missing file only drops its section):
 #   power   : vivado_nn24/power_cnn_v1.log, vivado_nn24/power_cnn.log    (power_nn24.tcl -tclargs cnn)
 #   signoff : vivado_nn24/signoff_v1.log,  vivado_nn24/signoff.log       (signoff_nn24.tcl)
-#   board   : board/out/timing.rpt, board/out/util.rpt                   (board/build_board.tcl)
+#   board   : board/out/timing.rpt, board/out/util.rpt                   (board/build_board.tcl, Stage B board)
+#   stagec  : results/evidence/stagec_step* (whole CNN: bit-exactness, latency, board design, per-layer energy);
+#             each value is stored with its file:line ("src")
 import argparse, datetime, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -145,6 +147,103 @@ def parse_util(p):
     return out
 
 
+# ---------------------------------------------------------------- Stage C: the whole CNN on the FPGA design
+# Every value below is parsed from results/evidence (committed copies of the Stage C logs) and carries the
+# file:line it came from. Two percentages are computed here from those values (labelled "computed" on the page).
+EV = "results/evidence"
+
+
+def grab(paths, pattern):
+    """First non-echo line matching `pattern` in the first file of `paths` that has one -> (match, 'file:line')."""
+    rx = re.compile(pattern)
+    for p in paths:
+        q = os.path.join(ROOT, p)
+        if not os.path.isfile(q):
+            continue
+        for i, l in enumerate(read(q).splitlines(), 1):
+            if l.lstrip().startswith("#"):
+                continue
+            m = rx.search(l)
+            if m:
+                return m, "%s:%d" % (rel(q), i)
+    raise ValueError("no line matching %r in %s" % (pattern, ", ".join(paths)))
+
+
+def parse_stagec():
+    sc = {"layers": ["conv1", "pool", "conv2", "pool", "fc"], "clock_ns": 10.0}
+    # 1. whole CNN, both models, bit-exact vs the Python model (RTL simulation of the full Stage C top)
+    m, s = grab([EV + "/stagec_step5b_sim.log"], r"TOP_RESULT: images=(\d+) scores=(\d+) preds=(\d+) errs=(\d+) (PASS|FAIL)")
+    m2, s2 = grab([EV + "/stagec_step5b_sim.log"], r"TOP_SCORES:.*correct vs label: dense (\d+)/(\d+) 2:4 (\d+)/(\d+)")
+    sc["bitexact"] = {"images": int(m.group(1)), "scores": int(m.group(2)), "preds": int(m.group(3)),
+                      "errs": int(m.group(4)), "pass": m.group(5) == "PASS", "src": s,
+                      "correct": {"dense": int(m2.group(1)), "s24": int(m2.group(3)), "of": int(m2.group(2))}, "src_correct": s2}
+    # 2. latency, one inference per model (cycle where the last layer is done; 10 ns clock)
+    flows = {1: [EV + "/stagec_step6p_run1_killed_flow.log", EV + "/stagec_step6p_m1_flow.log"],
+             2: [EV + "/stagec_step6p_run1_killed_flow.log", EV + "/stagec_step6p_m2_power.log"]}
+    lat = {}
+    for mode, key in ((1, "dense"), (2, "s24")):
+        m, s = grab(flows[mode], r"PWRC_BOUND: mode=%d c1=(\d+) c2=(\d+) fc=(\d+) done=(\d+)" % mode)
+        cyc = int(m.group(4))
+        lat[key] = {"cycles": cyc, "ms": cyc * sc["clock_ns"] * 1e-6, "src": s}
+    sc["latency"] = lat
+    m, s = grab([EV + "/stagec_step5a_sim.log"], r"CR_CYCLES.*conv2_dense=(\d+) conv2_s24=(\d+)")
+    sc["conv2_cycles"] = {"dense": int(m.group(1)), "s24": int(m.group(2)), "src": s}
+    m, s = grab([EV + "/stagec_step2_sim.log"], r"STAGEC_CORES_CYCLES.*conv2_dense=(\d+) conv2_s24=(\d+)")
+    sc["job_cycles"] = {"dense": int(m.group(1)), "s24": int(m.group(2)), "src": s}
+    # 3. board design (both cores + whole-CNN control, UART, display), routed at 100 MHz
+    u = EV + "/stagec_step6_util.rpt"
+    b = {}
+    for key, label in (("lut", "Slice LUTs"), ("ff", "Slice Registers"), ("bram", "Block RAM Tile"), ("dsp", "DSPs")):
+        m, s = grab([u], r"^\|\s*" + re.escape(label) + r"\s*\|\s*([\d.]+)\s*\|\s*\d+\s*\|\s*\d+\s*\|\s*(\d+)\s*\|\s*([\d.]+)")
+        b[key] = {"used": float(m.group(1)), "avail": int(m.group(2)), "pct": m.group(3), "src": s}
+    m, s = grab([EV + "/stagec_step6_timing.rpt"], r"^\s*([-\d.]+)\s+([-\d.]+)\s+(\d+)\s+(\d+)\s+([-\d.]+)\s+([-\d.]+)\s+(\d+)\s+(\d+)")
+    b["wns"], b["whs"], b["failing"], b["endpoints"], b["timing_src"] = float(m.group(1)), float(m.group(5)), int(m.group(3)), int(m.group(4)), s
+    sc["board"] = b
+    # 4. dynamic energy per layer (SDF timing simulation, glitches included, mean over 20 images)
+    sm = EV + "/stagec_step6p_summary.log"
+    layers = []
+    for L in ("conv1", "conv2", "fc"):
+        row = {"name": L}
+        for mode, key in ((1, "dense"), (2, "s24")):
+            m, s = grab([sm], r"MODE=%d %s\s+P\s+([\d.]+) mW\s+x\s+(\d+) cycles\s+->\s+E\s+([\d.]+) nJ" % (mode, L))
+            m2, s2 = grab([sm], r"^\s*MODE=%d %s\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*$" % (mode, L))
+            row[key] = {"p_mw": float(m.group(1)), "cycles": int(m.group(2)), "nj": float(m.group(3)), "src": s,
+                        "clocks_mw": float(m2.group(2)), "clocks_src": s2}
+        m, s = grab([sm], r"^\s*%s\s+dense\s+([\d.]+)\s+2:4\s+([\d.]+)\s+([-+\d.]+)%%" % L)
+        row["d_pct"], row["table_src"] = float(m.group(3)), s
+        layers.append(row)
+    m, s = grab([sm], r"TOTAL\s+dense\s+([\d.]+)\s+2:4\s+([\d.]+)\s+([-+\d.]+)%")
+    en = {"layers": layers, "total": {"dense": float(m.group(1)), "s24": float(m.group(2)), "d_pct": float(m.group(3)), "src": s}}
+    # static power from the Vivado power reports (img0 conv1 of each model; same value in every report of a model)
+    st = {}
+    for mode, key in ((1, "dense"), (2, "s24")):
+        m, s = grab([EV + "/stagec_step6p_power_m%d/m%d_sdf_img0_conv1_power.rpt" % (mode, mode)], r"Device Static \(W\)\s*\|\s*([\d.]+)")
+        st[key] = {"mw": 1000.0 * float(m.group(1)), "src": s}
+    en["static"] = st
+    # computed (from the values above): (a) equal clock power: give every 2:4 layer the dense design's clock-tree
+    # power (the 2:4 build's clock tree draws less, which is a build difference, not sparsity); (b) total incl. static
+    T = sc["clock_ns"] * 1e-3                                       # mW x cycles x ns = pJ; x1e-3 -> nJ
+    e2_eq = sum((r["s24"]["p_mw"] + r["dense"]["clocks_mw"] - r["s24"]["clocks_mw"]) * r["s24"]["cycles"] * T for r in layers)
+    e1, e2 = en["total"]["dense"], en["total"]["s24"]
+    t1 = e1 + st["dense"]["mw"] * lat["dense"]["cycles"] * T
+    t2 = e2 + st["s24"]["mw"] * lat["s24"]["cycles"] * T
+    en["computed"] = {
+        "equal_clock": {"s24_nj": e2_eq, "d_pct": 100.0 * (e2_eq - e1) / e1,
+                        "how": "2:4 dynamic energy with each layer's clock power replaced by the dense design's (C4, img0), vs dense"},
+        "with_static": {"dense_nj": t1, "s24_nj": t2, "d_pct": 100.0 * (t2 - t1) / t1,
+                        "how": "dynamic energy + device static power x latency, 2:4 vs dense"},
+        "raw_d_pct": 100.0 * (e2 - e1) / e1}
+    en["clock_caveat"] = {"dense_mw": layers[0]["dense"]["clocks_mw"], "s24_mw": layers[0]["s24"]["clocks_mw"],
+                          "src": layers[0]["dense"]["clocks_src"] + ", " + layers[0]["s24"]["clocks_src"]}
+    sc["energy"] = en
+    # Phase I/II result (FC layer only), kept as a separate line
+    m, s = grab([EV + "/signoff.log", "vivado_nn24/signoff.log"], r"mean energy saving s24base vs fbase \(with glitches\):\s*([-+\d.]+)%")
+    sc["fc_result"] = {"d_pct": float(m.group(1)), "src": s}
+    sc["live_board"] = "Phase 3: the live board link (USB-UART) still runs the Stage B bitstream (FC layer on the FPGA); " \
+                       "the whole-CNN bitstream gets its live link in Phase 3."
+    return sc
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--power"); ap.add_argument("--signoff")
@@ -171,6 +270,12 @@ def main():
         except Exception as e:                                    # a malformed file must not stop the others
             print("  %-8s could not parse %s: %s" % (k, rel(p), e))
 
+    try:
+        hw["stagec"] = parse_stagec()
+        print("  stagec   %s/stagec_step* (whole CNN)" % EV)
+    except Exception as e:                                        # missing evidence only drops the Stage C section
+        print("  stagec   could not parse: %s (section left out)" % e)
+
     # sanity checks: the page must never show a number the logs do not support
     pw = hw.get("power", {})
     if "energy_nj" in pw and not pw["energy_nj"]["images"]:
@@ -189,6 +294,20 @@ def main():
     if "area" in pw and "s24base" in pw["area"] and "fbase" in pw["area"]:
         f0, s = pw["area"]["fbase"]["lut"], pw["area"]["s24base"]["lut"]
         print("  LUT, 2:4 vs dense: %d -> %d (%+.1f%%)" % (f0, s, 100.0 * (s - f0) / f0))
+    sc = hw.get("stagec")
+    if sc:
+        en, lat, b = sc["energy"], sc["latency"], sc["board"]
+        print("  whole CNN bit-exact: %d images, %d scores + %d preds, errs=%d  (%s)"
+              % (sc["bitexact"]["images"], sc["bitexact"]["scores"], sc["bitexact"]["preds"], sc["bitexact"]["errs"], sc["bitexact"]["src"]))
+        print("  latency: dense %d cycles (%.3f ms), 2:4 %d cycles (%.3f ms)"
+              % (lat["dense"]["cycles"], lat["dense"]["ms"], lat["s24"]["cycles"], lat["s24"]["ms"]))
+        for r in en["layers"]:
+            print("  energy %-5s dense %8.2f nJ  2:4 %8.2f nJ  %+.1f%%" % (r["name"], r["dense"]["nj"], r["s24"]["nj"], r["d_pct"]))
+        print("  energy TOTAL dense %8.2f nJ  2:4 %8.2f nJ  %+.1f%% raw (%s)" % (en["total"]["dense"], en["total"]["s24"], en["total"]["d_pct"], en["total"]["src"]))
+        print("  computed: equal clock power %+.1f%%, total incl. static (%.0f/%.0f mW) %+.1f%%"
+              % (en["computed"]["equal_clock"]["d_pct"], en["static"]["dense"]["mw"], en["static"]["s24"]["mw"], en["computed"]["with_static"]["d_pct"]))
+        print("  board design: %d LUTs, %d FFs, %d DSPs, %.1f BRAM, WNS %+.3f / WHS %+.3f ns"
+              % (b["lut"]["used"], b["ff"]["used"], b["dsp"]["used"], b["bram"]["used"], b["wns"], b["whs"]))
     bt = hw.get("board_timing", {})
     if "wns" in bt:
         print("  board bitstream: WNS %+.3f ns, WHS %+.3f ns at %.0f MHz" % (bt["wns"], bt["whs"], bt.get("freq_mhz", 100)))

@@ -102,7 +102,9 @@
     return [
       ["input", "From your drawing to 400 numbers",
        `Your drawing is shrunk to 28 × 28 pixels, like the training images. Two small filter layers turn it into 400 numbers,
-        and those go to the board over the USB cable. The board does the final, biggest layer: it scores all 20 possible answers.`],
+        and those go to the board over the USB cable. The board does the final, biggest layer: it scores all 20 possible answers.
+        That is this live demo. The whole-CNN FPGA design runs all five layers (conv1, pool, conv2, pool, fc) in hardware; see the
+        Hardware page. Its live board link comes in Phase 3.`],
       ["matrix", "That last layer is a lot of multiply-adds",
        `Each of the 20 answers is a weighted sum of the 400 numbers. That is 8,000 multiplications and additions per drawing,
         and it is where the board spends its time and energy.`],
