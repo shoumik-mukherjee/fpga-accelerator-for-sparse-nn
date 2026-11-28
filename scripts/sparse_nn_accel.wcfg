@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="tb_stagec_cores_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="glbl" />
+            <top_module name="tb_stagec_cores" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="401,950,000 ps"></ZoomStartTime>
+      <ZoomEndTime time="403,615,000 ps"></ZoomEndTime>
+      <Cursor1Time time="402,150,000 ps"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="239"></NameColumnWidth>
+      <ValueColumnWidth column_width="87"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="5" />
+   <wave_markers>
+      <marker time="402150000" label="dense job: go (72 beats)" />
+      <marker time="402945000" label="dense job: done" />
+      <marker time="402970000" label="2:4 job: go (36 beats)" />
+      <marker time="403415000" label="2:4 job: done" />
+   </wave_markers>
+   <wvobject fp_name="group1" type="group">
+      <obj_property name="label">1 Clock / reset</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="/tb_stagec_cores/clk" type="logic">
+         <obj_property name="ElementShortName">clk</obj_property>
+         <obj_property name="ObjectShortName">clk</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/rst" type="logic">
+         <obj_property name="ElementShortName">rst</obj_property>
+         <obj_property name="ObjectShortName">rst</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group4" type="group">
+      <obj_property name="label">2 Control (job position, go / busy / done)</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="/tb_stagec_cores/y" type="array">
+         <obj_property name="ElementShortName">y[31:0]</obj_property>
+         <obj_property name="ObjectShortName">y[31:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/x" type="array">
+         <obj_property name="ElementShortName">x[31:0]</obj_property>
+         <obj_property name="ObjectShortName">x[31:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/p" type="array">
+         <obj_property name="ElementShortName">p[31:0]</obj_property>
+         <obj_property name="ObjectShortName">p[31:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/d_go" type="logic">
+         <obj_property name="ElementShortName">d_go</obj_property>
+         <obj_property name="ObjectShortName">d_go</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/d_busy" type="logic">
+         <obj_property name="ElementShortName">d_busy</obj_property>
+         <obj_property name="ObjectShortName">d_busy</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/d_done" type="logic">
+         <obj_property name="ElementShortName">d_done</obj_property>
+         <obj_property name="ObjectShortName">d_done</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/s_go" type="logic">
+         <obj_property name="ElementShortName">s_go</obj_property>
+         <obj_property name="ObjectShortName">s_go</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/s_busy" type="logic">
+         <obj_property name="ElementShortName">s_busy</obj_property>
+         <obj_property name="ObjectShortName">s_busy</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/s_done" type="logic">
+         <obj_property name="ElementShortName">s_done</obj_property>
+         <obj_property name="ObjectShortName">s_done</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group14" type="group">
+      <obj_property name="label">3 Dense core (accel_top)</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="group15" type="group">
+         <obj_property name="label">inputs</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="isExpanded"></obj_property>
+         <wvobject fp_name="/tb_stagec_cores/d_bw" type="array">
+            <obj_property name="ElementShortName">d_bw[10:0]</obj_property>
+            <obj_property name="ObjectShortName">d_bw[10:0]</obj_property>
+            <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/d_len" type="array">
+            <obj_property name="ElementShortName">d_len[11:0]</obj_property>
+            <obj_property name="ObjectShortName">d_len[11:0]</obj_property>
+            <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_stream/rd_addr_w" type="array">
+            <obj_property name="ElementShortName">rd_addr_w[10:0]</obj_property>
+            <obj_property name="ObjectShortName">rd_addr_w[10:0]</obj_property>
+            <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/pe_valid" type="logic">
+            <obj_property name="ElementShortName">pe_valid</obj_property>
+            <obj_property name="ObjectShortName">pe_valid</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[0].u_mac /data" type="array">
+            <obj_property name="ElementShortName">data[7:0]</obj_property>
+            <obj_property name="ObjectShortName">data[7:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+      </wvobject>
+      <wvobject fp_name="group21" type="group">
+         <obj_property name="label">weights</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="isExpanded"></obj_property>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[0].u_mac /weight" type="array">
+            <obj_property name="ElementShortName">weight[7:0]</obj_property>
+            <obj_property name="ObjectShortName">weight[7:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+      </wvobject>
+      <wvobject fp_name="group23" type="group">
+         <obj_property name="label">accumulators (lane 0 = output channel 0)</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="isExpanded"></obj_property>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[0].u_mac /prod" type="array">
+            <obj_property name="ElementShortName">prod[15:0]</obj_property>
+            <obj_property name="ObjectShortName">prod[15:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[0].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+      </wvobject>
+      <wvobject fp_name="group26" type="group">
+         <obj_property name="label">outputs (8 lanes = 8 output channels)</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="isExpanded"></obj_property>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[0].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[1].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[2].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[3].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[4].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[5].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[6].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_dense/u_pe/\g_pe[7].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group35" type="group">
+      <obj_property name="label">4 2:4 core (accel24_top)</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="group36" type="group">
+         <obj_property name="label">inputs</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="isExpanded"></obj_property>
+         <wvobject fp_name="/tb_stagec_cores/s_bw" type="array">
+            <obj_property name="ElementShortName">s_bw[9:0]</obj_property>
+            <obj_property name="ObjectShortName">s_bw[9:0]</obj_property>
+            <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/s_len" type="array">
+            <obj_property name="ElementShortName">s_len[10:0]</obj_property>
+            <obj_property name="ObjectShortName">s_len[10:0]</obj_property>
+            <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_stream/rd_addr_w" type="array">
+            <obj_property name="ElementShortName">rd_addr_w[9:0]</obj_property>
+            <obj_property name="ObjectShortName">rd_addr_w[9:0]</obj_property>
+            <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_stream/grp1" type="array">
+            <obj_property name="ElementShortName">grp1[8:0]</obj_property>
+            <obj_property name="ObjectShortName">grp1[8:0]</obj_property>
+            <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/pe_valid" type="logic">
+            <obj_property name="ElementShortName">pe_valid</obj_property>
+            <obj_property name="ObjectShortName">pe_valid</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[0].u_mac /data" type="array">
+            <obj_property name="ElementShortName">data[7:0]</obj_property>
+            <obj_property name="ObjectShortName">data[7:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+      </wvobject>
+      <wvobject fp_name="group43" type="group">
+         <obj_property name="label">kept weights + 2-bit index</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="isExpanded"></obj_property>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[0].u_mac /weight" type="array">
+            <obj_property name="ElementShortName">weight[7:0]</obj_property>
+            <obj_property name="ObjectShortName">weight[7:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_stream/rd_data_idx" type="array">
+            <obj_property name="ElementShortName">rd_data_idx[15:0]</obj_property>
+            <obj_property name="ObjectShortName">rd_data_idx[15:0]</obj_property>
+            <obj_property name="Radix">BINARYRADIX</obj_property>
+         </wvobject>
+      </wvobject>
+      <wvobject fp_name="group46" type="group">
+         <obj_property name="label">accumulators (lane 0 = output channel 0)</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="isExpanded"></obj_property>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[0].u_mac /prod" type="array">
+            <obj_property name="ElementShortName">prod[15:0]</obj_property>
+            <obj_property name="ObjectShortName">prod[15:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[0].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+      </wvobject>
+      <wvobject fp_name="group49" type="group">
+         <obj_property name="label">outputs (8 lanes = 8 output channels)</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="isExpanded"></obj_property>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[0].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[1].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[2].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[3].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[4].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[5].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[6].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+         <wvobject fp_name="/tb_stagec_cores/u_s24/u_pe/\g_pe[7].u_mac /acc" type="array">
+            <obj_property name="ElementShortName">acc[31:0]</obj_property>
+            <obj_property name="ObjectShortName">acc[31:0]</obj_property>
+            <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+         </wvobject>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group58" type="group">
+      <obj_property name="label">5 Result check (testbench)</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="/tb_stagec_cores/got" type="array">
+         <obj_property name="ElementShortName">got[31:0]</obj_property>
+         <obj_property name="ObjectShortName">got[31:0]</obj_property>
+         <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/exp" type="array">
+         <obj_property name="ElementShortName">exp[31:0]</obj_property>
+         <obj_property name="ObjectShortName">exp[31:0]</obj_property>
+         <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/cyc" type="array">
+         <obj_property name="ElementShortName">cyc[31:0]</obj_property>
+         <obj_property name="ObjectShortName">cyc[31:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/jobs_c2d" type="array">
+         <obj_property name="ElementShortName">jobs_c2d[31:0]</obj_property>
+         <obj_property name="ObjectShortName">jobs_c2d[31:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/jobs_c2s" type="array">
+         <obj_property name="ElementShortName">jobs_c2s[31:0]</obj_property>
+         <obj_property name="ObjectShortName">jobs_c2s[31:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/values" type="array">
+         <obj_property name="ElementShortName">values[31:0]</obj_property>
+         <obj_property name="ObjectShortName">values[31:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_stagec_cores/errs" type="array">
+         <obj_property name="ElementShortName">errs[31:0]</obj_property>
+         <obj_property name="ObjectShortName">errs[31:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+</wave_config>

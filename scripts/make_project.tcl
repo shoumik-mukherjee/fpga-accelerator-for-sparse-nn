@@ -13,7 +13,8 @@
 #   constrs_1  board/basys3.xdc
 #   sim_1      (active) tb/tb_stagec_cores.v, top tb_stagec_cores, no generic (default NIMG = 20; with a generic
 #              the top scope becomes the escaped "\tb_stagec_cores(NIMG=1) " and plain paths fail); the 7 golden dumps it reads
-#              (q0, q1_d, q1_s, c1_d, c1_s, c2_d, c2_s .mem); xsim.simulate.custom_tcl = scripts/sim_waves.tcl
+#              (q0, q1_d, q1_s, c1_d, c1_s, c2_d, c2_s .mem); xsim.simulate.custom_tcl = scripts/sim_waves.tcl;
+#              xsim.view = vivado_proj/sparse_nn_accel.wcfg (copied from scripts/sparse_nn_accel.wcfg)
 #   sim_2      board/tb/tb_board_stagec.v (top) + board/tb/tb_board_stagec_uart.v: the full basys3_stagec board top
 # The golden dumps are the one exception to "reference, don't copy": the testbench reads them under other names
 # (q1_d.mem = vivado_nn24/stagec/board/dense/q1.mem, ...), so they are copied, all 20 images (the testbench loops over
@@ -73,6 +74,7 @@ need tb/tb_stagec_cores.v "sim_1 testbench"
 need board/tb/tb_board_stagec.v "sim_2 testbench"
 need board/tb/tb_board_stagec_uart.v "sim_2 UART testbench"
 need scripts/sim_waves.tcl "sim_1 waveform script"
+need scripts/sparse_nn_accel.wcfg "sim_1 saved wave view"
 foreach f {wd w24 idx24 sc_wd sc_w24 sc_idx24 sc_bias_d sc_bias_s sc_rq_d sc_rq_s biasd biass labels sc_pix expect scores} {
     need board/mem/$f.mem "run: python python/cnn_24.py --task mix20 --board --stagec"
 }
@@ -112,8 +114,8 @@ foreach {r p v} {synth_1 AUTO_INCREMENTAL_CHECKPOINT 0  impl_1 AUTO_INCREMENTAL_
     if {[catch {set_property $p $v [get_runs $r]} e]} { puts "PROJ: note: $r $p not set ($e)" }
 }
 
-# sim_1: dense core vs 2:4 core, 20 images, waveform view (scripts/sim_waves.tcl saves vivado_proj/sparse_nn_accel.wcfg
-# after the first run and registers it as sim_1's xsim.view)
+# sim_1: dense core vs 2:4 core, 20 images, waveform view (scripts/sim_waves.tcl adds the waves itself only if
+# the saved view below is missing)
 set s1 [get_filesets sim_1]
 add_files -norecurse -fileset sim_1 tb/tb_stagec_cores.v
 set sd [lsort [glob $pdir/sim_data/*.mem]]
@@ -125,6 +127,11 @@ set_property -name xsim.elaborate.debug_level -value typical -objects $s1
 set_property -name xsim.elaborate.xelab.more_options -value {--timescale 1ns/1ps} -objects $s1
 set_property -name xsim.simulate.custom_tcl -value [file normalize scripts/sim_waves.tcl] -objects $s1
 set_property -name xsim.simulate.runtime -value all -objects $s1
+# saved wave view (52 signals, 13 groups, 4 markers, zoom 401,950..403,615 ns, cursor 402,150 ns): a copy of
+# scripts/sparse_nn_accel.wcfg in the project, opened by every Run Behavioral Simulation (sim_waves.tcl never overwrites it)
+set wcfg [file join $pdir sparse_nn_accel.wcfg]
+file copy -force scripts/sparse_nn_accel.wcfg $wcfg
+set_property -name xsim.view -value [list $wcfg] -objects $s1
 
 # sim_2: the whole board top (button path; switch top to tb_board_stagec_uart for the UART frames)
 create_fileset -simset sim_2
@@ -145,6 +152,7 @@ update_compile_order -fileset sim_2
 
 puts "PROJ: design top [get_property top [get_filesets sources_1]], [llength $rtl] Verilog files, [llength $mems] .mem files (referenced)"
 puts "PROJ: sim_1 top [get_property top $s1] (no generic), custom_tcl [get_property xsim.simulate.custom_tcl $s1]"
+puts "PROJ: sim_1 view [get_property xsim.view $s1]"
 puts "PROJ: sim_2 top [get_property top $s2]; active simset [current_fileset -simset]"
 puts "PROJ: created $xpr (no synthesis run)"
 close_project

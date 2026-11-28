@@ -11,9 +11,11 @@
 #   2. steps to the first conv2 dense job of image 0 and the 2:4 job after it, then runs to the end
 #      (STAGEC_CORES_RESULT ... errs=0 PASS);
 #   3. places 4 markers (dense go/done, 2:4 go/done) and zooms on the two jobs;
-#   4. saves the wave config as vivado_proj/sparse_nn_accel.wcfg and registers it on sim_1 (xsim.view), so the
-#      next Run Behavioral Simulation opens it. When that file is already open, steps 1 and 3 are skipped (the
-#      groups and markers are in it) and only the run and the zoom are done.
+#   4. only if vivado_proj/sparse_nn_accel.wcfg does not exist: saves the wave config there and registers it on
+#      sim_1 (xsim.view). An existing file is never overwritten. make_project.tcl installs scripts/sparse_nn_accel.wcfg
+#      (zoom 401,950..403,615 ns, cursor at the dense go) and registers it, so normally the saved view is already
+#      open: then steps 1 and 3 and the zoom are skipped (groups, markers, zoom and cursor come from the file) and
+#      only the run is done. If the file exists but is not open, it is opened with open_wave_config.
 # Paths are plain /tb_stagec_cores/...; each is checked with get_objects first, a missing one prints SIM_WARN and
 # is skipped. All procs live in ::simw and are called fully qualified (Vivado sources this file inside its own
 # namespace). The whole script runs inside one catch: it never stops the simulation with a Tcl error.
@@ -157,6 +159,11 @@ proc ::simw::main {} {
         if {![catch {get_waves *} wv] && [llength $wv] > 0} {
             set loaded 1
             puts "SIM_INFO: wave config already open ([llength $wv] waves, from $wf): groups and markers not added again"
+        } elseif {[file exists $wf] && ![catch {open_wave_config $wf} e]} {
+            # saved view exists but was not opened (xsim.view not set): open it, never rebuild or overwrite it
+            set loaded 1
+            puts "SIM_INFO: opened the saved wave config $wf: groups and markers not added again"
+            catch {set_property xsim.view [list $wf] [get_filesets sim_1]}
         } elseif {[catch {current_wave_config} wc] || $wc eq ""} {
             if {[catch {create_wave_config sparse_nn_accel} e]} { puts "SIM_WARN: create_wave_config failed: $e" }
         }
@@ -207,7 +214,9 @@ proc ::simw::main {} {
         puts "SIM_MARK: $lab at $t ns"
     }
     if {$check} { return }
-    if {[dict exists $mk d0] && [dict exists $mk s1]} {
+    if {$loaded} {
+        puts "SIM_INFO: zoom and cursor come from the saved wave config ($wf)"
+    } elseif {[dict exists $mk d0] && [dict exists $mk s1]} {
         set a [expr {[dict get $mk d0] - 200}]; set b [expr {[dict get $mk s1] + 200}]
         if {[catch {wave_zoom_range ${a}ns ${b}ns} e1]} {
             if {[catch {wave_zoom_range "$a ns" "$b ns"} e2]} {
@@ -216,8 +225,12 @@ proc ::simw::main {} {
         } else { puts "SIM_ZOOM: $a ns .. $b ns" }
     } else { puts "SIM_WARN: no zoom: first dense conv2 job and/or its 2:4 job not found" }
 
-    # ---- save the wave config and register it on sim_1, so the next run opens it
-    if {!$loaded} {
+    # ---- save the wave config and register it on sim_1, so the next run opens it -- only if the file is missing:
+    # an existing .wcfg (e.g. scripts/sparse_nn_accel.wcfg installed by make_project.tcl, with its zoom and cursor)
+    # is never overwritten
+    if {!$loaded && [file exists $wf]} {
+        puts "SIM_INFO: $wf exists: not overwritten (delete it to save a new one)"
+    } elseif {!$loaded} {
         if {[catch {save_wave_config $wf} e]} { puts "SIM_WARN: save_wave_config $wf failed: $e" } else {
             puts "SIM_INFO: wave config saved: $wf"
             if {[catch {set_property xsim.view [list $wf] [get_filesets sim_1]} e]} {
