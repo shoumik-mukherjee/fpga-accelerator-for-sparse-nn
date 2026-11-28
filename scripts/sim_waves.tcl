@@ -16,6 +16,8 @@
 #      (zoom 401,950..403,615 ns, cursor at the dense go) and registers it, so normally the saved view is already
 #      open: then steps 1 and 3 and the zoom are skipped (groups, markers, zoom and cursor come from the file) and
 #      only the run is done. If the file exists but is not open, it is opened with open_wave_config.
+#   5. after run all (which scrolls the view to the end), closes the wave config without saving and reopens the
+#      .wcfg, so its stored zoom and cursor are shown.
 # Paths are plain /tb_stagec_cores/...; each is checked with get_objects first, a missing one prints SIM_WARN and
 # is skipped. All procs live in ::simw and are called fully qualified (Vivado sources this file inside its own
 # namespace). The whole script runs inside one catch: it never stops the simulation with a Tcl error.
@@ -236,6 +238,20 @@ proc ::simw::main {} {
             if {[catch {set_property xsim.view [list $wf] [get_filesets sim_1]} e]} {
                 puts "SIM_WARN: could not register $wf on sim_1 (xsim.view): $e"
             } else { puts "SIM_INFO: registered on sim_1 (xsim.view): opens with every Run Behavioral Simulation" }
+        }
+    }
+    # ---- run all scrolls the wave window to the end (18.5 ms) and the stored zoom is lost: close the wave config
+    # without saving and reopen the .wcfg, so its zoom (401,950..403,615 ns) and cursor (402,150 ns) apply.
+    # Both commands are in Vivado 2026.1 (doc/eng/man/close_wave_config, doc/eng/man/open_wave_config).
+    if {[file exists $wf]} {
+        set closed 0
+        if {![catch {close_wave_config -force [get_wave_configs]} e1]} { set closed 1 } elseif {![catch {close_wave_config -force} e2]} {
+            set closed 1
+        } else { puts "SIM_WARN: close_wave_config -force failed: $e1 | $e2 (zoom by hand: 401,950..403,615 ns)" }
+        if {$closed} {
+            if {[catch {open_wave_config $wf} e]} {
+                puts "SIM_WARN: open_wave_config $wf failed: $e (reopen it with File > Simulation Waveform > Open Configuration)"
+            } else { puts "SIM_INFO: reopened $wf after the run: stored zoom and cursor applied" }
         }
     }
     puts "SIM: done. Dense job = 72 beats on 8 lanes; 2:4 job = 36 beats (2 kept weights per 4) for the same output position."
