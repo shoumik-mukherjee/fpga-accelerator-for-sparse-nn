@@ -244,6 +244,68 @@ def parse_stagec():
     return sc
 
 
+# ---------------------------------------------------------------- Pipeline tab: facts for the animated flow
+# "design" = a constant in the RTL (file:line); "measured" = from a simulation log or the bit-exact ROM the hardware
+# matched; "computed" = arithmetic on those (the formula is stored in "how").
+def mem_lines(p, a, n):
+    """n hex values from 1-based line a of a $readmemh file -> (values, 'file:a-b')."""
+    q = os.path.join(ROOT, p)
+    ls = [l.strip() for l in read(q).splitlines()]
+    return [int(x, 16) for x in ls[a - 1:a - 1 + n]], "%s:%d-%d" % (rel(q), a, a + n - 1)
+
+
+def signed32(v):
+    return v - (1 << 32) if v & 0x80000000 else v
+
+
+def parse_pipeline(sc):
+    top, st, pe, pg = "board/rtl/basys3_stagec.v", "rtl_nn/stagec_top.v", "rtl_nn/pe_array.v", "rtl_nn/patch_gen.v"
+    pl = {}
+    m, s = grab([top], r"classify\s*:\s*A5 02 <(\d+) pixels.*<chk>")
+    npx = int(m.group(1))
+    m2, s2 = grab([top], r"USB-UART (\d+) 8N1")
+    baud = int(m2.group(1))
+    nbytes = 1 + 1 + npx + 1                                          # A5, cmd 02, pixels, checksum
+    pl["frame"] = {"marker": "A5", "cmd": "02", "pixels": npx, "bytes": nbytes, "src": s,
+                   "baud": baud, "baud_src": s2, "bits_per_byte": 10,
+                   "ms": 1000.0 * nbytes * 10 / baud, "how": "%d bytes x 10 bits (8N1) / %d baud" % (nbytes, baud)}
+    m, s = grab([top], r"Stand-alone:\s+SW4\.\.0 stored image 0\.\.(\d+).*BTNC run")
+    pl["select"] = {"nimg": int(m.group(1)) + 1, "src": s}
+    m, s = grab([top], r"SW14 display: 0 class, 1 microseconds")
+    pl["display_src"] = s
+    m, s = grab([top], r"reg \[10:0\] us_d, us_s;.*cycles / (\d+)")
+    pl["us_div"], pl["us_src"] = int(m.group(1)), s
+    m, s = grab([pe], r"parameter N_PE\s*=\s*(\d+)")
+    pl["lanes"] = {"n": int(m.group(1)), "src": s}
+    m, s = grab([st], r"\.len\(ph == 2'd2 \? 8'd(\d+) : 8'd(\d+)\)")
+    m2, s2 = grab([st], r"\.len\(8'd(\d+)\), \.rq_m")
+    pl["beats"] = {"conv1": int(m.group(2)), "conv2_dense": int(m.group(1)), "src": s, "conv2_s24": int(m2.group(1)), "s24_src": s2}
+    m, s = grab([pg], r"conv1 input q0: 1 x (\d+) x (\d+).*-> (\d+) x (\d+) output positions")
+    m2, s2 = grab([pg], r"conv2 input q1: (\d+) x (\d+) x (\d+).*-> (\d+) x (\d+) output positions used")
+    m3, s3 = grab([pg], r"Positions advance in 2x2-pool-window order")
+    pl["patch"] = {"in": int(m.group(1)), "c1_out": int(m.group(3)), "c1_src": s,
+                   "c1_ch": int(m2.group(1)), "pool1": int(m2.group(2)), "c2_used": int(m2.group(4)), "c2_src": s2, "order_src": s3}
+    m, s = grab(["python/cnn_24.py"], r"self\.conv2 = nn\.Conv2d\((\d+), (\d+), 3\)")
+    m2, s2 = grab(["python/cnn_24.py"], r"self\.fc = nn\.Linear\((\d+), NCLS\)")
+    pl["net"] = {"c2_ch": int(m.group(2)), "src": s, "fc_in": int(m2.group(1)), "fc_src": s2}
+    # stored image 0: pixels, its board-simulation result, and the 20 + 20 scores the hardware produced bit-exactly
+    px, s = mem_lines("board/mem/sc_pix.mem", 1, npx)
+    pl["image"] = {"k": 0, "pixels": px, "src": s}
+    m, s = grab([EV + "/stagec_step6_sim.log"], r"img 0 label\s+(\d+) \| dense pred\s+(\d+) cycles (\d+) \| 2:4 pred\s+(\d+) cycles (\d+)")
+    cd, cs = int(m.group(3)), int(m.group(5))
+    pl["board_run"] = {"label": int(m.group(1)), "pred_d": int(m.group(2)), "pred_s": int(m.group(4)), "cyc_d": cd, "cyc_s": cs, "src": s,
+                       "us_d": cd // pl["us_div"], "us_s": cs // pl["us_div"], "us_how": "floor(cycles / %d)" % pl["us_div"],
+                       "extra": cd - sc["latency"]["dense"]["cycles"], "extra_s": cs - sc["latency"]["s24"]["cycles"]}
+    m, s = grab(["board/mem/board_info.txt"], r"class names: (.*)$")
+    pl["classes"] = {"names": [x.split("=", 1)[1] for x in m.group(1).split(", ")], "src": s}
+    ncls = len(pl["classes"]["names"])                                # scores.mem: per image NCLS dense, then NCLS 2:4
+    sd, s1 = mem_lines("board/mem/scores.mem", 1, ncls)
+    ss, s2 = mem_lines("board/mem/scores.mem", ncls + 1, ncls)
+    pl["scores"] = {"dense": [signed32(v) for v in sd], "s24": [signed32(v) for v in ss], "src_d": s1, "src_s": s2,
+                    "check_src": sc["bitexact"]["src"]}
+    return pl
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--power"); ap.add_argument("--signoff")
@@ -275,6 +337,15 @@ def main():
         print("  stagec   %s/stagec_step* (whole CNN)" % EV)
     except Exception as e:                                        # missing evidence only drops the Stage C section
         print("  stagec   could not parse: %s (section left out)" % e)
+    if "stagec" in hw:
+        try:
+            hw["pipeline"] = parse_pipeline(hw["stagec"])
+            p = hw["pipeline"]
+            print("  pipeline frame %d B, %.1f ms @ %d baud; beats %d/%d; image 0 label %d -> dense %d, 2:4 %d; display %d / %d us"
+                  % (p["frame"]["bytes"], p["frame"]["ms"], p["frame"]["baud"], p["beats"]["conv2_dense"], p["beats"]["conv2_s24"],
+                     p["board_run"]["label"], p["board_run"]["pred_d"], p["board_run"]["pred_s"], p["board_run"]["us_d"], p["board_run"]["us_s"]))
+        except Exception as e:
+            print("  pipeline could not parse: %s (section left out)" % e)
 
     # sanity checks: the page must never show a number the logs do not support
     pw = hw.get("power", {})

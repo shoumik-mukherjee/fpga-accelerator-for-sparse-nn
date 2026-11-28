@@ -139,6 +139,7 @@
   pages.demo     = window.GKDEMO;
   pages.hardware = window.GKHWPAGE;
   pages.how      = window.GKHOW;
+  pages.pipeline = window.GKPIPE;
 
   // ---------------------------------------------------------------- welcome: FPGA fabric power-up
   // Tiles light up in a wave like a clock tree reaching every logic tile, then settle so that in every
