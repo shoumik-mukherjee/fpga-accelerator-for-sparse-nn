@@ -1,0 +1,202 @@
+// scripts/test_dashboard_v4.js -- offline tests of the dashboard's Stage C (v4) board path. No board access.
+//   node scripts/test_dashboard_v4.js        (project root; needs python on PATH or PYTHON=<exe> for test 1)
+// 1. frame   : dashboard/js/board.js buildPixelFrame(image k of board/mem/sc_pix.mem) == scripts/board_frame.py
+//              --build-only k, byte for byte, for every stored image
+// 2. q0      : page rule floor((254p+255)/510) (cnn.js:10) == board rule ((254p+255)*32897)>>24 (stagec_top.v:93-97), p=0..255
+// 3. model   : the page's cnn.js scores on the stored pixels == board/mem/scores.mem (what the board sends), so the
+//              page's bit-exact check can say "match" on a correct board
+// 4. fake board: 171-byte v4 replies built from board/mem/scores.mem + expect.mem + cycles 68973/61376 as the RTL lays
+//              them out (basys3_stagec.v:197-213) -> parsePixelReply accepts all 20 with exact values; a status-01
+//              reply and a corrupted-checksum reply are rejected
+// 5. selftest: GKCNN.selfTest(GK_MODEL, GK_SELFTEST) must be 64/64 (same call as dashboard/selftest.html)
+// 6. browser path with a mocked Web Serial port (fake board): connect() by version (3, 4, 5), classifyPixels() on all 20
+//    stored images through the real expect()/marker/checksum code, a dropped-byte reply, and protocol mismatches
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm"), cp = require("child_process");
+const ROOT = path.resolve(__dirname, "..");
+const P = (...a) => path.join(ROOT, ...a);
+const codec = require(P("dashboard", "js", "board.js"));
+const CNN = require(P("dashboard", "js", "cnn.js"));
+const NCLS = 20, CYC_D = 68973, CYC_S = 61376;         // results/evidence/stagec_step6_sim.log:117
+
+const mem = (f) => fs.readFileSync(P("board", "mem", f), "utf8").split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("//"));
+const pix = mem("sc_pix.mem").map(h => parseInt(h, 16));
+const scores = mem("scores.mem").map(h => parseInt(h, 16) | 0);
+const expect = mem("expect.mem").map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
+const NIMG = pix.length / 784;
+const img = (k) => pix.slice(k * 784, (k + 1) * 784);
+const gold = (k) => scores.slice(k * 2 * NCLS, (k + 1) * 2 * NCLS);
+const hex = (b) => Array.from(b, x => x.toString(16).padStart(2, "0")).join(" ");
+let fails = 0;
+const report = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${detail}`); };
+
+// ---- 1. frame vs scripts/board_frame.py
+{
+  const py = process.env.PYTHON || "python";
+  let same = 0, first = null;
+  for (let k = 0; k < NIMG; k++) {
+    const out = cp.execFileSync(py, [P("scripts", "board_frame.py"), "--build-only", String(k)], { encoding: "utf8" });
+    const lines = out.trim().split(/\r?\n/);
+    const ref = lines[1].trim();
+    const page = hex(codec.buildPixelFrame(img(k)));
+    if (page === ref) same++; else if (first === null) first = k;
+    if (k === 0) console.log(`      image 0: page frame ${page.split(" ").length} bytes, chk ${page.slice(-2)} | board_frame.py: ${lines[0]}`);
+  }
+  report("frame", same === NIMG, `${same}/${NIMG} images byte-identical to board_frame.py --build-only${first === null ? "" : ", first diff image " + first}`);
+}
+
+// ---- 2. q0 rule
+{
+  let bad = 0;
+  for (let p = 0; p <= 255; p++) {
+    const page = CNN.quantInput(new Array(784).fill(p))[0];
+    const hw = Number((BigInt(254 * p + 255) * 32897n) >> 24n) & 0x7F;      // stagec_top.v:94-97 (q0_w = {0, qm[30:24]})
+    const py = Math.floor((254 * p + 255) / 510);                            // python/cnn_24.py:271
+    if (page !== hw || page !== py) bad++;
+  }
+  report("q0", bad === 0, `page == board == python for ${256 - bad}/256 pixel values`);
+}
+
+// ---- model data used by tests 3 and 5
+const sandbox = { window: {} };
+vm.createContext(sandbox);
+for (const f of ["model.js", "selftest.js"]) vm.runInContext(fs.readFileSync(P("dashboard", "data", f), "utf8"), sandbox);
+const MODEL = sandbox.window.GK_MODEL, ST = sandbox.window.GK_SELFTEST;
+
+// ---- 3. page model vs board golden scores
+{
+  let ok = 0, first = null;
+  for (let k = 0; k < NIMG; k++) {
+    const r = CNN.classify(MODEL, img(k)), g = gold(k);
+    const same = r.scoresDense.every((v, i) => v === g[i]) && r.scoresSparse.every((v, i) => v === g[NCLS + i]) &&
+                 r.predDense === expect[k][1] && r.predSparse === expect[k][2];
+    if (same) ok++; else if (first === null) first = k;
+  }
+  report("model", ok === NIMG, `cnn.js on sc_pix.mem == scores.mem + expect.mem for ${ok}/${NIMG} images (40 scores + 2 preds each)${first === null ? "" : ", first diff " + first}`);
+}
+
+// ---- 4. fake board
+function reply(status, k) {                               // basys3_stagec.v:197-213 byte layout
+  const r = new Uint8Array(10 + 8 * NCLS + 1);
+  r[0] = 0x5A; r[1] = status;
+  if (status === 0) {
+    r[2] = expect[k][1]; r[3] = expect[k][2];
+    r[4] = CYC_D >> 16; r[5] = (CYC_D >> 8) & 0xFF; r[6] = CYC_D & 0xFF;
+    r[7] = CYC_S >> 16; r[8] = (CYC_S >> 8) & 0xFF; r[9] = CYC_S & 0xFF;
+    gold(k).forEach((v, n) => { const u = v >>> 0; r[10 + 4 * n] = u >>> 24; r[11 + 4 * n] = (u >>> 16) & 0xFF; r[12 + 4 * n] = (u >>> 8) & 0xFF; r[13 + 4 * n] = u & 0xFF; });
+  }
+  let s = 0; for (let i = 1; i < r.length - 1; i++) s = (s + r[i]) & 0xFF;
+  r[r.length - 1] = s;
+  return r;
+}
+{
+  let acc = 0, first = null;
+  for (let k = 0; k < NIMG; k++) {
+    try {
+      const d = codec.parsePixelReply(Array.from(reply(0, k)), NCLS), g = gold(k);
+      const exact = d.predDense === expect[k][1] && d.predSparse === expect[k][2] && d.cyclesDense === CYC_D && d.cyclesSparse === CYC_S &&
+                    d.scoresDense.every((v, i) => v === g[i]) && d.scoresSparse.every((v, i) => v === g[NCLS + i]);
+      if (exact) acc++; else if (first === null) first = k + " (values)";
+    } catch (e) { if (first === null) first = k + " (" + e.message + ")"; }
+  }
+  report("fake-board accept", acc === NIMG, `${acc}/${NIMG} good replies accepted with exact preds, cycles ${CYC_D}/${CYC_S} and 40 scores${first === null ? "" : ", first problem " + first}`);
+  const neg = Math.min(...scores);
+  console.log(`      (golden scores include negatives, min ${neg}: signed decoding exercised)`);
+
+  const rej = (name, r, want) => {
+    let got = "accepted";
+    try { codec.parsePixelReply(Array.from(r), NCLS); } catch (e) { got = e.message; }
+    report("fake-board reject " + name, got === want, `parser -> "${got}" (want "${want}")`);
+  };
+  const st1 = reply(1, 0);
+  console.log(`      status-01 reply: ${hex(st1.slice(0, 4))} ... ${hex(st1.slice(-2))} (${st1.length} B)`);
+  rej("status 01", st1, "board-checksum");
+  const bad = reply(0, 7); bad[50] ^= 0x01;
+  rej("corrupted checksum", bad, "checksum");
+}
+
+// ---- 5. selftest 64/64
+{
+  const r = CNN.selfTest(MODEL, ST);
+  report("selftest", r.errors === 0 && r.n === 64, `${r.n - r.errors}/${r.n} images bit-exact`);
+}
+
+// ---- 6. browser path with a mocked Web Serial port
+function fakeBoard(version, opts = {}) {
+  let push = null, buf = [];
+  const answer = (bytes) => setTimeout(() => push(Uint8Array.from(bytes)), 1);
+  const onWrite = (f) => {
+    buf.push(...f);
+    while (buf.length >= 2) {
+      if (buf[0] !== 0xA5) { buf.shift(); continue; }
+      if (buf[1] === 0x00) {
+        buf.splice(0, 2);
+        const b = [0x5A, 0x00, 0x47, 0x4B, version, NCLS]; let s = 0; for (let i = 1; i < 6; i++) s = (s + b[i]) & 0xFF;
+        answer([...b, s]); continue;
+      }
+      if (buf[1] === 0x02) {
+        if (buf.length < 787) return;
+        const fr = buf.splice(0, 787);
+        let s = 0x02; for (let i = 2; i < 786; i++) s = (s + fr[i]) & 0xFF;
+        if (s !== fr[786]) { answer(reply(1, 0)); continue; }
+        const px = fr.slice(2, 786); let k = -1;
+        for (let j = 0; j < NIMG && k < 0; j++) if (img(j).every((v, i) => v === px[i])) k = j;
+        const r = Array.from(reply(0, k < 0 ? 0 : k));
+        if (opts.drop) r.splice(100, 1);                    // lose one byte on the wire
+        answer(r); continue;
+      }
+      buf = [];
+    }
+  };
+  return {
+    async open() {}, async close() {},
+    writable: { getWriter: () => ({ write: async (b) => onWrite(Array.from(b)), releaseLock() {} }) },
+    readable: { getReader: () => ({ read: () => new Promise(res => { push = (v) => res({ value: v, done: false }); }),
+                                    releaseLock() {}, cancel: async () => {} }) },
+  };
+}
+async function browserTests() {
+  let current = null;
+  const ctx = { setTimeout, clearTimeout, performance, Uint8Array, DataView,
+                navigator: { serial: { requestPort: async () => current, addEventListener() {} } } };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(P("dashboard", "js", "board.js"), "utf8"), ctx);
+  const B = ctx.GKBOARD;
+  const err = async (f) => { try { await f(); return "no error"; } catch (e) { return e.message + (e.version !== undefined ? ":" + e.version : ""); } };
+
+  current = fakeBoard(4);
+  const inf = await B.connect();
+  report("browser v4 connect", inf.protocol === 4 && inf.stage === "Stage C whole CNN (v4)" && B.state().connected,
+         `protocol ${inf.protocol}, stage "${inf.stage}", classes ${inf.classes}`);
+  let ok = 0, ms = [];
+  for (let k = 0; k < NIMG; k++) {
+    const r = await B.classifyPixels(img(k), NCLS), g = gold(k);
+    if (r.predDense === expect[k][1] && r.predSparse === expect[k][2] && r.cyclesDense === CYC_D && r.cyclesSparse === CYC_S &&
+        r.scoresDense.every((v, i) => v === g[i]) && r.scoresSparse.every((v, i) => v === g[NCLS + i])) ok++;
+  }
+  report("browser v4 classifyPixels", ok === NIMG, `${ok}/${NIMG} stored images through the mocked port, exact`);
+  report("browser v4 rejects v3 call", (await err(() => B.classify([], [], NCLS))) === "wrong-protocol", "classify() (A5 01) refused on a v4 board");
+  await B.disconnect();
+
+  current = fakeBoard(4, { drop: true });
+  await B.connect();
+  const e1 = await err(() => B.classifyPixels(img(3), NCLS));
+  report("browser v4 dropped byte", e1 === "checksum" || e1 === "timeout", `reply with one byte lost -> "${e1}" (no board answer returned)`);
+  await B.disconnect();
+
+  current = fakeBoard(3);
+  const i3 = await B.connect();
+  report("browser v3 connect", i3.protocol === 3 && i3.stage === "Stage A/B (v3)", `stage "${i3.stage}"`);
+  report("browser v3 rejects pixel call", (await err(() => B.classifyPixels(img(0), NCLS))) === "wrong-protocol", "classifyPixels() refused on a v3 board");
+  await B.disconnect();
+
+  current = fakeBoard(5);
+  const e5 = await err(() => B.connect());
+  report("browser unknown version", e5 === "bad-version:5" && !B.state().connected, `connect -> "${e5}", connected=${B.state().connected}`);
+}
+
+browserTests().catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
+  console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);
+  process.exit(fails === 0 ? 0 : 1);
+});

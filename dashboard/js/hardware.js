@@ -288,7 +288,7 @@
     if (!r || !r.cyclesDense) return "";
     const d = pct(r.cyclesDense, r.cyclesSparse);
     return `<p class="hw-last"><span class="dot-live ${r.src === "board" ? "board" : ""}" aria-hidden="true"></span>
-      Your last drawing: ${r.cyclesDense} vs ${r.cyclesSparse} clock cycles (${sgn(d, 0)}%), ${r.src === "board" ? "counted on the board" : "simulated"}.</p>`;
+      Your last drawing: ${r.cyclesDense} vs ${r.cyclesSparse} clock cycles (${sgn(d, 0)}%), ${r.src === "board" ? (r.proto === 4 ? "counted on the board (whole CNN, time until each model finishes on the shared board)" : "counted on the board") : "simulated"}.</p>`;
   }
 
   function tableToggle(head, rows) {

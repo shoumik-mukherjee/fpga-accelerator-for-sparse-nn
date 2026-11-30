@@ -114,7 +114,7 @@
     const chip = $("#d-status"), btn = $("#d-connect");
     if (!chip) return;
     chip.classList.toggle("on", s.connected);
-    chip.querySelector("span").textContent = s.connected ? "Board connected" : "Simulation mode";
+    chip.querySelector("span").textContent = s.connected ? "Board connected: " + s.info.stage : "Simulation mode";
     btn.firstChild.nodeValue = s.connected ? "Disconnect" : "Connect board";
     btn.disabled = !s.supported;
   }
@@ -125,12 +125,13 @@
     try {
       const inf = await B.connect();
       const n = classes().length;
-      note(inf.classes === n ? `Connected to the board (design version ${inf.version}, ${inf.classes} classes).`
-                             : `Connected, but the board was built for ${inf.classes} classes and this page expects ${n}. Rebuild the bitstream from the same training run.`, inf.classes !== n);
+      note(inf.classes === n ? `Connected to the board: ${inf.stage}, ${inf.classes} classes.`
+                             : `Connected (${inf.stage}), but the board was built for ${inf.classes} classes and this page expects ${n}. Rebuild the bitstream from the same training run.`, inf.classes !== n);
     } catch (e) {
       const why = { "unsupported": "This browser cannot talk to the board. Use Chrome or Edge.",
                     "no-answer": "That port did not answer like the board. Check that the design is programmed, then try the other port.",
-                    "not-board": "Something answered, but it is not this design. Program board\\out\\basys3_demo.bit and try again.",
+                    "not-board": "Something answered, but it is not this design. Program board\\out\\basys3_demo.bit or board\\out\\stagec\\basys3_stagec.bit and try again.",
+                    "bad-version": `The board runs design version ${e.version}, which this page does not support (only 3 = Stage A/B and 4 = Stage C). Not connected; answers come from the simulation.`,
                     "checksum": "The board's reply was garbled. Unplug and replug the cable, then connect again." }[e.message];
       if (e.name === "NotFoundError") note("No port chosen. Press Connect board again when the board is plugged in.");
       else note(why || "Could not open the port: " + e.message, true);
@@ -143,20 +144,27 @@
     if (!pix) return;
     $("#d-ok").disabled = true;
     const r = root.GKCNN.classify(model(), pix);
-    let src = "sim", hw = null, verified = null;
-    if (root.GKBOARD.state().connected) {
+    let src = "sim", hw = null, verified = null, proto = null;
+    const st = root.GKBOARD.state();
+    if (st.connected) {
       try {
-        hw = await root.GKBOARD.classify(r.fcDense, r.fcSparse, classes().length);
+        proto = st.info.protocol;                     // 3: FC-input frame (Stage A/B) | 4: pixel frame (Stage C)
+        if (proto === 4) hw = await root.GKBOARD.classifyPixels(pix, classes().length);
+        else if (proto === 3) hw = await root.GKBOARD.classify(r.fcDense, r.fcSparse, classes().length);
+        else throw new Error("wrong-protocol");
         src = "board";
         verified = hw.predDense === r.predDense && hw.predSparse === r.predSparse &&
                    hw.scoresDense.every((v, i) => v === r.scoresDense[i]) && hw.scoresSparse.every((v, i) => v === r.scoresSparse[i]);
       } catch (e) {
+        hw = null; src = "sim"; verified = null; proto = null;   // never show a partial board answer
         note(e.message === "timeout" ? "The board did not answer within 2 seconds, so this answer comes from the simulation. Check the cable and press OK again."
-                                     : "The board reported a transfer error, so this answer comes from the simulation.", true);
+           : e.message === "board-checksum" ? "The board received a corrupted frame and did not run it, so this answer comes from the simulation. Press OK again."
+           : e.message === "wrong-protocol" ? "The connected design version is not supported here, so this answer comes from the simulation."
+                                            : "The board reported a transfer error, so this answer comes from the simulation.", true);
       }
     }
     const res = {
-      pix, src, verified,
+      pix, src, verified, proto,
       predDense: hw ? hw.predDense : r.predDense, predSparse: hw ? hw.predSparse : r.predSparse,
       scoresDense: hw ? hw.scoresDense : r.scoresDense, scoresSparse: hw ? hw.scoresSparse : r.scoresSparse,
       cyclesDense: hw ? hw.cyclesDense : SIM_CYCLES.dense, cyclesSparse: hw ? hw.cyclesSparse : SIM_CYCLES.sparse,
@@ -178,8 +186,9 @@
     const top = scale ? topK(res.scoresSparse, scale, 4) : null;
     const k = res.predSparse, agree = res.predDense === res.predSparse;
     const pct = Math.round(100 * (1 - res.cyclesSparse / res.cyclesDense));
+    const wholeCnn = res.src === "board" && res.proto === 4;     // Stage C: whole CNN, both models share the dense core for conv1
     const srcLine = res.src === "board"
-      ? (res.verified ? "Read by the FPGA. Its 40 scores match this page's model bit for bit." : "Read by the FPGA. Its scores differ from this page's model: check that both come from the same training run.")
+      ? (res.verified ? (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its 40 scores match this page's model bit for bit." : (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its scores differ from this page's model: check that both come from the same training run.")
       : "Simulation: the same integer arithmetic as the FPGA, computed in this browser.";
     return `
       <div class="rv-grid">
@@ -192,10 +201,14 @@
         </div>
         <div class="rv-side">
           <div class="rv-block">
-            <h2 class="rv-h">Clock cycles for this drawing</h2>
+            <h2 class="rv-h">${wholeCnn ? "Clock cycles until each model finishes" : "Clock cycles for this drawing"}</h2>
             <div class="race-row"><span>Standard</span><i class="rbar dim" style="--w:100%"></i><b data-n="${res.cyclesDense}">0</b></div>
             <div class="race-row"><span>Ours, 2:4</span><i class="rbar gold" style="--w:${(100 * res.cyclesSparse / res.cyclesDense).toFixed(1)}%"></i><b data-n="${res.cyclesSparse}">0</b></div>
-            <p class="rv-claim">Half the work. Same answer. <span>${pct}% fewer cycles.</span></p>
+            ${wholeCnn
+              ? `<p class="rv-claim">Whole CNN on the chip. Same answer. <span>${pct}% sooner.</span></p>
+                 <p class="rv-src">Both models share the board: the standard core runs both conv1 layers first, then each model runs
+                   its conv2 and FC layer on its own core. At 100 MHz: ${Math.floor(res.cyclesDense / 100)} µs vs ${Math.floor(res.cyclesSparse / 100)} µs.</p>`
+              : `<p class="rv-claim">Half the work. Same answer. <span>${pct}% fewer cycles.</span></p>`}
           </div>
           ${top ? `<div class="rv-block">
             <h2 class="rv-h">How sure it is</h2>
