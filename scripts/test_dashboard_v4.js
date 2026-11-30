@@ -9,6 +9,8 @@
 //              them out (basys3_stagec.v:197-213) -> parsePixelReply accepts all 20 with exact values; a status-01
 //              reply and a corrupted-checksum reply are rejected
 // 5. selftest: GKCNN.selfTest(GK_MODEL, GK_SELFTEST) must be 64/64 (same call as dashboard/selftest.html)
+// 7. wording : demo.js reveal ("Same answer." only when pred_d == pred_s; "The simulation read" for sim results) and
+//              hardware.js labels (computed 25.6 % as a Vivado estimate, board verification tagged, no stale Stage-B note)
 // 6. browser path with a mocked Web Serial port (fake board): connect() by version (3, 4, 5), classifyPixels() on all 20
 //    stored images through the real expect()/marker/checksum code, a dropped-byte reply, and protocol mismatches
 "use strict";
@@ -195,6 +197,45 @@ async function browserTests() {
   const e5 = await err(() => B.connect());
   report("browser unknown version", e5 === "bad-version:5" && !B.state().connected, `connect -> "${e5}", connected=${B.state().connected}`);
 }
+
+// ---- 7. wording (demo.js reveal, hardware.js Whole CNN tab + headline)
+function wordingTests() {
+  const ctx = { matchMedia: () => ({ matches: true }), sessionStorage: { getItem: () => null, setItem() {} },
+                GKICONS: { icon: (n, c) => `<i class="${c || ""}">${n}</i>` }, GKBOARD: null };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const f of [["dashboard", "data", "model.js"], ["dashboard", "data", "hw.js"], ["dashboard", "js", "demo.js"], ["dashboard", "js", "hardware.js"]])
+    vm.runInContext(fs.readFileSync(P(...f), "utf8"), ctx);
+  const D = ctx.GKDEMO;
+  const r0 = CNN.classify(MODEL, img(14));                     // a stored image (star): both models agree
+  const base = { pix: img(14), scoresDense: r0.scoresDense, scoresSparse: r0.scoresSparse };
+  const mk = (src, proto, pd, ps, cd, cs) => Object.assign({}, base, { src, proto, verified: src === "board" ? true : null,
+                                                                       predDense: pd, predSparse: ps, cyclesDense: cd, cyclesSparse: cs });
+  const cases = [
+    ["v4 board, agree", mk("board", 4, 14, 14, CYC_D, CYC_S), { has: ["Same answer.", "Both models agree.", "11% sooner", "689 µs vs 613 µs", "The board read"], not: ["Different answers", "Half the work"] }],
+    ["v4 board, differ", mk("board", 4, 3, 14, CYC_D, CYC_S), { has: ["Different answers: the 2:4 model is a slightly different model.", "The standard model read"], not: ["Same answer.", "agree."] }],
+    ["v3 board, agree", mk("board", 3, 14, 14, 1227, 630), { has: ["Half the work. Same answer.", "Both cores agree."], not: ["Different answers", "sooner"] }],
+    ["v3 board, differ", mk("board", 3, 3, 14, 1227, 630), { has: ["Half the work. Different answers", "The standard core read"], not: ["Same answer."] }],
+    ["sim, agree", mk("sim", null, 14, 14, 1227, 630), { has: ["The simulation read", "Simulation: the same integer arithmetic"], not: ["The board read", "Read by the FPGA"] }],
+  ];
+  for (const [name, res, want] of cases) {
+    const h = D.revealHTML(res).replace(/\s+/g, " ");
+    const miss = want.has.filter(t => !h.includes(t)), extra = want.not.filter(t => h.includes(t));
+    report("wording " + name, !miss.length && !extra.length,
+           miss.length || extra.length ? `missing ${JSON.stringify(miss)} unexpected ${JSON.stringify(extra)}` : `has ${want.has.length} phrases, none of ${want.not.length} forbidden`);
+  }
+  const head = ctx.GKHWPAGE.render().replace(/\s+/g, " "), panel = ctx.GKHWPAGE.cnnPanelHTML().replace(/\s+/g, " ");
+  const hwWant = [
+    ["headline", head, ["Whole CNN verified on the Basys 3", "25.6% less energy from sparsity", "is computed from the Vivado power estimate", "not measured on the board", "every energy figure is a Vivado power estimate"], ["energy is measured in Vivado"]],
+    ["cnn tab", panel, ["a Vivado power estimate from simulated activity, not measured on the board", "Bit-exact in simulation", "Verified on the Basys 3: 20/20 stored images, 800 scores bit-exact over UART", "measured on the board", "bringup_step18_uart_frames_rerun.log", "Latency, one model alone", "68,973 cycles", "61,376 cycles", "detects the bitstream"], ["still runs the Stage B bitstream", "Latency, one inference"]],
+  ];
+  for (const [name, h, has, not] of hwWant) {
+    const miss = has.filter(t => !h.includes(t)), extra = not.filter(t => h.includes(t));
+    report("hardware " + name, !miss.length && !extra.length,
+           miss.length || extra.length ? `missing ${JSON.stringify(miss)} unexpected ${JSON.stringify(extra)}` : `has ${has.length} phrases, none of ${not.length} stale`);
+  }
+}
+try { wordingTests(); } catch (e) { fails++; console.log("FAIL  wording tests threw: " + e.stack); }
 
 browserTests().catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
   console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);

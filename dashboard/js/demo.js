@@ -181,22 +181,29 @@
   }
   const glyph = (k, cls) => isDoodle(k) ? root.GKICONS.icon(label(k), cls) : `<span class="${cls} digit">${label(k)}</span>`;
 
+  // tagline about the two answers: never claims agreement that did not happen
+  function answerLine(res) {
+    return res.predDense === res.predSparse ? "Same answer."
+                                            : "Different answers: the 2:4 model is a slightly different model.";
+  }
+
   function revealHTML(res) {
     const scale = (model().score_scale || {}).s24 || 0;
     const top = scale ? topK(res.scoresSparse, scale, 4) : null;
     const k = res.predSparse, agree = res.predDense === res.predSparse;
     const pct = Math.round(100 * (1 - res.cyclesSparse / res.cyclesDense));
     const wholeCnn = res.src === "board" && res.proto === 4;     // Stage C: whole CNN, both models share the dense core for conv1
+    const answer = answerLine(res);                               // "Same answer." only when both predictions agree
     const srcLine = res.src === "board"
       ? (res.verified ? (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its 40 scores match this page's model bit for bit." : (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its scores differ from this page's model: check that both come from the same training run.")
       : "Simulation: the same integer arithmetic as the FPGA, computed in this browser.";
     return `
       <div class="rv-grid">
         <div class="rv-answer">
-          <p class="rv-kicker">The board read</p>
+          <p class="rv-kicker">${res.src === "board" ? "The board read" : "The simulation read"}</p>
           <div class="rv-glyph" id="rv-glyph">${glyph(k, "rv-big")}</div>
           <p class="rv-name" id="rv-name">${isDoodle(k) ? label(k) : "the digit " + label(k)}</p>
-          <p class="rv-agree ${agree ? "" : "warn"}">${agree ? "Both cores agree." : `The standard core read ${isDoodle(res.predDense) ? label(res.predDense) : "the digit " + label(res.predDense)}.`}</p>
+          <p class="rv-agree ${agree ? "" : "warn"}">${agree ? (wholeCnn ? "Both models agree." : "Both cores agree.") : `The standard ${wholeCnn ? "model" : "core"} read ${isDoodle(res.predDense) ? label(res.predDense) : "the digit " + label(res.predDense)}.`}</p>
           <p class="rv-src"><span class="dot ${res.src}"></span>${srcLine}</p>
         </div>
         <div class="rv-side">
@@ -205,10 +212,10 @@
             <div class="race-row"><span>Standard</span><i class="rbar dim" style="--w:100%"></i><b data-n="${res.cyclesDense}">0</b></div>
             <div class="race-row"><span>Ours, 2:4</span><i class="rbar gold" style="--w:${(100 * res.cyclesSparse / res.cyclesDense).toFixed(1)}%"></i><b data-n="${res.cyclesSparse}">0</b></div>
             ${wholeCnn
-              ? `<p class="rv-claim">Whole CNN on the chip. Same answer. <span>${pct}% sooner.</span></p>
+              ? `<p class="rv-claim">Whole CNN on the chip. ${answer} <span>${pct}% sooner.</span></p>
                  <p class="rv-src">Both models share the board: the standard core runs both conv1 layers first, then each model runs
                    its conv2 and FC layer on its own core. At 100 MHz: ${Math.floor(res.cyclesDense / 100)} µs vs ${Math.floor(res.cyclesSparse / 100)} µs.</p>`
-              : `<p class="rv-claim">Half the work. Same answer. <span>${pct}% fewer cycles.</span></p>`}
+              : `<p class="rv-claim">Half the work. ${answer} <span>${pct}% fewer cycles.</span></p>`}
           </div>
           ${top ? `<div class="rv-block">
             <h2 class="rv-h">How sure it is</h2>
@@ -294,5 +301,5 @@
     if (e.key === "Escape" || e.key === "Backspace") clear();
   }
 
-  root.GKDEMO = { render, enter, leave, key, last: () => lastResult, toPixels };
+  root.GKDEMO = { render, enter, leave, key, last: () => lastResult, toPixels, answerLine, revealHTML };   // last two: offline tests
 })(window);

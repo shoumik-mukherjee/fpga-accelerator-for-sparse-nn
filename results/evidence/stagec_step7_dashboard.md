@@ -86,3 +86,72 @@ Suggested hardware check (for the user): open `dashboard/index.html` in Chrome o
 - The note should read "Connected to the board: Stage C whole CNN (v4), 20 classes".
 - Draw a digit and press OK. The result should say "Read by the FPGA, whole CNN from the pixels. Its 40 scores match…", with 68973 / 61376 cycles,
   "11% sooner" and "689 µs vs 613 µs".
+
+---
+
+## Measured on hardware 2026-11-30 (reported by the user)
+These results were reported by the user at about 12:38. I did not observe them and there is no log file.
+- Setup: Stage C bitstream, dashboard at commit c84405a, opened in **Brave** from `file:///D:/Shoumik/wt-phase3/dashboard/index.html#/demo`.
+  **Web Serial worked in Brave from file://**, with no web server.
+- It connected as **v4**. A drawn **star** gave:
+  - the answer "star" and "Both cores agree";
+  - "Read by the FPGA, whole CNN from the pixels. Its 40 scores match this page's model bit for bit";
+  - cycles **68973 / 61376**, "Whole CNN on the chip. Same answer. 11% sooner", **689 µs vs 613 µs**;
+  - **0613** on the board's 7-seg;
+  - **no Simulation fallback**.
+- This closes the first item of §4 (live Web Serial link to Stage C) and the UI-rendering item for the v4 agree case.
+  It does not cover the v3 rerun on `basys3_demo.bit` or the disagree case, which is only tested offline (§5).
+- The commit after c84405a changes the wording: a v4 agree result now says "Both models agree." instead of "Both cores agree."
+
+## Follow-up (same day): honest taglines and Hardware-page labels
+Offline only; no board access. `cnn.js`, model data, RTL and Python are unchanged [M, `git diff --quiet HEAD`].
+
+### Wording changes
+| Where | Before | After |
+|---|---|---|
+| `demo.js` reveal, v4 tagline | "Whole CNN on the chip. Same answer. N% sooner." (always) | "Same answer." only if pred_d == pred_s; otherwise "Different answers: the 2:4 model is a slightly different model." |
+| `demo.js` reveal, v3 tagline | "Half the work. Same answer. N% fewer cycles." (always) | same rule: "Half the work. Same answer. …" or "Half the work. Different answers: …" |
+| `demo.js` reveal kicker | "The board read" (also for **simulation** results) | "The board read" for board results, "The simulation read" for simulation results |
+| `demo.js` agree line, v4 | "Both cores agree." / "The standard core read …" | "Both models agree." / "The standard model read …" (in Stage C both models share the dense core for conv1). v3 is unchanged |
+| `hardware.js` page title | "Whole CNN on the FPGA, same answer. 25.6% less energy from sparsity." | "Whole CNN verified on the Basys 3, same answer. 25.6% less energy from sparsity." plus a lead line: "25.6% [computed] is computed from the Vivado power estimate (raw −43.3% [measured], split to sparsity alone), not measured on the board." |
+| `hardware.js` kicker | "… every number marked measured or computed" | "… every number marked measured, computed or measured on the board" |
+| `hardware.js` footer | "…so energy is measured in Vivado on the same design that runs on the board." | "…so every energy figure is a Vivado power estimate for the same design that runs on the board, not a board measurement." |
+| Whole CNN tab, hero text | "dynamic energy per inference … from sparsity alone [computed]" | the same, plus "— a Vivado power estimate from simulated activity, not measured on the board". The computed tag tooltip adds "split of the raw −43.3% Vivado estimate" |
+| Whole CNN tab, badge | "Bit-exact: 20/20 images, 800 scores + 40 predictions, errs = 0" | "Bit-exact **in simulation**: …" plus a new badge "Verified on the Basys 3: 20/20 stored images, 800 scores bit-exact over UART, plus a live drawing" [measured on the board → `bringup_step18_uart_frames_rerun.log`; live drawing → this file] |
+| Whole CNN tab, list | "−43.3% raw Vivado dynamic energy" | "−43.3% raw Vivado dynamic energy estimate" |
+| Whole CNN tab, heading | "The whole CNN runs on the FPGA design" | "The whole CNN runs on the FPGA (verified on the Basys 3)". The note adds the on-board 20/20 + 800 scores + live drawing line [measured on the board] |
+| Whole CNN tab, energy note | "Timing simulation of the routed design …" | "Vivado power estimate from a timing simulation of the routed design … The Basys-3 has no power sensor, so none of these energy numbers is measured on the board." |
+| Whole CNN tab, latency table | "Latency, one inference: 47,325 / 39,728 cycles (0.473 / 0.397 ms) [measured], at 100 MHz" | "Latency, one model alone … [measured], simulation, 100 MHz; not shown on the board", plus a new row "On the board, both models sharing it (time until each model finishes; the dense core runs both conv1s): 68,973 cycles / 689 µs vs 61,376 cycles / 613 µs [measured on the board]" |
+| Whole CNN tab, last line | "Live board link for the whole-CNN bitstream: Phase 3. The Demo page's board link still runs the Stage B bitstream …" (no longer true) | "The Demo page's board link detects the bitstream from its ping: Stage A/B (v3, …) or Stage C (v4, the whole CNN from the pixels)." |
+
+Sources of the numbers:
+- 25.6% = `stagec.energy.computed.equal_clock.d_pct` = −25.607… in `dashboard/data/hw.js`. It is computed by `scripts/export_dash.py`: "2:4 dynamic energy with each layer's clock power replaced by the dense design's (C4, img0), vs dense".
+- The raw −43.3% is from `results/evidence/stagec_step6p_summary.log:402`.
+- 68973 / 61376 are measured on the board (`bringup_step18_uart_frames_rerun.log`; sim `stagec_step6_sim.log:117`). 689 / 613 µs = floor(cycles/100) [computed].
+- 47325 / 39728 are from simulation (`hw.js` latency src).
+
+Not changed:
+- The general claim "Half the work. Same answer." on the Welcome page (`app.js:23, 65`) and the How-it-works page (`how.js:187`). These are design-level statements, not per-drawing ones.
+- The board and simulation show the two models agreeing on 20/20 stored images, but a live drawing can disagree. Changing those pages was not requested; say if you want them reworded.
+
+New test hooks: `GKDEMO.answerLine` / `GKDEMO.revealHTML` and `GKHWPAGE.cnnPanelHTML()`. These are read-only, used by the offline test only.
+
+## 5. Offline tests after the follow-up [M]
+```powershell
+$env:PYTHON = "D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe"; node scripts/test_dashboard_v4.js
+```
+The output is saved in `results/evidence/stagec_step7b_dashboard_tests.log` (25 lines, ASCII), exit code 0: **23/23 PASS**, including
+`selftest: 64/64 images bit-exact`. The new tests render the real `revealHTML` and Hardware page in Node, with real `model.js` + `hw.js`:
+```
+PASS  wording v4 board, agree: has 5 phrases, none of 2 forbidden
+PASS  wording v4 board, differ: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, agree: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, differ: has 2 phrases, none of 1 forbidden
+PASS  wording sim, agree: has 2 phrases, none of 2 forbidden
+PASS  hardware headline: has 5 phrases, none of 1 stale
+PASS  hardware cnn tab: has 9 phrases, none of 2 stale
+```
+- The "differ" cases use a synthetic result (pred_d 3, pred_s 14) and must not contain "Same answer." or "agree.".
+- The "sim" case must not contain "The board read" or "Read by the FPGA".
+- The exact phrases checked are in `scripts/test_dashboard_v4.js` §7.
+- Not tested on hardware: the new wording itself. In particular, a live disagreeing drawing has not been seen on the board.
