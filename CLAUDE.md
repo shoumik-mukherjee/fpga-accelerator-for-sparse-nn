@@ -6,31 +6,32 @@ Current approach: **2:4 structured sparsity** (`rtl_nn/accel24_top.v`), compared
 always-on design (`rtl_nn/accel_top.v`, with/without Phase-2 zero gating).
 Branch `el-phase3`, worktree `D:\Shoumik\wt-phase3` (main checkout: `D:\Shoumik\fpga-accelerator-for-sparse-nn`).
 
-### Status and measured results
+### Status and results
 Done (from commit history): Step 3b 4-design flow (pbase / pgated / s24base / s24gated);
 Step 5 real INT8 MNIST CNN, FC layer on hardware; Step 6 SDF sign-off; Step 7 Stage A/B Basys-3 demo
-+ USB-UART; 20-class demo network; dashboard (Welcome / Hardware / How it works).
++ USB-UART; 20-class demo network; Stage C (whole CNN on chip, `docs/STAGE_C_PLAN.md` option C);
+dashboard (Welcome / Hardware / How it works / Pipeline / Demo with v3 + v4 board link); board bring-up.
 
-Measured, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` into `results/evidence/`):
-- Energy/inference **-30.3%** (glitch-aware SDF sign-off, mean of img0..4, vs fbase):
+FC layer, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` into `results/evidence/`):
+- VIVADO REPORT: energy/inference **-30.3%** (power from the glitch-aware SDF sign-off activity, mean of img0..4, vs fbase):
   `results/evidence/signoff.log:994`
-- LUTs **-3.3%** (88 vs 91, vs pbase): `results/evidence/power_cnn.log:2869` (same in `results/evidence/power_nn24.log:2332`)
+- VIVADO REPORT: LUTs **-3.3%** (88 vs 91, vs pbase): `results/evidence/power_cnn.log:2869` (same in `results/evidence/power_nn24.log:2332`)
   88 = Slice LUTs (physical sites, `results/evidence/s24base_util.rpt:35`; pbase 91 at `results/evidence/pbase_util.rpt:35`); 104 in `results/evidence/s24base_summary.txt` counts LUT primitives (16 dual-use sites).
-- **Bit-exact**: SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/signoff.log:285-293`
-- WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `results/evidence/s24base_timing.rpt:141,154`
-- Finding: clock-enable gating saved nothing in Vivado's power model (pgated energy/job +2.3..+3.1% vs
+- SIMULATION: **bit-exact**, SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/signoff.log:285-293`
+- VIVADO REPORT: WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `results/evidence/s24base_timing.rpt:141,154`
+- VIVADO REPORT, finding: clock-enable gating saved nothing in Vivado's power model (pgated energy/job +2.3..+3.1% vs
   fbase; s24gated worse than s24base): `results/evidence/power_cnn.log:2806-2810`. Skipping work (2:4) saves energy.
 
-Demo (per handoff, not file-verified): 20-class "mix20" network (MNIST digits + 10 Quick, Draw! doodle classes) on Basys-3, with a
-browser dashboard over USB-UART.
+Board bring-up: **DONE (2026-11-30)**, Basys 3, 20-class "mix20" network (MNIST digits + 10 Quick, Draw! doodles):
+- MEASURED ON THE BOARD (reported by the user): Stage A/B `basys3_demo.bit` 20/20 stored images correct on both cores, 7-seg 1227 / 630 cycles, ping v03: `results/evidence/bringup_step3_bitstreams.md:193`.
+- MEASURED ON THE BOARD (reported by the user): Stage C `basys3_stagec.bit` stand-alone, image k -> class k on both models for all 20, LD13 + LD14 lit, 7-seg 0689 / 0613 µs; ping `5a 00 47 4b 04 14 aa` (v04, by me): `results/evidence/bringup_step16_stagec_hw.md:14-45`.
+- MEASURED ON THE BOARD (user's rerun): UART pixel frames (A5 02) for 20/20 images, 800/800 scores bit-exact, 68973 / 61376 cycles, bad checksum rejected: `results/evidence/bringup_step18_uart_frames_rerun.log:26` (UTF-16).
+- MEASURED ON THE BOARD (reported by the user): live drawing over Web Serial (Brave, file://), dashboard v4, "star", 40 scores bit-exact with the page model: `results/evidence/stagec_step7_dashboard.md:92`.
+- MEASURED ON THE BOARD: `scripts/board_up.py` reprogram + ping, End of startup HIGH, `BOARD READY (version 04, 20 classes)`: `results/evidence/board_up_test.log:5,22`.
+- COMPUTED: 1 - 61376/68973 = -11.0% (time until each model finishes, both sharing the board); SIMULATION: one model alone 47,325 / 39,728 cycles (`results/evidence/stagec_step6p_summary.log:345`).
+- VIVADO REPORT only (no power sensor on the board): whole-CNN dynamic energy -43.3% raw (`results/evidence/stagec_step6p_summary.log:402`); -25.6% sparsity-only is COMPUTED from it.
 
-Board (per handoff, not file-verified): Basys-3 has arrived; **bring-up not started** (hardware manager, Stage A switches, pyserial ping,
-dashboard link). Verified by the user before connecting: ROM files identical after re-export, board
-regression passed, dashboard model re-exported with score_scale and pushed.
-
-**Next step: Stage C** = whole CNN on the FPGA. **Decision confirmed: option C** (`docs/STAGE_C_PLAN.md`): reuse the two
-FC cores as conv engines; dense core runs both conv1s, each model's core its conv2 + fc; skip the 21 pool-dropped conv2 positions.
-Remaining roadmap after Stage C: board bring-up, final report, PPT, paper.
+**Next:** final report, PPT, paper.
 
 ## 2. Repo map
 | Path | Contents |
