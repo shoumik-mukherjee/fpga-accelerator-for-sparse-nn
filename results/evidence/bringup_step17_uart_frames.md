@@ -41,7 +41,7 @@ frame (image 13). There were no retries.
 - Predictions: **`board/mem/expect.mem`** (label, pred_d, pred_s).
 - Cross-check [M, offline]: `board/mem/scores.mem` is equal to the Stage C step-1 per-layer dumps
   `vivado_nn24/stagec/board/dense/scores.mem` + `s24/scores.mem` for all 20 images. Those dumps come from the IntNet trace,
-  which is asserted equal to `IntNet.scores` in `cnn_24.py:583-584`.
+  which is asserted equal to `IntNet.scores` in `cnn_24.py:585-586`.
 - Cycles: expected 68973 / 61376 (`results/evidence/stagec_step6_sim.log:117`).
 
 ## 3. Offline checks before touching the board [M]
