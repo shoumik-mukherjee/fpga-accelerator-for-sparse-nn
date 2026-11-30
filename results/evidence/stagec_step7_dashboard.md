@@ -155,3 +155,43 @@ PASS  hardware cnn tab: has 9 phrases, none of 2 stale
 - The "sim" case must not contain "The board read" or "Read by the FPGA".
 - The exact phrases checked are in `scripts/test_dashboard_v4.js` §7.
 - Not tested on hardware: the new wording itself. In particular, a live disagreeing drawing has not been seen on the board.
+
+## Follow-up 2 (same day): general taglines true for the whole CNN
+Offline only; no board access. `cnn.js`, model data, RTL and Python are unchanged.
+
+**Facts behind the new wording**
+- **MACs [computed]:** `docs/STAGE_C_PLAN.md` §1 table, l.24-31: conv1 48,672 / 48,672; conv2 139,392 / 69,696; fc 8,000 / 4,000 (mix20);
+  total **196,064 → 122,368**. I re-checked the arithmetic from the layer shapes: 26·26·8·9 = 48,672; 11·11·16·72 = 139,392 (2:4: half);
+  400·20 = 8,000 (2:4: half). 1 − 122,368/196,064 = **−37.6%**. The test `tagline MACs` recomputes this and checks the table.
+- Caveat [computed, same table l.33-34]: the hardware skips the 21 conv2 positions the floor pool drops. The MACs actually done on
+  chip are therefore 171,872 dense vs 110,272 2:4 (−35.8%). The tagline uses the model-level count from the table, as requested.
+- **Accuracy [measured]:** `results/evidence/mix20_eval.log:10`: integer-only **dense 94.64%, 2:4 94.45%** on 20,000 test images, a
+  difference of 0.19 points [calc]. The two are different models (different conv weights, `STAGE_C_PLAN.md:19-20`), so they do not always agree.
+
+**Wording changes**
+| Where | Before | After |
+|---|---|---|
+| Welcome subtitle `app.js:23` | "Half the work. Same answer." | "Half the multiplies where it counts. Almost the same accuracy." plus a small line "−37.6% MACs for the whole CNN (computed); accuracy 94.64% → 94.45%" |
+| Welcome note `app.js:26` | "…once the standard way, once with half the work." | "…once the standard way, once with half the multiplies in conv2 and fc." |
+| Guide step "Read" `app.js:65` | "The board reads your drawing twice: once on the standard core, once on our 2:4 core. Same answer, in about half the clock cycles." | "The board reads your drawing twice: once with the standard model, once with our 2:4 model. They usually give the same answer, but not always: the 2:4 model is slightly different (accuracy 94.45% vs 94.64%). With the fc layer on the FPGA the 2:4 core needs about half the clock cycles; with the whole CNN on the FPGA it finishes 11% sooner." |
+| How-it-works title `how.js:187` | "Half the work. / Same answer." | "Half the multiplies where it counts. / Almost the same accuracy." plus the same small line |
+| How-it-works chart caption `how.js:82` | "…counted on the board design. Both cores give the same answer." | "…counted on the board design. On the 20 stored images both cores give the same answer." |
+| `css/app.css` | `.how-head .hw-title` clamp(60px, 8vw, 128px) | clamp(48px, 6.4vw, 104px) for the longer title; new `.sub-note` / `.how-note` styles for the small line |
+
+Sources for the numbers in the new text:
+- 11% sooner: on the board 68973 / 61376 cycles (`bringup_step18_uart_frames_rerun.log`) [measured], 1 − 61376/68973 [computed].
+- About half the clock cycles: 630 vs 1227 (Stage A/B, measured on the board and reported by the user in `bringup_step3_bitstreams.md`).
+- The guide art still shows 1227 / 630; these are the Stage A/B board values.
+- The 20 stored images agree on both cores: `stagec_step6_sim.log:97-116`, and on the board per the user report and the step-18 log.
+
+**Not changed:**
+- The per-drawing taglines in `demo.js` (conditional, as before).
+- `how.js:90, 117` ("half the cycles"): these describe the fc-layer core comparison (630 vs 1227).
+- `app.js:59` ("simulation mode with exactly the same answers"): this is the bit-exact claim, browser vs board.
+- `hardware.js:365` "Whole CNN verified on the Basys 3, same answer." Here "same answer" means the board's scores are bit-exact with
+  the model. Say if you want it reworded.
+
+**Tests [M]:** `node scripts/test_dashboard_v4.js` → `results/evidence/stagec_step7c_dashboard_tests.log`, exit code 0, **27/27 PASS**,
+including `selftest: 64/64`. The new tests are `tagline MACs`, `tagline accuracy`, `tagline welcome (app.js source)` and
+`tagline how-it-works (rendered)`. The Welcome check reads the source text only, because `app.js` drives the DOM when it loads.
+The new layout (title size, small line) has not been viewed in a browser.

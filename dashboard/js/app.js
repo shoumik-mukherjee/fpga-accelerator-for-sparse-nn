@@ -20,10 +20,11 @@
             <span class="line"><span>Your digit,</span></span>
             <span class="line"><span>decoded in silicon.</span></span>
           </h1>
-          <p class="subtitle" id="w-sub">Half the work. Same answer.</p>
+          <p class="subtitle" id="w-sub">Half the multiplies where it counts. Almost the same accuracy.
+            <span class="sub-note">&minus;37.6% MACs for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%</span></p>
           <div class="welcome-actions" id="w-actions">
             <button class="btn" id="w-begin" type="button">Begin the demo<span class="pulse"></span></button>
-            <p class="welcome-note">Draw a digit or a quick doodle and watch a Basys&#8209;3 FPGA read it, twice: once the standard way, once with half the work.</p>
+            <p class="welcome-note">Draw a digit or a quick doodle and watch a Basys&#8209;3 FPGA read it, twice: once the standard way, once with half the multiplies in conv2 and fc.</p>
           </div>
         </div>
         <footer class="credits" id="w-credits">
@@ -61,8 +62,9 @@
       body: `Draw one digit from 0 to 9, or one of these ten doodles. Make it big and keep it in the middle, then press <b>OK</b>.`,
       art: () => `<div class="doodle-grid">${DOODLES.map(n => `<figure>${I(n)}<figcaption>${n}</figcaption></figure>`).join("")}</div>` },
     { short: "Read", title: "Read the answer",
-      body: `The board reads your drawing twice: once on the standard core, once on our 2:4 core.
-             Same answer, in about half the clock cycles.`,
+      body: `The board reads your drawing twice: once with the standard model, once with our 2:4 model.
+             They usually give the same answer, but not always: the 2:4 model is slightly different (accuracy 94.45% vs 94.64%).
+             With the fc layer on the FPGA the 2:4 core needs about half the clock cycles; with the whole CNN on the FPGA it finishes 11% sooner.`,
       art: () => `<div class="race-demo" aria-hidden="true">
                     <div class="race-row"><span>Standard</span><i class="rbar dim" style="--w:100%"></i><b>1227</b></div>
                     <div class="race-row"><span>Ours, 2:4</span><i class="rbar gold" style="--w:51%"></i><b>630</b></div>

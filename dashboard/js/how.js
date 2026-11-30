@@ -79,7 +79,7 @@
       return `<div class="race2">
         <div class="r2-row"><span>Standard core</span><div class="r2-track"><i class="r2 std"></i></div><b data-to="${CYC.dense}">0</b></div>
         <div class="r2-row"><span>Our 2:4 core</span><div class="r2-track"><i class="r2 ours" style="--w:${(100 * CYC.sparse / CYC.dense).toFixed(1)}%"></i></div><b data-to="${CYC.sparse}">0</b></div>
-        <p class="r2-cap">clock cycles to score all 20 answers, counted on the board design. Both cores give the same answer.</p>
+        <p class="r2-cap">clock cycles to score all 20 answers, counted on the board design. On the 20 stored images both cores give the same answer.</p>
       </div>`;
     },
     energy(n) {
@@ -184,7 +184,8 @@
           ${ch.map((c, i) => `<i style="top:${(100 * i / (ch.length - 1)).toFixed(1)}%"></i>`).join("")}</div>
         <header class="how-head">
           <p class="kicker">How it works · six steps, about two minutes</p>
-          <h1 class="hw-title" id="how-title">Half the work.<br><span>Same answer.</span></h1>
+          <h1 class="hw-title" id="how-title">Half the multiplies where it counts.<br><span>Almost the same accuracy.</span></h1>
+          <p class="how-lead how-note">&minus;37.6% MACs for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%</p>
           <p class="how-lead">Scroll down. Each step animates as it comes into view.</p>
           <div class="how-scroll" aria-hidden="true"><i></i></div>
         </header>

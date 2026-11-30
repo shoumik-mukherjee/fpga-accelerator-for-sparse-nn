@@ -237,6 +237,37 @@ function wordingTests() {
 }
 try { wordingTests(); } catch (e) { fails++; console.log("FAIL  wording tests threw: " + e.stack); }
 
+// ---- 8. general taglines (Welcome page app.js, How-it-works page how.js): true for the whole CNN
+function taglineTests() {
+  // MACs from docs/STAGE_C_PLAN.md section 1 (table l.24-31), recomputed here from the layer shapes
+  const conv1 = 26 * 26 * 8 * 9, conv2 = 11 * 11 * 16 * 72, fc = 400 * NCLS;
+  const dense = conv1 + conv2 + fc, s24 = conv1 + conv2 / 2 + fc / 2, d = 100 * (1 - s24 / dense);
+  const plan = fs.readFileSync(P("docs", "STAGE_C_PLAN.md"), "utf8");
+  const inPlan = plan.includes("**196,064** (mix20)") && plan.includes("**122,368** /");
+  report("tagline MACs", dense === 196064 && s24 === 122368 && d.toFixed(1) === "37.6" && inPlan,
+         `conv1 ${conv1} + conv2 ${conv2} + fc ${fc} = ${dense} dense, ${s24} 2:4, -${d.toFixed(1)}% (plan table agrees: ${inPlan})`);
+  const ev = fs.readFileSync(P("results", "evidence", "mix20_eval.log"), "utf8").split(/\r?\n/)[9] || "";
+  report("tagline accuracy", ev.includes("dense 94.64%") && ev.includes("2:4 94.45%"), `mix20_eval.log:10 = "${ev.trim()}"`);
+
+  const NOTE = "&minus;37.6% MACs for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%";
+  const app = fs.readFileSync(P("dashboard", "js", "app.js"), "utf8");        // source check (app.js drives the DOM on load)
+  const appHas = ["Half the multiplies where it counts. Almost the same accuracy.", NOTE, "They usually give the same answer, but not always",
+                  "once with half the multiplies in conv2 and fc."];
+  const appNot = ["Half the work. Same answer.", "Same answer, in about half the clock cycles.", "once with half the work."];
+  const m1 = appHas.filter(t => !app.includes(t)), x1 = appNot.filter(t => app.includes(t));
+  report("tagline welcome (app.js source)", !m1.length && !x1.length, m1.length || x1.length ? `missing ${JSON.stringify(m1)} stale ${JSON.stringify(x1)}` : `has ${appHas.length} phrases, none of ${appNot.length} stale`);
+
+  const ctx = { matchMedia: () => ({ matches: true }), GKICONS: { icon: (n) => n } };
+  ctx.window = ctx; vm.createContext(ctx);
+  for (const f of [["dashboard", "data", "model.js"], ["dashboard", "data", "hw.js"], ["dashboard", "js", "how.js"]]) vm.runInContext(fs.readFileSync(P(...f), "utf8"), ctx);
+  const how = ctx.GKHOW.render();
+  const howHas = ["Half the multiplies where it counts.<br><span>Almost the same accuracy.</span>", NOTE, "On the 20 stored images both cores give the same answer."];
+  const howNot = ["Half the work.<br><span>Same answer.</span>", "board design. Both cores give the same answer."];
+  const m2 = howHas.filter(t => !how.includes(t)), x2 = howNot.filter(t => how.includes(t));
+  report("tagline how-it-works (rendered)", !m2.length && !x2.length, m2.length || x2.length ? `missing ${JSON.stringify(m2)} stale ${JSON.stringify(x2)}` : `has ${howHas.length} phrases, none of ${howNot.length} stale`);
+}
+try { taglineTests(); } catch (e) { fails++; console.log("FAIL  tagline tests threw: " + e.stack); }
+
 browserTests().catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
   console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);
   process.exit(fails === 0 ? 0 : 1);
