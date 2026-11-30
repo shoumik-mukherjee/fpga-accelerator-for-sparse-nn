@@ -98,6 +98,16 @@ Measured-result sources: `vivado_nn24/*_power.rpt`, `*_util.rpt`, `*_timing.rpt`
 `vivado_nn24/power_*.log`, `vivado_nn24/signoff.log`, `vivado_nn24/signoff/`, `board/out/{timing,util,drc}.rpt`,
 `build/regress/` logs; mix20 accuracy: `results/evidence/mix20_eval.log:7-13` (`python/cnn_24.py` output).
 
+### Demo recovery
+If the board is power-cycled or the USB drops (JTAG programming is volatile; flash still holds an old design), run:
+```powershell
+& D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe scripts/board_up.py                                # Stage C (default)
+& D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe scripts/board_up.py --bit board/out/basys3_demo.bit # Stage A/B
+```
+It programs over JTAG (SRAM only, never the QSPI flash) with `scripts/program_board.tcl`, pings COM15 and ends with
+`BOARD READY (version 04, 20 classes)` or the failing step. Close the dashboard first (it holds COM15) and any Vivado
+Hardware Manager (it may hold the JTAG target); `board_up.py` refuses to run while another Vivado is open.
+
 ## 5. Rules
 - RTL must be synthesizable Verilog: no latches, aim for 0 synthesis warnings.
 - Every RTL change is followed by the regression (`python scripts/regress.py`); results stay bit-exact vs the NumPy golden model.

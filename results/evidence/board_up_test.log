@@ -1,0 +1,23 @@
+step 2: programming basys3_stagec.bit over JTAG (SRAM only) ...
+  PROGRAM_BIT: D:/Shoumik/wt-phase3/board/out/stagec/basys3_stagec.bit
+  PROGRAM_TARGET: localhost:3121/xilinx_tcf/Digilent/210183A6F355A (of 1)
+  PROGRAM_DEVICE: xc7a35t_0
+  INFO: [Labtools 27-3164] End of startup status: HIGH
+  PROGRAM_EOS_PROPERTY: REGISTER.CONFIG_STATUS.BIT04_END_OF_STARTUP_(EOS)_STATUS = 1
+  PROGRAM_DONE_PIN: 1
+  #     puts "PROGRAM_OK: End of startup status: HIGH ($dev, [file tail $bit])"
+  #     fail "End of startup status not HIGH (EOS=$eos DONE=$done)"
+  PROGRAM_OK: End of startup status: HIGH (xc7a35t_0, basys3_stagec.bit)
+  vivado exit code 0, 17 s (full log: board\out\program_board.log)
+step 3: ping on COM15 ...
+  sent    : a5 00  (COM15, 115200 8N1)
+  received: 5a 00 47 4b 04 14 aa  (7 bytes)
+  marker  : 5a  OK
+  status  : 00
+  id      : 47 4b = 'GK'  OK
+  version : 04  Stage C (basys3_stagec.bit)
+  classes : 20
+  checksum: got aa, computed aa  OK
+  PING OK
+BOARD READY (version 04, 20 classes)
+exit 0
