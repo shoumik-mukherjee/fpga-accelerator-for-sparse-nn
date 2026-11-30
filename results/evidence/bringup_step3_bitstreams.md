@@ -187,3 +187,16 @@ Expected output: `5a 00 47 4b 03 14 a9` for Stage A/B, or `5a 00 47 4b 04 14 ..`
   device currently holds an old design from flash) [E].
 - JTAG and the USB-UART share the PROG micro-USB (CLAUDE.md §3). I have not checked whether the Hardware Manager and COM15
   can be used at the same time [U].
+
+---
+
+## Measured on hardware 2026-11-30 (Stage A/B, `basys3_demo.bit`)
+These results were **reported by the user**. I did not observe them and have no log file for them.
+- The bitstream programmed OK.
+- **20/20** stored images were correct on both cores, with LD13 and LD14 lit.
+- 7-seg cycle counts were **dense 1227 / 2:4 630**. This equals the xsim values (`build/regress/board_demo/regress.log:98-117`).
+- pyserial ping `A5 00` returned **`5a 00 47 4b 03 14 a9`**. This equals the reply worked out by hand in section 4.
+- The dashboard connected over Web Serial with the note "design version 3, 20 classes". A live drawing of "3" was read as 3 by both
+  cores, and all 40 scores were bit-exact with the page model.
+- So the open point in 1a is closed: the ROMs in `basys3_demo.bit` behave like the committed ROMs on all 20 stored images
+  (user-reported).
