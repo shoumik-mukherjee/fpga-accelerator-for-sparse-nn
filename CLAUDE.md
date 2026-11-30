@@ -37,14 +37,22 @@ Board bring-up: **DONE (2026-11-30)**, Basys 3, 20-class "mix20" network (MNIST 
 | Path | Contents |
 |---|---|
 | `rtl_nn/` | Accelerator RTL (single source): `accel24_top.v` (2:4 top), `stream_rd_24.v`, `accel_top.v` (dense top), `accel_ctrl.v`, `pe_array.v`, `sparse_mac.v`, `stream_rd_ctrl.v`, `simple_dp_bram.v` |
+| `rtl_nn/` Stage C | `stagec_top.v` (whole mix20 CNN of both models on the two unchanged cores, option C; `MODE` 0 both / 1 dense / 2 2:4), `conv_runner.v` (one conv layer on one core), `fc_runner.v` (FC layer 400 -> NOUT + first argmax), `patch_gen.v` (im2col addresses, 2x2-pool-window order), `requant_pool.v` (IntNet-exact requant + 2x2 max-pool, 1 DSP) |
 | `rtl/` | `mac_array_top.v` only: Phase-4 MAC-array power benchmark |
-| `tb/` | Self-checking testbenches: `tb_nn24.v` (2:4), `tb_nn.v` (dense), `tb_accel_top.v`, `tb_pe_array_replay.v`, `tb_read_path.v`, `tb_top.v`, GUI/wave demos |
-| `board/` | Basys-3 demo: `rtl/basys3_top.v` + uart_rx/tx, seg7, bin2bcd; `basys3.xdc`; `build_board.tcl`; `mem/` ROMs; `tb/tb_board*.v`; `out/` (ignored) |
-| `python/` | `golden_model.py`, `gen_24.py` (2:4 pruning + golden vectors), `gen_sparse.py`, `gen_vectors.py`, `cnn_24.py` (MNIST/mix20 CNN, IntNet, `--board`/`--web` export), `requirements.txt` |
-| `scripts/` | `regress.py` (one-command regression); `synth_nn24.tcl`, `power_nn24.tcl`, `signoff_nn24.tcl` (Phase 3 flow); `export_dash.py`; older flows `synth_nn/top.tcl`, `power_nn/top.tcl`, `measure_power.tcl`, `power_demo_*.tcl`; SAIF repair `fix_saif.py`, `check_saif_fix.tcl`; `synth_check.tcl` |
+| `tb/` | Self-checking testbenches: `tb_nn24.v` (2:4), `tb_nn.v` (dense), `tb_accel_top.v`, `tb_pe_array_replay.v`, `tb_read_path.v`, `tb_top.v`, GUI/wave demos (`tb_nn_gui.v`, `tb_wave_demo.v`) |
+| `tb/` Stage C | `tb_stagec_cores.v` (step 2: conv layouts on the unchanged cores), `tb_requant_pool.v` (step 3), `tb_patch_gen.v` (step 4), `tb_conv_runner.v` (step 5a: one layer at a time vs step-1 dumps), `tb_stagec_top.v` (step 5b: pixels in, scores out, both models), `tb_stagec_power.v` (step 6p: energy runs of one model, MODE 1/2) |
+| `board/` | Basys-3 demo: `rtl/basys3_top.v` (Stage A/B, protocol v3) + uart_rx/tx, seg7, bin2bcd; `rtl/basys3_stagec.v` (Stage C: whole CNN from pixels, protocol v4); `basys3.xdc`; `build_board.tcl` / `build_board_stagec.tcl`; `mem/` ROMs (Stage C: `sc_*.mem`); `tb/tb_board.v`, `tb_board_uart.v`, `tb_board_stagec.v` (stand-alone), `tb_board_stagec_uart.v` (PC side over UART); `out/` (ignored) |
+| `python/` | `golden_model.py`, `gen_24.py` (2:4 pruning + golden vectors), `gen_sparse.py`, `gen_vectors.py`, `cnn_24.py` (MNIST/mix20 CNN, IntNet, `--board`/`--web`/`--stagec` export), `check_stagec.py` (step-1 done-check: recompute every layer, numpy only), `gen_patch_ref.py` (step 4: expected patch_gen streams), `requirements.txt` |
+| `scripts/` | `regress.py` (one-command regression); `synth_nn24.tcl`, `power_nn24.tcl`, `signoff_nn24.tcl` (Phase 3 flow); `export_dash.py` (writes `dashboard/data/hw.js`); older flows `synth_nn.tcl`, `synth_top.tcl`, `power_nn.tcl`, `power_top.tcl`, `measure_power.tcl`, `power_demo_*.tcl`; SAIF repair `fix_saif.py`, `check_saif_fix.tcl`; `synth_check.tcl` |
+| `scripts/` Stage C | `power_stagec.tcl` (step 6p: whole-CNN energy, dense vs 2:4), `saif_prep.py` (fast SAIF pre-pass for it), `check_saif_prep.tcl` (proves saif_prep.py == the old Tcl steps), `time_saif_steps.tcl` (times the old steps), `synth_ooc.tcl` (OOC synthesis of one Stage C module, 10 ns) |
+| `scripts/` board | `board_up.py` (demo recovery: program over JTAG + ping, `BOARD READY` line; auto-detects the FTDI port), `program_board.tcl` (JTAG/SRAM programming of the single Digilent target, never flash), `board_ping.py` (A5 00 ping, decodes version / classes / checksum), `board_frame.py` (Stage C A5 02 pixel frames for the stored images vs golden scores + bad-checksum test) |
+| `scripts/` GUI | `make_project.tcl` (Vivado project `vivado_proj/sparse_nn_accel.xpr`), `sim_waves.tcl` + `sparse_nn_accel.wcfg` (sim_1 wave view), `demo_gui.tcl` (xsim GUI demo, dense vs 2:4 on mix20 conv2), `make_gui_project.tcl`, `wave_demo.tcl` (wave layout for tb_wave_demo) |
+| `scripts/` tests | `test_dashboard_v4.js` (Node: dashboard v4 frame/parser, fake board, wording, badges, selftest 64/64), `test_board_up.py` (board_up.py port picker, fake port lists), `test_program_board.tcl` (tclsh: program_board.tcl target choice with stubbed Vivado commands) |
 | `constrs/` | `accel_ooc.xdc` (out-of-context constraints) |
-| `constraints/`, `docs/`, `mem/` | Empty (`.gitkeep` only) |
-| `dashboard/` | Browser dashboard: `index.html`, `selftest.html`, `js/` (`cnn.js` = bit-exact IntNet), `data/hw.js` (from `export_dash.py`) |
+| `docs/` | `STAGE_C_PLAN.md` (Stage C plan, option C, MAC table) |
+| `constraints/`, `mem/` | Empty (`.gitkeep` only) |
+| `dashboard/` | Browser dashboard: `index.html`, `selftest.html`, `js/` (`cnn.js` = bit-exact IntNet, `board.js` = Web Serial link v3 + v4, `demo.js`, `hardware.js`, `pipeline.js`, `how.js`, `app.js`, `icons.js`), `data/hw.js` (from `export_dash.py`), `data/model.js` + `selftest.js` (from `cnn_24.py --web`) |
+| `results/evidence/` | Committed copies of the logs and reports every cited number comes from (Vivado, xsim, board runs) |
 | `vivado_out/` | Committed Phase-4 reports (power/timing/util, baseline vs gated) |
 | `vivado_nn24/`, `vivado_nn/`, `build/`, `data/`, `ref/` | Generated outputs (git-ignored) |
 
@@ -90,14 +98,19 @@ Board bitstream (build only; programming needs explicit OK, see rules):
 ```powershell
 vivado -mode batch -nojournal -log board/build_board.log -source board/build_board.tcl
 ```
-Dashboard data from measured logs:
+Dashboard data from Vivado/simulation logs:
 ```powershell
 python scripts/export_dash.py
 python scripts/export_dash.py --power vivado_nn24/power_cnn.log --signoff vivado_nn24/signoff.log
 ```
-Measured-result sources: `vivado_nn24/*_power.rpt`, `*_util.rpt`, `*_timing.rpt`, `*_summary.txt`,
-`vivado_nn24/power_*.log`, `vivado_nn24/signoff.log`, `vivado_nn24/signoff/`, `board/out/{timing,util,drc}.rpt`,
-`build/regress/` logs; mix20 accuracy: `results/evidence/mix20_eval.log:7-13` (`python/cnn_24.py` output).
+Result sources (copies in `results/evidence/`):
+- VIVADO REPORT: `vivado_nn24/*_power.rpt`, `*_util.rpt`, `*_timing.rpt`, `*_summary.txt`, `vivado_nn24/power_*.log`,
+  `board/out/{timing,util,drc}.rpt`, `board/out/stagec/{timing,util,drc}.rpt`, `results/evidence/stagec_step6p_summary.log` (energy lines).
+- SIMULATION: `vivado_nn24/signoff.log`, `vivado_nn24/signoff/` (SDF xsim runs; their power figures are VIVADO REPORT),
+  `build/regress/` logs, `results/evidence/stagec_step*_sim.log`; mix20 accuracy `results/evidence/mix20_eval.log:7-13`
+  (`python/cnn_24.py` output, not xsim).
+- MEASURED ON THE BOARD: `results/evidence/bringup_step16_stagec_hw.md`, `results/evidence/bringup_step18_uart_frames_rerun.log`
+  (UTF-16), `results/evidence/board_up_test.log`.
 
 ### Demo recovery
 If the board is power-cycled or the USB drops (JTAG programming is volatile; flash still holds an old design), run:
