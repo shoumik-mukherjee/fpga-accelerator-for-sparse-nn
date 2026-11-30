@@ -226,7 +226,7 @@ function wordingTests() {
   }
   const head = ctx.GKHWPAGE.render().replace(/\s+/g, " "), panel = ctx.GKHWPAGE.cnnPanelHTML().replace(/\s+/g, " ");
   const hwWant = [
-    ["headline", head, ["Whole CNN verified on the Basys 3", "25.6% less energy from sparsity", "is computed from the Vivado power estimate", "not measured on the board", "every energy figure is a Vivado power estimate"], ["energy is measured in Vivado"]],
+    ["headline", head, ["Whole CNN verified on the Basys 3, bit-exact.", "25.6% less energy from sparsity", "is computed from the Vivado power estimate", "not measured on the board", "every energy figure is a Vivado power estimate"], ["energy is measured in Vivado", "Basys 3, same answer", "37.6%"]],
     ["cnn tab", panel, ["a Vivado power estimate from simulated activity, not measured on the board", "Bit-exact in simulation", "Verified on the Basys 3: 20/20 stored images, 800 scores bit-exact over UART", "measured on the board", "bringup_step18_uart_frames_rerun.log", "Latency, one model alone", "68,973 cycles", "61,376 cycles", "detects the bitstream"], ["still runs the Stage B bitstream", "Latency, one inference"]],
   ];
   for (const [name, h, has, not] of hwWant) {
@@ -239,21 +239,22 @@ try { wordingTests(); } catch (e) { fails++; console.log("FAIL  wording tests th
 
 // ---- 8. general taglines (Welcome page app.js, How-it-works page how.js): true for the whole CNN
 function taglineTests() {
-  // MACs from docs/STAGE_C_PLAN.md section 1 (table l.24-31), recomputed here from the layer shapes
-  const conv1 = 26 * 26 * 8 * 9, conv2 = 11 * 11 * 16 * 72, fc = 400 * NCLS;
+  // MACs the chip runs, from docs/STAGE_C_PLAN.md section 1 (table l.24-31 + l.33-34): conv1 in full, conv2 only the
+  // 10 x 10 positions the floor pool reads (both models skip the 21 pool-dropped ones), fc in full; recomputed from the shapes
+  const conv1 = 26 * 26 * 8 * 9, conv2 = 10 * 10 * 16 * 72, fc = 400 * NCLS;
   const dense = conv1 + conv2 + fc, s24 = conv1 + conv2 / 2 + fc / 2, d = 100 * (1 - s24 / dense);
   const plan = fs.readFileSync(P("docs", "STAGE_C_PLAN.md"), "utf8");
-  const inPlan = plan.includes("**196,064** (mix20)") && plan.includes("**122,368** /");
-  report("tagline MACs", dense === 196064 && s24 === 122368 && d.toFixed(1) === "37.6" && inPlan,
-         `conv1 ${conv1} + conv2 ${conv2} + fc ${fc} = ${dense} dense, ${s24} 2:4, -${d.toFixed(1)}% (plan table agrees: ${inPlan})`);
+  const inPlan = plan.includes("| 48,672 | 48,672 |") && plan.includes("needed conv2 MACs are 115,200 dense and 57,600 2:4") && plan.includes("| 8,000 (mix20)") ;
+  report("tagline MACs", dense === 171872 && s24 === 110272 && d.toFixed(1) === "35.8" && inPlan,
+         `on chip: conv1 ${conv1} + conv2 ${conv2} + fc ${fc} = ${dense} dense, ${s24} 2:4, -${d.toFixed(1)}% (plan rows agree: ${inPlan})`);
   const ev = fs.readFileSync(P("results", "evidence", "mix20_eval.log"), "utf8").split(/\r?\n/)[9] || "";
   report("tagline accuracy", ev.includes("dense 94.64%") && ev.includes("2:4 94.45%"), `mix20_eval.log:10 = "${ev.trim()}"`);
 
-  const NOTE = "&minus;37.6% MACs for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%";
+  const NOTE = "&minus;35.8% multiplies on the chip for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%";
   const app = fs.readFileSync(P("dashboard", "js", "app.js"), "utf8");        // source check (app.js drives the DOM on load)
   const appHas = ["Half the multiplies where it counts. Almost the same accuracy.", NOTE, "They usually give the same answer, but not always",
                   "once with half the multiplies in conv2 and fc."];
-  const appNot = ["Half the work. Same answer.", "Same answer, in about half the clock cycles.", "once with half the work."];
+  const appNot = ["37.6%", "Half the work. Same answer.", "Same answer, in about half the clock cycles.", "once with half the work."];
   const m1 = appHas.filter(t => !app.includes(t)), x1 = appNot.filter(t => app.includes(t));
   report("tagline welcome (app.js source)", !m1.length && !x1.length, m1.length || x1.length ? `missing ${JSON.stringify(m1)} stale ${JSON.stringify(x1)}` : `has ${appHas.length} phrases, none of ${appNot.length} stale`);
 
@@ -262,7 +263,7 @@ function taglineTests() {
   for (const f of [["dashboard", "data", "model.js"], ["dashboard", "data", "hw.js"], ["dashboard", "js", "how.js"]]) vm.runInContext(fs.readFileSync(P(...f), "utf8"), ctx);
   const how = ctx.GKHOW.render();
   const howHas = ["Half the multiplies where it counts.<br><span>Almost the same accuracy.</span>", NOTE, "On the 20 stored images both cores give the same answer."];
-  const howNot = ["Half the work.<br><span>Same answer.</span>", "board design. Both cores give the same answer."];
+  const howNot = ["37.6%", "Half the work.<br><span>Same answer.</span>", "board design. Both cores give the same answer."];
   const m2 = howHas.filter(t => !how.includes(t)), x2 = howNot.filter(t => how.includes(t));
   report("tagline how-it-works (rendered)", !m2.length && !x2.length, m2.length || x2.length ? `missing ${JSON.stringify(m2)} stale ${JSON.stringify(x2)}` : `has ${howHas.length} phrases, none of ${howNot.length} stale`);
 }

@@ -185,7 +185,7 @@
         <header class="how-head">
           <p class="kicker">How it works · six steps, about two minutes</p>
           <h1 class="hw-title" id="how-title">Half the multiplies where it counts.<br><span>Almost the same accuracy.</span></h1>
-          <p class="how-lead how-note">&minus;37.6% MACs for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%</p>
+          <p class="how-lead how-note">&minus;35.8% multiplies on the chip for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%</p>
           <p class="how-lead">Scroll down. Each step animates as it comes into view.</p>
           <div class="how-scroll" aria-hidden="true"><i></i></div>
         </header>

@@ -140,7 +140,7 @@ New test hooks: `GKDEMO.answerLine` / `GKDEMO.revealHTML` and `GKHWPAGE.cnnPanel
 ```powershell
 $env:PYTHON = "D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe"; node scripts/test_dashboard_v4.js
 ```
-The output is saved in `results/evidence/stagec_step7b_dashboard_tests.log` (25 lines, ASCII), exit code 0: **23/23 PASS**, including
+The output is saved in `results/evidence/stagec_step7b_dashboard_tests.log` (25 lines, ASCII), exit code 0: **21/21 PASS** (corrected; first reported as 23/23), including
 `selftest: 64/64 images bit-exact`. The new tests render the real `revealHTML` and Hardware page in Node, with real `model.js` + `hw.js`:
 ```
 PASS  wording v4 board, agree: has 5 phrases, none of 2 forbidden
@@ -191,7 +191,42 @@ Sources for the numbers in the new text:
 - `hardware.js:365` "Whole CNN verified on the Basys 3, same answer." Here "same answer" means the board's scores are bit-exact with
   the model. Say if you want it reworded.
 
-**Tests [M]:** `node scripts/test_dashboard_v4.js` → `results/evidence/stagec_step7c_dashboard_tests.log`, exit code 0, **27/27 PASS**,
+**Tests [M]:** `node scripts/test_dashboard_v4.js` → `results/evidence/stagec_step7c_dashboard_tests.log`, exit code 0, **25/25 PASS** (corrected; first reported as 27/27),
 including `selftest: 64/64`. The new tests are `tagline MACs`, `tagline accuracy`, `tagline welcome (app.js source)` and
 `tagline how-it-works (rendered)`. The Welcome check reads the source text only, because `app.js` drives the DOM when it loads.
 The new layout (title size, small line) has not been viewed in a browser.
+
+## Correction: test counts
+I miscounted the PASS lines in my earlier reports. These are the counts from the saved logs [M, `grep -c '^PASS'`; 0 FAIL in each]:
+
+| Log | Reported | Actual |
+|---|---|---|
+| `stagec_step7_dashboard_tests.log` | 16/16 | **14/14** |
+| `stagec_step7b_dashboard_tests.log` | 23/23 | **21/21** |
+| `stagec_step7c_dashboard_tests.log` | 27/27 | **25/25** |
+
+Every test passed in each run; only the totals were wrong. The commit messages c84405a ("16/16"), d0bcebd ("23/23") and 2c6d037
+("27/27") carry the wrong totals. They are left as they are, because rewriting history needs your OK.
+
+## Follow-up 3 (same day): on-chip MAC count, Hardware title
+Offline only; no board access. `cnn.js`, model data, RTL and Python are unchanged.
+
+**On-chip MACs [computed]**, from `docs/STAGE_C_PLAN.md` §1:
+- conv1 48,672 (table l.26, dense in both models);
+- conv2 only for the positions the floor pool reads: **115,200 dense / 57,600 2:4** (l.33-34; = 10·10·16·72, the 21 pool-dropped positions of 11×11 are skipped by both models);
+- fc 8,000 / 4,000 (l.30).
+
+So the chip runs **171,872** (dense) vs **110,272** (2:4) MACs: 1 − 110,272/171,872 = **−35.8%**. The test `tagline MACs` now recomputes these three
+values and checks the plan rows. The **model-level** figure (all 121 conv2 positions, table l.31) is 196,064 → 122,368 = −37.6%. It
+stays in this report only and is no longer on the page.
+
+| Where | Before | After |
+|---|---|---|
+| Welcome small line (`app.js:23-24`) and How-it-works small line (`how.js:187-188`) | "−37.6% MACs for the whole CNN (computed); accuracy 94.64% → 94.45%" | "−35.8% multiplies on the chip for the whole CNN (computed); accuracy 94.64% → 94.45%" |
+| Hardware page title (`hardware.js:365`) | "Whole CNN verified on the Basys 3, same answer." | "Whole CNN verified on the Basys 3, bit-exact." |
+
+The second line of the title ("25.6% less energy from sparsity.") and its computed / Vivado-estimate lead line are unchanged.
+
+**Tests [M]:** `node scripts/test_dashboard_v4.js` → `results/evidence/stagec_step7d_dashboard_tests.log`, exit code 0, **25/25 PASS**,
+0 FAIL, including `selftest: 64/64`. The checks now also forbid "37.6%" on the Welcome page, the How-it-works page and the Hardware title,
+and forbid "Basys 3, same answer" in the title. The layout has not been viewed in a browser.

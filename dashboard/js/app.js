@@ -21,7 +21,7 @@
             <span class="line"><span>decoded in silicon.</span></span>
           </h1>
           <p class="subtitle" id="w-sub">Half the multiplies where it counts. Almost the same accuracy.
-            <span class="sub-note">&minus;37.6% MACs for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%</span></p>
+            <span class="sub-note">&minus;35.8% multiplies on the chip for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%</span></p>
           <div class="welcome-actions" id="w-actions">
             <button class="btn" id="w-begin" type="button">Begin the demo<span class="pulse"></span></button>
             <p class="welcome-note">Draw a digit or a quick doodle and watch a Basys&#8209;3 FPGA read it, twice: once the standard way, once with half the multiplies in conv2 and fc.</p>

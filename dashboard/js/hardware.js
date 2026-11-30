@@ -362,7 +362,7 @@
       const ce = F.sc && F.sc.energy ? F.sc.energy.computed.equal_clock.d_pct : null;
       const s = F.energy ? Math.round(-F.energy.saving) : null;
       const head = ce != null
-        ? `Whole CNN verified on the Basys 3, same answer.<br><span>${(-ce).toFixed(1)}% less energy from sparsity.</span>`
+        ? `Whole CNN verified on the Basys 3, bit-exact.<br><span>${(-ce).toFixed(1)}% less energy from sparsity.</span>`
         : `Same answer.${s != null ? `<br><span>${s}% less energy.</span>` : ""}`;
       return `
       <section class="page hw" aria-labelledby="hw-title">
