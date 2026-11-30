@@ -63,15 +63,20 @@
   }
 
   // ---------------------------------------------------------------- whole CNN (Stage C)
-  // "measured" = read from a Vivado/xsim log or report; "computed" = arithmetic on measured values (export_dash.py)
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const tag = (kind, src) => `<span class="mtag ${kind}"${src ? ` title="${esc(src)}"` : ""}>${kind}</span>`;
+  // evidence badges: board = seen on the Basys 3; vivado = read from a Vivado report/log (power estimates, utilization,
+  // timing); sim = from an xsim run; computed = arithmetic on those; design = a constant fixed in the RTL/Python source
+  const LABEL = { board: "measured on the board", vivado: "Vivado report", sim: "simulation", computed: "computed", design: "design" };
+  const tag = (kind, src) => {
+    if (!LABEL[kind]) throw new Error("unknown evidence badge: " + kind);
+    return `<span class="mtag ${kind}"${src ? ` title="${esc(src)}"` : ""}>${LABEL[kind]}</span>`;
+  };
   const int = (n) => Math.round(n).toLocaleString("en-US");
   // measured on the Basys 3 (Stage C bitstream), 2026-11-30: UART pixel frames for the 20 stored images, scripts/board_frame.py
   const ONBOARD = { images: 20, scores: 800, src: "results/evidence/bringup_step18_uart_frames_rerun.log (UTF-16): images=20 score_errs=0 pred_errs=0 cyc_errs=0 neg_errs=0",
                     live_src: "results/evidence/stagec_step7_dashboard.md, measured on hardware 2026-11-30 (reported by the user)",
                     cyc_d: 68973, cyc_s: 61376 };
-  const boardTag = (src) => `<span class="mtag measured" title="${esc(src)}">measured on the board</span>`;
+  const boardTag = (src) => tag("board", src);
 
   function cnnPanel(f) {
     const sc = f.sc;
@@ -84,12 +89,12 @@
     const stat = (name, dense, ours, kind, src, note) => [name, dense, ours, kind, src, note];
     const stats = [
       stat("Latency, one model alone", `${int(lat.dense.cycles)} cycles<small>${lat.dense.ms.toFixed(3)} ms</small>`,
-           `${int(lat.s24.cycles)} cycles<small>${lat.s24.ms.toFixed(3)} ms</small>`, "measured", lat.dense.src + ", " + lat.s24.src, "simulation, 100 MHz; not shown on the board"),
+           `${int(lat.s24.cycles)} cycles<small>${lat.s24.ms.toFixed(3)} ms</small>`, "sim", lat.dense.src + ", " + lat.s24.src, "simulation, 100 MHz; not shown on the board"),
       ["On the board, both models sharing it<small>time until each model finishes; the dense core runs both conv1s</small>",
        `${int(ONBOARD.cyc_d)} cycles<small>${Math.floor(ONBOARD.cyc_d / 100)} µs</small>`, `${int(ONBOARD.cyc_s)} cycles<small>${Math.floor(ONBOARD.cyc_s / 100)} µs</small>`,
        "board", ONBOARD.src, ""],
-      stat("conv2 layer", `${int(sc.conv2_cycles.dense)} cycles`, `${int(sc.conv2_cycles.s24)} cycles`, "measured", sc.conv2_cycles.src, ""),
-      stat("One conv2 job (go → done)", `${sc.job_cycles.dense} cycles`, `${sc.job_cycles.s24} cycles`, "measured", sc.job_cycles.src, "")
+      stat("conv2 layer", `${int(sc.conv2_cycles.dense)} cycles`, `${int(sc.conv2_cycles.s24)} cycles`, "sim", sc.conv2_cycles.src, ""),
+      stat("One conv2 job (go → done)", `${sc.job_cycles.dense} cycles`, `${sc.job_cycles.s24} cycles`, "sim", sc.job_cycles.src, "")
     ];
     const res = [["Slice LUTs", b.lut, 0], ["Flip-flops", b.ff, 0], ["DSP slices", b.dsp, 0], ["Block RAM tiles", b.bram, 1]];
     return `
@@ -97,21 +102,21 @@
         <p class="hw-big" data-count="${eq}" data-dec="1"><span class="n">${sgn(eq, 1)}</span><small>%</small></p>
         <p class="hw-what">dynamic energy per inference for the whole CNN, 2:4 vs dense, from sparsity alone ${tag("computed", c.equal_clock.how + "; split of the raw " + sgn(c.raw_d_pct, 1) + "% Vivado estimate")}
           — a Vivado power estimate from simulated activity, not measured on the board</p>
-        ${badge(bx.pass && bx.errs === 0, `Bit-exact in simulation: ${bx.images}/${bx.images} images, ${bx.scores} scores + ${bx.preds} predictions, errs = ${bx.errs}`)}
-        ${badge(true, `Verified on the Basys 3: ${ONBOARD.images}/${ONBOARD.images} stored images, ${ONBOARD.scores} scores bit-exact over UART, plus a live drawing`)} ${boardTag(ONBOARD.src + "; live drawing: " + ONBOARD.live_src)}
+        <p class="hw-badges">${badge(bx.pass && bx.errs === 0, `Bit-exact in simulation: ${bx.images}/${bx.images} images, ${bx.scores} scores + ${bx.preds} predictions, errs = ${bx.errs}`)} ${tag("sim", bx.src)}</p>
+        <p class="hw-badges">${badge(true, `Verified on the Basys 3: ${ONBOARD.images}/${ONBOARD.images} stored images, ${ONBOARD.scores} scores bit-exact over UART, plus a live drawing`)} ${boardTag(ONBOARD.src + "; live drawing: " + ONBOARD.live_src)}</p>
         <ul class="cnn-list">
-          <li><b>${sgn(c.raw_d_pct, 1)}%</b> raw Vivado dynamic energy estimate (${int(en.total.dense)} vs ${int(en.total.s24)} nJ) ${tag("measured", en.total.src)}</li>
+          <li><b>${sgn(c.raw_d_pct, 1)}%</b> raw Vivado dynamic energy estimate (${int(en.total.dense)} vs ${int(en.total.s24)} nJ) ${tag("vivado", en.total.src)}</li>
           <li><b>${sgn(c.with_static.d_pct, 1)}%</b> total energy including static power (${en.static.dense.mw.toFixed(0)} / ${en.static.s24.mw.toFixed(0)} mW) ${tag("computed", c.with_static.how + "; static: " + en.static.dense.src + ", " + en.static.s24.src)}</li>
           <li class="cnn-caveat">Clock-tree power differs between the two builds (${en.clock_caveat.dense_mw.toFixed(1)} vs ${en.clock_caveat.s24_mw.toFixed(1)} mW), so the raw figure
-              overstates the gain; the headline gives the 2:4 design the dense clock power. ${tag("measured", en.clock_caveat.src)}</li>
-          <li class="cnn-fc">Phase I/II FC result (fully connected layer only): <b>${sgn(sc.fc_result.d_pct, 1)}%</b> energy per inference ${tag("measured", sc.fc_result.src)}</li>
+              overstates the gain; the headline gives the 2:4 design the dense clock power. ${tag("vivado", en.clock_caveat.src)}</li>
+          <li class="cnn-fc">Phase I/II FC result (fully connected layer only): <b>${sgn(sc.fc_result.d_pct, 1)}%</b> energy per inference ${tag("vivado", sc.fc_result.src)}</li>
         </ul>
       </div>
       <div class="hw-chart">
         <h3 class="ch-title">The whole CNN runs on the FPGA <span>(verified on the Basys 3)</span></h3>
         <div class="cnn-pipe" role="img" aria-label="Layers on the FPGA design: ${sc.layers.join(", ")}">${pipe}</div>
         <p class="ch-note">Both models (dense and 2:4) run every layer in hardware: the dense core does both conv1s, each model's core
-          its conv2 and fc. ${tag("measured", bx.src)} On the board: ${ONBOARD.images}/${ONBOARD.images} stored images and
+          its conv2 and fc. ${tag("sim", bx.src)} On the board: ${ONBOARD.images}/${ONBOARD.images} stored images and
           ${ONBOARD.scores} scores bit-exact over UART, and a live drawing read correctly by both models ${boardTag(ONBOARD.src + "; live drawing: " + ONBOARD.live_src)}.</p>
         <h3 class="ch-title">Dynamic energy per layer, nanojoules <span>(lower is better)</span></h3>
         <div class="legend" aria-hidden="true"><span><i class="sw std"></i>Dense</span><span><i class="sw ours"></i>2:4</span></div>
@@ -120,12 +125,12 @@
             <div class="bar-row">
               <span class="bar-name">${lname[r.name][0]}<small>${lname[r.name][1]}</small></span>
               <div class="bar-pair">
-                <i class="hb std" style="--w:${(100 * r.dense.nj / max).toFixed(1)}%" data-tip="${r.name}, dense: ${r.dense.p_mw.toFixed(3)} mW × ${int(r.dense.cycles)} cycles = ${r.dense.nj.toFixed(2)} nJ (measured, ${r.dense.src})"><em>${int(r.dense.nj)}</em></i>
-                <i class="hb ours" style="--w:${(100 * r.s24.nj / max).toFixed(1)}%" data-tip="${r.name}, 2:4: ${r.s24.p_mw.toFixed(3)} mW × ${int(r.s24.cycles)} cycles = ${r.s24.nj.toFixed(2)} nJ, ${sgn(r.d_pct, 1)}% (measured, ${r.s24.src})"><em>${int(r.s24.nj)} · ${sgn(r.d_pct, 1)}%</em></i>
+                <i class="hb std" style="--w:${(100 * r.dense.nj / max).toFixed(1)}%" data-tip="${r.name}, dense: ${r.dense.p_mw.toFixed(3)} mW × ${int(r.dense.cycles)} cycles = ${r.dense.nj.toFixed(2)} nJ (Vivado report, ${r.dense.src})"><em>${int(r.dense.nj)}</em></i>
+                <i class="hb ours" style="--w:${(100 * r.s24.nj / max).toFixed(1)}%" data-tip="${r.name}, 2:4: ${r.s24.p_mw.toFixed(3)} mW × ${int(r.s24.cycles)} cycles = ${r.s24.nj.toFixed(2)} nJ, ${sgn(r.d_pct, 1)}% (Vivado report, ${r.s24.src})"><em>${int(r.s24.nj)} · ${sgn(r.d_pct, 1)}%</em></i>
               </div>
             </div>`).join("")}
         </div>
-        <p class="ch-note">Total: dense ${en.total.dense.toFixed(2)} nJ, 2:4 ${en.total.s24.toFixed(2)} nJ ${tag("measured", en.total.src)}.
+        <p class="ch-note">Total: dense ${en.total.dense.toFixed(2)} nJ, 2:4 ${en.total.s24.toFixed(2)} nJ ${tag("vivado", en.total.src)}.
           Vivado power estimate from a timing simulation of the routed design with wire delays (glitches included), mean over 20 images, 100 MHz.
           The Basys&#8209;3 has no power sensor, so none of these energy numbers is measured on the board.</p>
         <table class="cnn-tab">
@@ -134,8 +139,8 @@
         </table>
         <h3 class="ch-title">Board design, routed at 100 MHz <span>(both cores, whole-CNN control, UART, display)</span></h3>
         <table class="cnn-tab">
-          <tbody>${res.map(([n, r, d]) => `<tr><th scope="row">${n}</th><td>${r.used.toFixed(d)}<small>of ${int(r.avail)} (${r.pct}%)</small></td><td>${tag("measured", r.src)}</td></tr>`).join("")}
-            <tr><th scope="row">Setup / hold slack</th><td>WNS ${sgn(b.wns, 3)} ns · WHS ${sgn(b.whs, 3)} ns<small>${b.failing} failing of ${int(b.endpoints)} endpoints</small></td><td>${tag("measured", b.timing_src)}</td></tr>
+          <tbody>${res.map(([n, r, d]) => `<tr><th scope="row">${n}</th><td>${r.used.toFixed(d)}<small>of ${int(r.avail)} (${r.pct}%)</small></td><td>${tag("vivado", r.src)}</td></tr>`).join("")}
+            <tr><th scope="row">Setup / hold slack</th><td>WNS ${sgn(b.wns, 3)} ns · WHS ${sgn(b.whs, 3)} ns<small>${b.failing} failing of ${int(b.endpoints)} endpoints</small></td><td>${tag("vivado", b.timing_src)}</td></tr>
           </tbody>
         </table>
         ${tableToggle(["Layer", "Dense (nJ)", "2:4 (nJ)", "Change", "Source"],
@@ -166,7 +171,7 @@
     return `
       <div class="hw-hero">
         <p class="hw-big" data-count="${e.saving}" data-dec="1"><span class="n">${sgn(e.saving, 1)}</span><small>%</small></p>
-        <p class="hw-what">energy per inference of the fully connected layer alone (Phase I/II result), our 2:4 core vs the standard core, same clock ${tag("measured", (f.sc && f.sc.fc_result && f.sc.fc_result.src) || e.src)}</p>
+        <p class="hw-what">energy per inference of the fully connected layer alone (Phase I/II result), our 2:4 core vs the standard core, same clock ${tag("vivado", (f.sc && f.sc.fc_result && f.sc.fc_result.src) || e.src)}</p>
         ${badge(met || beat, beat ? "Beats the 25\u201335% target" : met ? "Target 25\u201335% \u00b7 met" : "Outside the 25\u201335% target")}
         <p class="hw-why">Our core skips the half of the multiplications whose weight is zero. It draws a little more power
            while it runs, but finishes in about half the clock cycles, so each answer costs less energy.</p>
@@ -222,8 +227,8 @@
         </div>
         ${tableToggle(["Resource", "Standard", "Ours 2:4", "Change"], a.rows.map(r => [r.name, r.std, r.ours, sgn(r.d, 1) + "%"]))}
         <p class="ch-note">Source: routed out-of-context implementation of each core, Vivado utilization report.
-          ${bu ? `The Stage B board demo (fc layer on the FPGA, both cores, UART, display) uses ${bu.lut.used} of ${bu.lut.avail.toLocaleString()} LUTs (${bu.lut.pct}%) ${tag("measured", bu.file)}.` : ""}
-          ${f.sc && f.sc.board ? `The whole-CNN board design uses ${f.sc.board.lut.used} of ${f.sc.board.lut.avail.toLocaleString()} LUTs (${f.sc.board.lut.pct}%) ${tag("measured", f.sc.board.lut.src)}.` : ""}</p>
+          ${bu ? `The Stage B board demo (fc layer on the FPGA, both cores, UART, display) uses ${bu.lut.used} of ${bu.lut.avail.toLocaleString()} LUTs (${bu.lut.pct}%) ${tag("vivado", bu.file)}.` : ""}
+          ${f.sc && f.sc.board ? `The whole-CNN board design uses ${f.sc.board.lut.used} of ${f.sc.board.lut.avail.toLocaleString()} LUTs (${f.sc.board.lut.pct}%) ${tag("vivado", f.sc.board.lut.src)}.` : ""}</p>
       </div>`;
   }
 
@@ -256,7 +261,7 @@
         <div class="sl" role="img" aria-label="Clock period split into longest path and slack">${rows.map(bar).join("")}</div>
         ${tableToggle(["Design", "Clock (ns)", "Longest path (ns)", "Setup slack (ns)"],
                       rows.map(r => [r.name, r.period, (r.period - r.slack).toFixed(3), sgn(r.slack, 3)]))}
-        <p class="ch-note">Source: Vivado timing summary after routing ${tag("measured", [t.board && t.board.src, t.stagec && t.stagec.src].filter(Boolean).join(", "))}.
+        <p class="ch-note">Source: Vivado timing summary after routing ${tag("vivado", [t.board && t.board.src, t.stagec && t.stagec.src].filter(Boolean).join(", "))}.
           The cores are timed alone at 6 ns; both board designs (Stage B: fc layer; whole CNN) run at 100 MHz.</p>
       </div>`;
   }
@@ -332,7 +337,7 @@
             <li><span><b>Reports \u2192 Timing \u2192 Report Timing Summary</b>: the worst slack matches the Timing tab.
                 <b>Reports \u2192 Report Utilization</b>: the counts match the Area tab.</span></li>
             <li><span><b>Window \u2192 Device</b> shows where the core sits on the chip. For the Stage B board design open <code>board/out/basys3_demo.dcp</code>; for the whole-CNN board design <code>board/out/stagec/basys3_stagec.dcp</code>.</span></li>
-            <li><span>Whole CNN: every number on the Whole CNN tab names its log line (hover the measured / computed tag); the copies are in <code>results/evidence/</code>.</span></li>
+            <li><span>Whole CNN: every number on the Whole CNN tab names its log line (hover the badge: measured on the board, Vivado report, simulation or computed); the copies are in <code>results/evidence/</code>.</span></li>
             <li><span>Power: the full Vivado power reports for every run are the <code>*_power.rpt</code> files in
                 <code>vivado_nn24</code> and <code>vivado_nn24/signoff</code>. Vivado reports them at the fast simulation clock;
                 the flow scales dynamic power to 100 MHz by the same factor for every design, so the percentages do not change.</span></li>
@@ -368,9 +373,9 @@
       <section class="page hw" aria-labelledby="hw-title">
         <div class="hw-top">
           <div>
-            <p class="kicker">Vivado \u00b7 after place and route \u00b7 ${hw.device} \u00b7 every number marked measured, computed or measured on the board</p>
+            <p class="kicker">Vivado \u00b7 after place and route \u00b7 ${hw.device} \u00b7 every number marked: measured on the board, Vivado report, simulation or computed</p>
             <h1 class="hw-title" id="hw-title">${head}</h1>
-            ${ce != null ? `<p class="hw-lead">${(-ce).toFixed(1)}% ${tag("computed", F.sc.energy.computed.equal_clock.how)} is computed from the Vivado power estimate (raw ${sgn(F.sc.energy.computed.raw_d_pct, 1)}% ${tag("measured", F.sc.energy.total.src)}, split to sparsity alone), not measured on the board.</p>` : ""}
+            ${ce != null ? `<p class="hw-lead">${(-ce).toFixed(1)}% ${tag("computed", F.sc.energy.computed.equal_clock.how)} is computed from the Vivado power estimate (raw ${sgn(F.sc.energy.computed.raw_d_pct, 1)}% ${tag("vivado", F.sc.energy.total.src)}, split to sparsity alone), not measured on the board.</p>` : ""}
           </div>
           <button class="btn btn-ghost btn-sm" id="hw-viv" type="button">See it in Vivado<span class="pulse"></span></button>
         </div>
@@ -483,5 +488,6 @@
   }
 
   page.cnnPanelHTML = () => (F ? cnnPanel(F) : "");     // offline tests (scripts/test_dashboard_v4.js)
+  page.panelHTML = (k) => (F ? { cnn: cnnPanel, energy: energyPanel, area: areaPanel, timing: timingPanel, accuracy: accuracyPanel }[k](F) : "");
   root.GKHWPAGE = page;
 })(window);

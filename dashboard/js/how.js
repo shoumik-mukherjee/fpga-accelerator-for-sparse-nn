@@ -83,7 +83,7 @@
       </div>`;
     },
     energy(n) {
-      if (n.saving == null) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the measured energy here.</p>`;
+      if (n.saving == null) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the Vivado energy estimate here.</p>`;
       return `<div class="eq how-eq">
         <div class="eq-t"><span>Power</span><b>×${n.pRatio.toFixed(2)}</b><small>more memory busy at once</small></div>
         <div class="eq-op" aria-hidden="true">×</div>
@@ -203,7 +203,7 @@
           <h2 class="ch-h">Now try it yourself.</h2>
           <div class="how-cta">
             <a class="btn" href="#/demo">Draw something<span class="pulse"></span></a>
-            <a class="btn btn-ghost" href="#/hardware">See the measured numbers<span class="pulse"></span></a>
+            <a class="btn btn-ghost" href="#/hardware">See the numbers<span class="pulse"></span></a>
           </div>
         </footer>
       </section>`;

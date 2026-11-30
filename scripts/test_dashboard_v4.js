@@ -269,6 +269,63 @@ function taglineTests() {
 }
 try { taglineTests(); } catch (e) { fails++; console.log("FAIL  tagline tests threw: " + e.stack); }
 
+// ---- 9. evidence badges: "measured" only ever means the board
+// allowed: board (MEASURED ON THE BOARD), vivado (VIVADO REPORT), sim (SIMULATION), computed (COMPUTED), and design (DESIGN,
+// constants fixed in the RTL/Python source; Pipeline page only, kept by the user's decision 2026-11-30)
+function badgeTests() {
+  const LABEL = { board: "measured on the board", vivado: "Vivado report", sim: "simulation", computed: "computed", design: "design" };
+  // 9a. source scan of every page script
+  const jsDir = P("dashboard", "js");
+  const bad = [];
+  for (const f of fs.readdirSync(jsDir).filter(n => n.endsWith(".js"))) {
+    const src = fs.readFileSync(path.join(jsDir, f), "utf8");
+    for (const mm of src.matchAll(/tag\("([a-z]+)"/g)) if (!LABEL[mm[1]]) bad.push(`${f}: tag("${mm[1]}")`);
+    if (/mtag measured/.test(src)) bad.push(`${f}: class "mtag measured"`);
+    if (f !== "pipeline.js" && /tag\("design"/.test(src)) bad.push(`${f}: design badge outside the Pipeline page`);
+  }
+  report("badges source", !bad.length, bad.length ? JSON.stringify(bad) : "every tag() kind is board / vivado / sim / computed (design on Pipeline only); no \"mtag measured\"");
+
+  // 9b. rendered pages
+  const ctx = { matchMedia: () => ({ matches: true }), sessionStorage: { getItem: () => null, setItem() {} },
+                GKICONS: { icon: (n) => n }, GKCNN: CNN };
+  ctx.window = ctx; vm.createContext(ctx);
+  for (const f of [["dashboard", "data", "model.js"], ["dashboard", "data", "hw.js"], ["dashboard", "js", "hardware.js"],
+                   ["dashboard", "js", "pipeline.js"], ["dashboard", "js", "how.js"]]) vm.runInContext(fs.readFileSync(P(...f), "utf8"), ctx);
+  const pages = { "hardware title": ctx.GKHWPAGE.render() };
+  for (const k of ["cnn", "energy", "area", "timing", "accuracy"]) pages["hardware " + k] = ctx.GKHWPAGE.panelHTML(k);
+  pages["pipeline"] = ctx.GKPIPE.render();
+  ctx.GKPIPE.captionsHTML().forEach((h, i) => { pages["pipeline step " + (i + 1)] = h; });
+  pages["how it works"] = ctx.GKHOW.render();
+  const count = {}, problems = [];
+  for (const [name, html] of Object.entries(pages)) {
+    for (const mm of html.matchAll(/<span class="mtag ([a-z]+)"[^>]*>([^<]*)<\/span>/g)) {
+      const [, kind, text] = mm;
+      count[kind] = (count[kind] || 0) + 1;
+      if (!LABEL[kind] || text !== LABEL[kind]) problems.push(`${name}: badge "${kind}" shows "${text}"`);
+    }
+    // "estimate" must not sit next to a board badge: same paragraph / list item / table row / line
+    for (const block of html.split(/<\/p>|<\/li>|<\/tr>|<br\s*\/?>|<\/h[1-6]>/)) {
+      if (!/class="mtag board"/.test(block)) continue;
+      const text = block.replace(/<[^>]*>/g, " ");
+      if (/estimat/i.test(text)) problems.push(`${name}: "estimate" next to a measured-on-the-board badge: ${text.replace(/\s+/g, " ").trim().slice(0, 120)}`);
+    }
+    if (/>measured<\/span>/.test(html)) problems.push(`${name}: plain "measured" badge`);
+  }
+  report("badges rendered", !problems.length && (count.board || 0) > 0,
+         problems.length ? problems.slice(0, 4).join(" | ") : `${Object.keys(pages).length} views, badges ${JSON.stringify(count)}, no plain "measured", no "estimate" beside a board badge`);
+
+  // 9c. the check itself catches both failure kinds
+  const probe = (html) => { const p = [];
+    if (/>measured<\/span>/.test(html)) p.push("plain");
+    for (const b of html.split(/<\/p>/)) if (/class="mtag board"/.test(b) && /estimat/i.test(b.replace(/<[^>]*>/g, " "))) p.push("estimate");
+    return p.join(","); };
+  report("badges check self-test", probe('<p>x <span class="mtag measured">measured</span></p>') === "plain" &&
+         probe('<p>a Vivado estimate <span class="mtag board">measured on the board</span></p>') === "estimate" &&
+         probe('<p>ok <span class="mtag board">measured on the board</span></p><p>estimate</p>') === "",
+         "detects a plain MEASURED badge and an estimate beside a board badge; ignores estimate in another paragraph");
+}
+try { badgeTests(); } catch (e) { fails++; console.log("FAIL  badge tests threw: " + e.stack); }
+
 browserTests().catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
   console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);
   process.exit(fails === 0 ? 0 : 1);

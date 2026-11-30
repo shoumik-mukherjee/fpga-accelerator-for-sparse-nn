@@ -230,3 +230,107 @@ The second line of the title ("25.6% less energy from sparsity.") and its comput
 **Tests [M]:** `node scripts/test_dashboard_v4.js` → `results/evidence/stagec_step7d_dashboard_tests.log`, exit code 0, **25/25 PASS**,
 0 FAIL, including `selftest: 64/64`. The checks now also forbid "37.6%" on the Welcome page, the How-it-works page and the Hardware title,
 and forbid "Basys 3, same answer" in the title. The layout has not been viewed in a browser.
+
+## Follow-up 4 (same day): evidence badges — "measured" only means the board
+Offline only; no board access. `cnn.js`, model data, RTL and Python are unchanged. The badge text is set in one place per page
+(`LABEL` in `hardware.js` and `pipeline.js`) and rendered uppercase by `.mtag`:
+
+| Badge (shown) | Class | Meaning |
+|---|---|---|
+| MEASURED ON THE BOARD | `board` | seen on the Basys 3 |
+| VIVADO REPORT | `vivado` | read from a Vivado report/log: power estimates, utilization, WNS/WHS |
+| SIMULATION | `sim` | from an xsim run |
+| COMPUTED | `computed` | arithmetic on the above |
+| DESIGN | `design` | a constant fixed in the RTL/Python source. **Pipeline page only; kept by the user's decision (2026-11-30)** |
+
+`tag()` now throws on any other kind. There is no plain "MEASURED" badge any more.
+
+### Every badge, before → after
+`hardware.js` (Hardware page):
+
+| Where | Number | Source | Before | After |
+|---|---|---|---|---|
+| Page lead line | raw −43.3% | `stagec_step6p_summary.log:402` | MEASURED | VIVADO REPORT |
+| Page lead line | 25.6% | `hw.js` computed.equal_clock | COMPUTED | COMPUTED |
+| Whole CNN hero | −25.6% from sparsity alone | computed.equal_clock | COMPUTED | COMPUTED |
+| Whole CNN hero | Bit-exact in simulation 20/20, 800 + 40, errs 0 | `stagec_step5b_sim.log:103` | (badge, no tag) | + SIMULATION |
+| Whole CNN hero | Verified on the Basys 3: 20/20, 800 scores, live drawing | `bringup_step18_uart_frames_rerun.log`, this file | MEASURED ON THE BOARD (gold "measured" class) | MEASURED ON THE BOARD (own paragraph, see note) |
+| Whole CNN list | −43.3% raw, 14,563 vs 8,251 nJ | `stagec_step6p_summary.log:402` | MEASURED | VIVADO REPORT |
+| Whole CNN list | −23.0% incl. static (mW) | computed.with_static; static from `*_power.rpt:37` | COMPUTED | COMPUTED |
+| Whole CNN list | clock 12.7 vs 6.2 mW | `stagec_step6p_summary.log:414,417` | MEASURED | VIVADO REPORT |
+| Whole CNN list | Phase I/II FC −30.3% | `signoff.log:994` | MEASURED | VIVADO REPORT |
+| Whole CNN note | both models run every layer | `stagec_step5b_sim.log:103` | MEASURED | SIMULATION |
+| Whole CNN note | 20/20 + 800 scores over UART + live drawing | `bringup_step18_uart_frames_rerun.log` | MEASURED ON THE BOARD | MEASURED ON THE BOARD |
+| Per-layer bar tooltips | nJ per layer | `stagec_step6p_summary.log:383-388` | text "(measured, …)" | text "(Vivado report, …)" |
+| Energy note | total nJ | `stagec_step6p_summary.log:402` | MEASURED | VIVADO REPORT |
+| Latency table | one model alone 47,325 / 39,728 cycles | `stagec_step6p_run1_killed_flow.log:2874,2881` (xsim `PWRC_BOUND` / `PWR_RESULT`) | MEASURED | SIMULATION |
+| Latency table | on the board 68,973 / 61,376 cycles, 689 / 613 µs | `bringup_step18_uart_frames_rerun.log` | MEASURED ON THE BOARD | MEASURED ON THE BOARD |
+| Latency table | conv2 layer cycles | `stagec_step5a_sim.log:93` | MEASURED | SIMULATION |
+| Latency table | one conv2 job cycles | `stagec_step2_sim.log:83` | MEASURED | SIMULATION |
+| Board design table | LUT / FF / DSP / BRAM | `stagec_step6_util.rpt:35,40,121,106` | MEASURED ×4 | VIVADO REPORT ×4 |
+| Board design table | WNS / WHS | `stagec_step6_timing.rpt:141` | MEASURED | VIVADO REPORT |
+| FC energy tab | −30.3% energy per inference | `signoff.log:994` | MEASURED | VIVADO REPORT |
+| Area tab | Stage B board LUTs | `board/out/util.rpt` | MEASURED | VIVADO REPORT |
+| Area tab | whole-CNN board LUTs | `stagec_step6_util.rpt:35` | MEASURED | VIVADO REPORT |
+| Timing tab | timing summary | `board/out/timing.rpt`, `stagec_step6_timing.rpt:141` | MEASURED | VIVADO REPORT |
+
+`pipeline.js` (Pipeline page):
+
+| Where | Number | Source | Before | After |
+|---|---|---|---|---|
+| Banner | one model alone 0.473 / 0.397 ms ("one real inference" → "one model alone") | `stagec_step6p_run1_killed_flow.log:2874,2881` | MEASURED | SIMULATION |
+| Step "conv2" | go → done cycles per job | `stagec_step2_sim.log:83` | MEASURED | SIMULATION |
+| Step "answer" | both models say "0" (image 0) | `bringup_step18_uart_frames_rerun.log:4` (+ sim `stagec_step6_sim.log:97`) | MEASURED (sim log only) | MEASURED ON THE BOARD |
+| Step "answer" | the 40 scores shown | `board/mem/scores.mem:1-40`, returned bit for bit by the board (step 18, score_errs=0) | MEASURED | MEASURED ON THE BOARD |
+| Step "answer" | 68973 / 61376 cycles on the board | `bringup_step18_uart_frames_rerun.log:4` (+ sim `stagec_step6_sim.log:97`) | MEASURED (sim log only) | MEASURED ON THE BOARD |
+| Step "answer" | 689 / 613 µs, +extra conv1 cycles | floor(cycles/100); cycles − one-model latency | COMPUTED | COMPUTED |
+| Step "energy" caption | per-layer nJ ("Dynamic energy per inference" → "… (Vivado power estimate)") | `stagec_step6p_summary.log:399-401` | MEASURED | VIVADO REPORT |
+| Step "energy" caption | raw −43.3% | `stagec_step6p_summary.log:402` | MEASURED | VIVADO REPORT |
+| Step "energy" caption | −25.6%, −23.0% | computed | COMPUTED | COMPUTED |
+| Energy legend | total nJ | `stagec_step6p_summary.log:402` | MEASURED | VIVADO REPORT |
+| Energy panel (animation) | raw total | `stagec_step6p_summary.log:402` | MEASURED | VIVADO REPORT |
+| Energy panel (animation) | clock-tree mW | `stagec_step6p_summary.log:414,417` | MEASURED | VIVADO REPORT |
+| Frame counter / UART time | bytes, ms | `basys3_stagec.v:9`, 787 × 10 / 115200 | COMPUTED | COMPUTED |
+| 16 + 2 call sites | pixels, grid, baud, lanes, beats, positions, channels, pool order | RTL / Python lines | DESIGN | DESIGN (unchanged, user decision) |
+
+Other text:
+- The Hardware kicker now reads "every number marked: measured on the board, Vivado report, simulation or computed".
+- The Vivado-steps hint now reads "hover the badge: measured on the board, Vivado report, simulation or computed".
+- Pipeline banner: "Live whole-CNN board link: Phase 3." (stale) → "On the board both models share it; the live whole-CNN board
+  link is the Demo page (Stage C bitstream, v4)."
+- How it works: "show the measured energy here" → "show the Vivado energy estimate here"; button "See the measured numbers" →
+  "See the numbers". This page has no badges.
+- Demo and Welcome pages have no badges, and no text there calls a Vivado or simulation number "measured".
+
+Layout fix found by the new test: the two Whole CNN badge lines ("Bit-exact in simulation", "Verified on the Basys 3") were inline,
+so the board badge sat in the same block as the next list item, "−43.3% raw Vivado dynamic energy estimate". Each line is now its own
+`<p class="hw-badges">`.
+
+CSS (`app.css`): `.mtag.measured` → `.mtag.board` (same gold), new `.mtag.vivado` (violet) and `.mtag.sim` (green). `.mtag.computed` and
+`.mtag.design` are unchanged.
+
+### Proposal for CLAUDE.md (not applied)
+Replace the "Honesty" rule in §5 with:
+> - Honesty: label every number with exactly one of
+>   **MEASURED ON THE BOARD** (seen on the Basys 3; cite the log or say "reported by the user"),
+>   **VIVADO REPORT** (read from a Vivado report/log: power and energy estimates, utilization, WNS/WHS; cite file:line),
+>   **SIMULATION** (from an xsim run: bit-exact checks, cycle counts, latency; cite the log line),
+>   **COMPUTED** (arithmetic on the above; state the formula and inputs), or
+>   **DESIGN** (a constant fixed in the RTL/Python source; cite file:line).
+>   Never call a Vivado or simulation number "measured", and never put "estimate" next to MEASURED ON THE BOARD.
+>   Never invent or estimate numbers and present them as results.
+
+### Tests [M]
+`node scripts/test_dashboard_v4.js` → `results/evidence/stagec_step7e_dashboard_tests.log`, exit code 0, **28/28 PASS**, 0 FAIL,
+including `selftest: 64/64`. The new tests:
+- `badges source`: scans every `dashboard/js/*.js`. Allows only board / vivado / sim / computed kinds (design on Pipeline only), and no
+  `mtag measured`.
+- `badges rendered`: 16 rendered views (Hardware title + 5 tabs, Pipeline banner + every step caption, How it works). The badges
+  seen were `{"computed":10,"vivado":17,"sim":7,"board":6,"design":17}`. There was no plain "measured" badge, and no "estimate" in the
+  same paragraph, list item, table row or line as a board badge.
+- `badges check self-test`: the check catches both failure kinds.
+
+The first run of `badges rendered` failed on the inline-badge layout above, and passed after the fix.
+
+Not covered by the rendered test: the Pipeline animation panels that are written into the DOM while it plays (energy total, clock mW,
+frame counter). Those are checked by the source scan only. Nothing has been viewed in a browser.
