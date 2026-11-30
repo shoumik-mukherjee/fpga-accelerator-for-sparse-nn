@@ -101,7 +101,13 @@ Measured-result sources: `vivado_nn24/*_power.rpt`, `*_util.rpt`, `*_timing.rpt`
 ## 5. Rules
 - RTL must be synthesizable Verilog: no latches, aim for 0 synthesis warnings.
 - Every RTL change is followed by the regression (`python scripts/regress.py`); results stay bit-exact vs the NumPy golden model.
-- Honesty: label every number as **measured** (cite the report/log file it came from) or **expected**.
+- Honesty: label every number with exactly one of
+  **MEASURED ON THE BOARD** (seen on the Basys 3; cite the log or say "reported by the user"),
+  **VIVADO REPORT** (read from a Vivado report/log: power and energy estimates, utilization, WNS/WHS; cite file:line),
+  **SIMULATION** (from an xsim run: bit-exact checks, cycle counts, latency; cite the log line),
+  **COMPUTED** (arithmetic on the above; state the formula and inputs), or
+  **DESIGN** (a constant fixed in the RTL/Python source; cite file:line).
+  Never call a Vivado or simulation number "measured", and never put "estimate" next to MEASURED ON THE BOARD.
   Never invent or estimate numbers and present them as results.
 - Work one step at a time. After each step, stop and report what changed and what was verified.
 - Never `git push`, merge, rebase, or delete branches without explicit OK. Commit only when asked.

@@ -177,12 +177,12 @@ def parse_stagec():
     sc["bitexact"] = {"images": int(m.group(1)), "scores": int(m.group(2)), "preds": int(m.group(3)),
                       "errs": int(m.group(4)), "pass": m.group(5) == "PASS", "src": s,
                       "correct": {"dense": int(m2.group(1)), "s24": int(m2.group(3)), "of": int(m2.group(2))}, "src_correct": s2}
-    # 2. latency, one inference per model (cycle where the last layer is done; 10 ns clock)
-    flows = {1: [EV + "/stagec_step6p_run1_killed_flow.log", EV + "/stagec_step6p_m1_flow.log"],
-             2: [EV + "/stagec_step6p_run1_killed_flow.log", EV + "/stagec_step6p_m2_power.log"]}
+    # 2. latency, one model alone (SIMULATION: cycle where the last layer is done; 10 ns clock), from the step-6p
+    #    summary line "layer windows (cycles, c1 c2 fc done): MODE=1: ... | MODE=2: ..."
     lat = {}
     for mode, key in ((1, "dense"), (2, "s24")):
-        m, s = grab(flows[mode], r"PWRC_BOUND: mode=%d c1=(\d+) c2=(\d+) fc=(\d+) done=(\d+)" % mode)
+        m, s = grab([EV + "/stagec_step6p_summary.log"],
+                    r"layer windows \(cycles, c1 c2 fc done\):.*MODE=%d: (\d+) (\d+) (\d+) (\d+)" % mode)
         cyc = int(m.group(4))
         lat[key] = {"cycles": cyc, "ms": cyc * sc["clock_ns"] * 1e-6, "src": s}
     sc["latency"] = lat

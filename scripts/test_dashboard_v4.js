@@ -326,6 +326,18 @@ function badgeTests() {
 }
 try { badgeTests(); } catch (e) { fails++; console.log("FAIL  badge tests threw: " + e.stack); }
 
+// ---- 10. single-model latency (SIMULATION) is cited to the step-6p summary line that holds both done cycles
+{
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(P("dashboard", "data", "hw.js"), "utf8"), ctx);
+  const lat = ctx.window.GK_HW.stagec.latency, want = "results/evidence/stagec_step6p_summary.log:345";
+  const line = fs.readFileSync(P("results", "evidence", "stagec_step6p_summary.log"), "utf8").split(/\r?\n/)[344] || "";
+  const ok = lat.dense.src === want && lat.s24.src === want && lat.dense.cycles === 47325 && lat.s24.cycles === 39728 &&
+             /MODE=1: \d+ \d+ \d+ 47325\b/.test(line) && /MODE=2: \d+ \d+ \d+ 39728\b/.test(line);
+  report("latency citation", ok, `hw.js ${lat.dense.cycles}/${lat.s24.cycles} cycles cite ${lat.dense.src}, ${lat.s24.src}; line 345 done = ` +
+         ((line.match(/MODE=1: \d+ \d+ \d+ (\d+)/) || [])[1]) + "/" + ((line.match(/MODE=2: \d+ \d+ \d+ (\d+)/) || [])[1]));
+}
+
 browserTests().catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
   console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);
   process.exit(fails === 0 ? 0 : 1);

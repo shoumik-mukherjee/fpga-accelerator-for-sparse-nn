@@ -334,3 +334,20 @@ The first run of `badges rendered` failed on the inline-badge layout above, and 
 
 Not covered by the rendered test: the Pipeline animation panels that are written into the DOM while it plays (energy total, clock mW,
 frame counter). Those are checked by the source scan only. Nothing has been viewed in a browser.
+
+## Follow-up 5 (same day): latency citation, CLAUDE.md honesty rule
+- **Single-model latency, re-cited [SIMULATION]:** the source was `stagec_step6p_run1_killed_flow.log:2874,2881` and is now
+  **`results/evidence/stagec_step6p_summary.log:345`**. I verified that line before changing anything: "layer windows (cycles, c1 c2 fc done):
+  MODE=1: 21649 45666 47324 **47325** | MODE=2: 21649 38666 39727 **39728**". So it holds both done cycles (47,325 / 39,728).
+  - The change is in `scripts/export_dash.py`, which now reads that summary line. `dashboard/data/hw.js` was regenerated with
+    `python scripts/export_dash.py`.
+  - A field-by-field diff of `hw.js` shows only three changes: `generated` (2026-11-28 06:59 → 2026-11-30 13:37) and
+    `stagec.latency.{dense,s24}.src`. The cycle values and every other field are unchanged.
+  - This affects the Hardware latency row, the Pipeline banner, and the Pipeline "extra conv1 cycles" tooltip, which all read this source.
+  - The Follow-up 4 table above still names the old file; this entry supersedes it.
+- **CLAUDE.md §5:** the old "Honesty:" rule (measured / expected) is replaced with the five-label rule exactly as proposed in Follow-up 4.
+  Only that change is committed. The user's two other uncommitted CLAUDE.md edits are still uncommitted: the "Stage C dumps + check"
+  heading line and the utilization rule.
+- **Tests [SIMULATION of the page code, offline]:** `node scripts/test_dashboard_v4.js` → `results/evidence/stagec_step7f_dashboard_tests.log`,
+  exit code 0, **29/29 PASS**, 0 FAIL, including `selftest: 64/64`. The new test `latency citation` checks that both `hw.js` latency
+  sources are `stagec_step6p_summary.log:345` and that the line's done cycles are 47325 / 39728.

@@ -1,0 +1,33 @@
+      image 0: page frame 787 bytes, chk 98 | board_frame.py: frame image 0: 787 bytes, chk 98
+PASS  frame: 20/20 images byte-identical to board_frame.py --build-only
+PASS  q0: page == board == python for 256/256 pixel values
+PASS  model: cnn.js on sc_pix.mem == scores.mem + expect.mem for 20/20 images (40 scores + 2 preds each)
+PASS  fake-board accept: 20/20 good replies accepted with exact preds, cycles 68973/61376 and 40 scores
+      (golden scores include negatives, min -66572: signed decoding exercised)
+      status-01 reply: 5a 01 00 00 ... 00 01 (171 B)
+PASS  fake-board reject status 01: parser -> "board-checksum" (want "board-checksum")
+PASS  fake-board reject corrupted checksum: parser -> "checksum" (want "checksum")
+PASS  selftest: 64/64 images bit-exact
+PASS  wording v4 board, agree: has 5 phrases, none of 2 forbidden
+PASS  wording v4 board, differ: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, agree: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, differ: has 2 phrases, none of 1 forbidden
+PASS  wording sim, agree: has 2 phrases, none of 2 forbidden
+PASS  hardware headline: has 5 phrases, none of 3 stale
+PASS  hardware cnn tab: has 9 phrases, none of 2 stale
+PASS  tagline MACs: on chip: conv1 48672 + conv2 115200 + fc 8000 = 171872 dense, 110272 2:4, -35.8% (plan rows agree: true)
+PASS  tagline accuracy: mix20_eval.log:10 = "integer-only (board / dashboard / Stage C arithmetic):  dense 94.64%   2:4 94.45%"
+PASS  tagline welcome (app.js source): has 4 phrases, none of 4 stale
+PASS  tagline how-it-works (rendered): has 3 phrases, none of 3 stale
+PASS  badges source: every tag() kind is board / vivado / sim / computed (design on Pipeline only); no "mtag measured"
+PASS  badges rendered: 16 views, badges {"computed":10,"vivado":17,"sim":7,"board":6,"design":17}, no plain "measured", no "estimate" beside a board badge
+PASS  badges check self-test: detects a plain MEASURED badge and an estimate beside a board badge; ignores estimate in another paragraph
+PASS  latency citation: hw.js 47325/39728 cycles cite results/evidence/stagec_step6p_summary.log:345, results/evidence/stagec_step6p_summary.log:345; line 345 done = 47325/39728
+PASS  browser v4 connect: protocol 4, stage "Stage C whole CNN (v4)", classes 20
+PASS  browser v4 classifyPixels: 20/20 stored images through the mocked port, exact
+PASS  browser v4 rejects v3 call: classify() (A5 01) refused on a v4 board
+PASS  browser v4 dropped byte: reply with one byte lost -> "timeout" (no board answer returned)
+PASS  browser v3 connect: stage "Stage A/B (v3)"
+PASS  browser v3 rejects pixel call: classifyPixels() refused on a v3 board
+PASS  browser unknown version: connect -> "bad-version:5", connected=false
+ALL PASS
