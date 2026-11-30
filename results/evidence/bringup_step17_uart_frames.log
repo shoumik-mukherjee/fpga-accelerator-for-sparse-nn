@@ -1,0 +1,26 @@
+board_frame.py: port COM15 115200 8N1 | pixels board/mem/sc_pix.mem | golden board/mem/scores.mem + expect.mem | cycles exp 68973/61376
+ping    : 5a 00 47 4b 04 14 aa
+ping OK : version 04, 20 classes
+img0  OK   | label  0 pred  0/ 0 | cyc 68973/61376 | 40 scores match | 96 ms
+img1  OK   | label  1 pred  1/ 1 | cyc 68973/61376 | 40 scores match | 95 ms
+img2  OK   | label  2 pred  2/ 2 | cyc 68973/61376 | 40 scores match | 97 ms
+img3  OK   | label  3 pred  3/ 3 | cyc 68973/61376 | 40 scores match | 95 ms
+img4  OK   | label  4 pred  4/ 4 | cyc 68973/61376 | 40 scores match | 96 ms
+img5  OK   | label  5 pred  5/ 5 | cyc 68973/61376 | 40 scores match | 96 ms
+img6  OK   | label  6 pred  6/ 6 | cyc 68973/61376 | 40 scores match | 96 ms
+img7  OK   | label  7 pred  7/ 7 | cyc 68973/61376 | 40 scores match | 96 ms
+img8  OK   | label  8 pred  8/ 8 | cyc 68973/61376 | 40 scores match | 96 ms
+img9  OK   | label  9 pred  9/ 9 | cyc 68973/61376 | 40 scores match | 96 ms
+img10 OK   | label 10 pred 10/10 | cyc 68973/61376 | 40 scores match | 96 ms
+img11 OK   | label 11 pred 11/11 | cyc 68973/61376 | 40 scores match | 96 ms
+img12 OK   | label 12 pred 12/12 | cyc 68973/61376 | 40 scores match | 96 ms
+img13 OK   | label 13 pred 13/13 | cyc 68973/61376 | 40 scores match | 96 ms
+img14 OK   | label 14 pred 14/14 | cyc 68973/61376 | 40 scores match | 96 ms
+img15 OK   | label 15 pred 15/15 | cyc 68973/61376 | 40 scores match | 96 ms
+img16 OK   | label 16 pred 16/16 | cyc 68973/61376 | 40 scores match | 96 ms
+img17 OK   | label 17 pred 17/17 | cyc 68973/61376 | 40 scores match | 96 ms
+img18 OK   | label 18 pred 18/18 | cyc 68973/61376 | 40 scores match | 95 ms
+img19 OK   | label 19 pred 19/19 | cyc 68973/61376 | 40 scores match | 96 ms
+neg   OK   | bad-checksum frame (img5, chk inverted) -> status 01, payload all zero, extra bytes in 0.5 s: 0
+follow OK   | img13 after the bad frame -> status 00 pred 13/13 cyc 68973/61376, 40 scores match
+images=20 score_errs=0 pred_errs=0 cyc_errs=0 neg_errs=0
