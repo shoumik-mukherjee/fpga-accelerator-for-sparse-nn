@@ -127,6 +127,7 @@ Offline tests (no board): `python scripts/test_board_up.py` (port picker), `tcls
 - Never `git push`, merge, rebase, or delete branches without explicit OK. Commit only when asked.
 - Do not program the board or open the hardware manager unless asked.
 - Keep explanations short; prefer showing the command and the result.
+- Utilization numbers come from the util report's `Slice LUTs` and `Block RAM Tile` rows, not from cell counts (`BOARDC_BUILD`/`*_summary.txt` count LUT/RAMB primitives).
 - Stage C: `accel_top` writes a weight row and a data row on the same `ld_we`. Every activation load must point
   `ld_addr_w` at the reserved unused row (currently 2047); step 5's TB must check weight rows are unchanged.
 
