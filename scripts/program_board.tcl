@@ -19,10 +19,13 @@ puts "PROGRAM_BIT: $bit"
 open_hw_manager
 if {[catch {connect_hw_server -url localhost:3121} e]} { fail "cannot start/connect hw_server on localhost:3121: $e" }
 
+# any Basys 3: take the single Digilent JTAG target, whatever its serial number
 set targets [get_hw_targets -quiet]
-if {[llength $targets] == 0} { fail "no JTAG target found (is the Basys 3 plugged in and switched on?)" }
-set tgt [lindex [concat [lsearch -all -inline $targets *Digilent*] $targets] 0]
-puts "PROGRAM_TARGET: $tgt (of [llength $targets])"
+set digi [lsearch -all -inline $targets *Digilent*]
+if {[llength $digi] == 0} { fail "no Digilent JTAG target found (is the Basys 3 plugged in and switched on?); targets seen: [expr {[llength $targets] ? $targets : {none}}]" }
+if {[llength $digi] > 1} { fail "[llength $digi] Digilent JTAG targets found ($digi); connect only one board" }
+set tgt [lindex $digi 0]
+puts "PROGRAM_TARGET: $tgt"
 current_hw_target $tgt
 if {[catch {open_hw_target} e]} {
     fail "cannot open target $tgt: $e -- if the Vivado Hardware Manager GUI has it open, close the target there (or close Vivado) and rerun"

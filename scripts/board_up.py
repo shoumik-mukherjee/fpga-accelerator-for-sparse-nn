@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """scripts/board_up.py -- one command to (re)program the Basys 3 and check it answers. For demos.
 
-Steps:
+Steps (any Basys 3: no serial numbers or COM names are hard-coded):
+  0. find the board's USB-UART: the one serial port with USB vendor ID 0403 (FTDI; the Basys 3 uses an FT2232),
+     unless --port is given (listing ports does not open them)
   1. refuse if another Vivado is running (a Hardware Manager GUI may hold the JTAG target; close it first)
-  2. vivado -mode batch -source scripts/program_board.tcl -tclargs <bit>   (JTAG/SRAM only, never the QSPI flash)
+  2. vivado -mode batch -source scripts/program_board.tcl -tclargs <bit>   (JTAG/SRAM only, never the QSPI flash;
+     takes the single Digilent JTAG target)
   3. scripts/board_ping.py --port <port>, and check the design version: 04 for basys3_stagec.bit, 03 for basys3_demo.bit
 Prints one final line: "BOARD READY (version NN, M classes)" or "BOARD NOT READY: <failing step>". Exit 0 only if ready.
 
-  python scripts/board_up.py [--bit board/out/stagec/basys3_stagec.bit] [--port COM15] [--vivado D:\\vivado\\2026.1\\Vivado]
+  python scripts/board_up.py [--bit board/out/stagec/basys3_stagec.bit] [--port COMn] [--vivado D:\\vivado\\2026.1\\Vivado]
 """
 import argparse
 import os
@@ -30,6 +33,31 @@ def other_vivado():
             for l in out.splitlines() if re.match(r'"vivado\.exe"', l, re.I)]
 
 
+FTDI_VID = 0x0403
+
+
+def pick_port(ports, override=None):
+    """-> (port name, None) or (None, error). `ports`: pyserial list_ports.comports() entries (need .device, .vid,
+    .description). Pure function (no I/O), unit-tested in scripts/test_board_up.py."""
+    if override:
+        return override, None
+    ftdi = [p for p in ports if getattr(p, "vid", None) == FTDI_VID]
+    if not ftdi:
+        seen = ", ".join("%s (%s)" % (p.device, p.description) for p in ports) or "no serial ports at all"
+        return None, "no FTDI (USB VID 0403) serial port found; is the Basys 3 plugged in? Ports seen: " + seen
+    if len(ftdi) > 1:
+        return None, "%d FTDI serial ports found (%s); connect only one board or give --port" % (
+            len(ftdi), ", ".join(p.device for p in ftdi))
+    return ftdi[0].device, None
+
+
+def detect_port(override=None):
+    if override:
+        return override, None
+    from serial.tools import list_ports
+    return pick_port(list(list_ports.comports()))
+
+
 def done(ok, msg):
     print(("BOARD READY " if ok else "BOARD NOT READY: ") + msg)
     return 0 if ok else 1
@@ -38,7 +66,7 @@ def done(ok, msg):
 def main():
     ap = argparse.ArgumentParser(description="Program the Basys 3 over JTAG and ping it.")
     ap.add_argument("--bit", default=DEFAULT_BIT)
-    ap.add_argument("--port", default="COM15")
+    ap.add_argument("--port", help="override the auto-detected FTDI port (e.g. COM15)")
     ap.add_argument("--vivado", default=r"D:\vivado\2026.1\Vivado")
     ap.add_argument("--expect-version", type=lambda s: int(s, 0), help="default: 4 for *stagec*, 3 for basys3_demo.bit")
     a = ap.parse_args()
@@ -52,6 +80,11 @@ def main():
     want = a.expect_version or (4 if "stagec" in name else 3 if name == "basys3_demo.bit" else None)
     if want is None:
         return done(False, "step 0 (arguments): unknown bitstream %s, give --expect-version" % name)
+
+    port, perr = detect_port(a.port)                       # before JTAG: no point programming a board we cannot ping
+    if perr:
+        return done(False, "step 0 (serial port): " + perr)
+    print("serial port: %s%s" % (port, " (--port)" if a.port else " (auto-detected, USB VID 0403)"))
 
     busy = other_vivado()
     if busy:
@@ -86,8 +119,8 @@ def main():
 
     # ---- step 3: ping over USB-UART
     time.sleep(1.0)
-    print("step 3: ping on %s ..." % a.port)
-    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "board_ping.py"), "--port", a.port],
+    print("step 3: ping on %s ..." % port)
+    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "board_ping.py"), "--port", port],
                        capture_output=True, text=True, timeout=30)
     for l in q.stdout.splitlines():
         print("  " + l)

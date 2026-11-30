@@ -1,0 +1,10 @@
+PASS  none                         -> port=None err='no FTDI (USB VID 0403) serial port found; is the Basys 3 plugged in? Ports seen: no serial ports at all'
+PASS  one (Basys 3)                -> port='COM15' err=None
+PASS  one among others             -> port='COM15' err=None
+PASS  two boards                   -> port=None err='2 FTDI serial ports found (COM15, COM22); connect only one board or give --port'
+PASS  Bluetooth only               -> port=None err='no FTDI (USB VID 0403) serial port found; is the Basys 3 plugged in? Ports seen: COM3 (Standard Serial over Bluetooth link (COM3)), COM4 (Standard Serial over Bluetooth link (COM4))'
+PASS  non-FTDI USB only            -> port=None err='no FTDI (USB VID 0403) serial port found; is the Basys 3 plugged in? Ports seen: COM7 (Silicon Labs CP210x (COM7))'
+PASS  override wins (none)         -> port='COM9' err=None
+PASS  override wins (two)          -> port='COM22' err=None
+PASS  detect_port (stubbed list)   -> ('COM15', None)
+ALL PASS

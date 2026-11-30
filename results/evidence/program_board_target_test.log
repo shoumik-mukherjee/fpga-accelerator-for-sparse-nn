@@ -1,0 +1,18 @@
+== case none
+PROGRAM_BIT: D:/Shoumik/wt-phase3/board/out/stagec/basys3_stagec.bit
+PROGRAM_ERROR: no Digilent JTAG target found (is the Basys 3 plugged in and switched on?); targets seen: none
+exit 1
+== case one
+PROGRAM_BIT: D:/Shoumik/wt-phase3/board/out/stagec/basys3_stagec.bit
+PROGRAM_TARGET: localhost:3121/xilinx_tcf/Digilent/ABC123
+STUB current_hw_target localhost:3121/xilinx_tcf/Digilent/ABC123
+STUB_STOP: open_hw_target reached (target chosen); stopping before any JTAG access
+exit 0
+== case two
+PROGRAM_BIT: D:/Shoumik/wt-phase3/board/out/stagec/basys3_stagec.bit
+PROGRAM_ERROR: 2 Digilent JTAG targets found (localhost:3121/xilinx_tcf/Digilent/ABC123 localhost:3121/xilinx_tcf/Digilent/XYZ789); connect only one board
+exit 1
+== case other_only
+PROGRAM_BIT: D:/Shoumik/wt-phase3/board/out/stagec/basys3_stagec.bit
+PROGRAM_ERROR: no Digilent JTAG target found (is the Basys 3 plugged in and switched on?); targets seen: localhost:3121/xilinx_tcf/Xilinx/000013ca2b4501
+exit 1

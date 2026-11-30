@@ -104,9 +104,13 @@ If the board is power-cycled or the USB drops (JTAG programming is volatile; fla
 & D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe scripts/board_up.py                                # Stage C (default)
 & D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe scripts/board_up.py --bit board/out/basys3_demo.bit # Stage A/B
 ```
-It programs over JTAG (SRAM only, never the QSPI flash) with `scripts/program_board.tcl`, pings COM15 and ends with
-`BOARD READY (version 04, 20 classes)` or the failing step. Close the dashboard first (it holds COM15) and any Vivado
-Hardware Manager (it may hold the JTAG target); `board_up.py` refuses to run while another Vivado is open.
+It works with any Basys 3: no serial number or COM name is hard-coded. It auto-detects the board's USB-UART (the one
+serial port with USB vendor ID 0403, FTDI; `--port COMn` overrides) and programs the single Digilent JTAG target over
+JTAG (SRAM only, never the QSPI flash) with `scripts/program_board.tcl`. Then it pings and ends with
+`BOARD READY (version 04, 20 classes)` or the failing step. It fails clearly on zero or several FTDI ports / Digilent
+targets (connect only one board). Close the dashboard first (it holds the COM port) and any Vivado Hardware Manager
+(it may hold the JTAG target); `board_up.py` refuses to run while another Vivado is open.
+Offline tests (no board): `python scripts/test_board_up.py` (port picker), `tclsh scripts/test_program_board.tcl <none|one|two|other_only>` (target choice).
 
 ## 5. Rules
 - RTL must be synthesizable Verilog: no latches, aim for 0 synthesis warnings.
