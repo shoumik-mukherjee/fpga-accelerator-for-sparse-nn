@@ -9,6 +9,10 @@ Labels:
 - **[E]** = expected.
 - **[calc]** = computed.
 
+> **Primary log: `results/evidence/bringup_step18_uart_frames_rerun.log`**. It is the user's clean rerun of `scripts/board_frame.py` after a USB drop, a power cycle and a Stage C reprogram. Result: `images=20 score_errs=0 pred_errs=0 cyc_errs=0 neg_errs=0` (its line 26).
+> That file is **UTF-16LE with BOM and CRLF** (PowerShell 5.1 `Tee-Object`), committed unmodified. Read it with `Get-Content`, or `iconv -f UTF-16 -t UTF-8`.
+> `bringup_step17_uart_frames.log` (below) is the first run. It was restored after a conversion mistake, so treat it as secondary.
+
 ## Result
 **PASS [HW-me]:**
 - All 20 frames returned status 00.
