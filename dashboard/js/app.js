@@ -44,6 +44,9 @@
 
   // ---------------------------------------------------------------- guide: five steps, one at a time
   const I = (n, c) => window.GKICONS.icon(n, c);
+  // measured on the Basys 3 (Stage C bitstream): time until each model finishes, both models sharing the board
+  const RACE = { d: 68973, s: 61376, src: "results/evidence/bringup_step18_uart_frames_rerun.log (UTF-16); results/evidence/bringup_step16_stagec_hw.md" };
+  const ACC = () => { const a = window.GK_HW && window.GK_HW.accuracy; return a ? `${a.mix20.s24.toFixed(2)}% vs ${a.mix20.dense.toFixed(2)}%` : "94.45% vs 94.64%"; };
   const DOODLES = ["house", "sun", "fish", "car", "star", "clock", "tree", "apple", "flower", "smiley face"];
   const steps = [
     { short: "Plug in", title: "Plug in the board",
@@ -51,9 +54,12 @@
              Slide the power switch to <b>ON</b>. A red power light comes on.`,
       art: () => `<div class="art-pair">${I("usb", "art-ico")}${I("board", "art-ico")}</div>` },
     { short: "Program", title: "Load the design",
-      body: `In Vivado open <b>Hardware Manager</b>, click <b>Open target</b>, then <b>Auto connect</b>, then
-             <b>Program device</b> and choose <code>board\\out\\basys3_demo.bit</code>. When it finishes, the display on the board shows four dashes.`,
-      art: () => `<div class="art-pair">${I("chip", "art-ico")}<div class="seg-demo" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>` },
+      body: `Close any Vivado Hardware Manager. Then, in a PowerShell window in the project folder, run
+             <code>python scripts/board_up.py</code>. It loads the whole-CNN design (Stage C) over the cable and checks that the board answers.
+             Wait for the last line: <b>BOARD READY (version 04, 20 classes)</b>.`,
+      art: () => `<div class="art-pair">${I("chip", "art-ico")}<pre class="term-demo" aria-hidden="true">&gt; python scripts/board_up.py
+...
+<b>BOARD READY (version 04, 20 classes)</b></pre></div>` },
     { short: "Connect", title: "Connect this page to the board",
       body: `On the Demo page, press <b>Connect board</b> and pick the port called <b>USB Serial Port</b>. The status turns gold.
              No board with you? Skip this step: the demo runs in simulation mode with exactly the same answers.`,
@@ -63,11 +69,13 @@
       art: () => `<div class="doodle-grid">${DOODLES.map(n => `<figure>${I(n)}<figcaption>${n}</figcaption></figure>`).join("")}</div>` },
     { short: "Read", title: "Read the answer",
       body: `The board reads your drawing twice: once with the standard model, once with our 2:4 model.
-             They usually give the same answer, but not always: the 2:4 model is slightly different (accuracy 94.45% vs 94.64%).
-             With the fc layer on the FPGA the 2:4 core needs about half the clock cycles; with the whole CNN on the FPGA it finishes 11% sooner.`,
-      art: () => `<div class="race-demo" aria-hidden="true">
-                    <div class="race-row"><span>Standard</span><i class="rbar dim" style="--w:100%"></i><b>1227</b></div>
-                    <div class="race-row"><span>Ours, 2:4</span><i class="rbar gold" style="--w:51%"></i><b>630</b></div>
+             They usually give the same answer, but not always: the 2:4 model is slightly different (accuracy ${ACC()}).
+             With both models sharing the board, the 2:4 model finishes ${Math.round(100 * (1 - RACE.s / RACE.d))}% sooner.`,
+      art: () => `<div class="race-demo">
+                    <div class="race-row" aria-hidden="true"><span>Standard</span><i class="rbar dim" style="--w:100%"></i><b>${RACE.d.toLocaleString("en-US")}</b></div>
+                    <div class="race-row" aria-hidden="true"><span>Ours, 2:4</span><i class="rbar gold" style="--w:${(100 * RACE.s / RACE.d).toFixed(1)}%"></i><b>${RACE.s.toLocaleString("en-US")}</b></div>
+                    <p class="race-cap">clock cycles until each model finishes, both models sharing the board
+                      <span class="mtag board" title="${RACE.src}">measured on the board</span></p>
                   </div>` }
   ];
   let stepIx = 0;
@@ -131,7 +139,7 @@
         const len = el.getTotalLength ? el.getTotalLength() : 200;
         G.fromTo(el, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut", delay: .15 });
       });
-      G.from(box.querySelectorAll(".doodle-grid figure, .race-row, .chip-status, .seg-demo"),
+      G.from(box.querySelectorAll(".doodle-grid figure, .race-row, .race-cap, .chip-status, .term-demo"),
              { y: 14, autoAlpha: 0, duration: .5, stagger: .05, delay: .2, ease: "power2.out" });
       G.from(box.querySelectorAll(".race-row .rbar"), { width: 0, duration: 1.1, stagger: .25, delay: .45, ease: "power3.out" });
     };

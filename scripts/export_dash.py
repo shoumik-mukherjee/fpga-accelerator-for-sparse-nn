@@ -23,6 +23,8 @@ ACCURACY = {
     "source": "python/cnn_24.py, INT8 integer model (IntNet) on the held-out test set",
     "mnist": {"dense": 97.58, "s24": 97.83},
     "mix20": {"dense": 94.64, "s24": 94.45, "kind": 99.59},
+    "src": {"mnist": "results/evidence/mnist_eval.log:10", "mix20": "results/evidence/mix20_eval.log:10",
+            "kind": "results/evidence/mix20_eval.log:13"},
 }
 
 
@@ -239,9 +241,49 @@ def parse_stagec():
     # Phase I/II result (FC layer only), kept as a separate line
     m, s = grab([EV + "/signoff.log", "vivado_nn24/signoff.log"], r"mean energy saving s24base vs fbase \(with glitches\):\s*([-+\d.]+)%")
     sc["fc_result"] = {"d_pct": float(m.group(1)), "src": s}
-    sc["live_board"] = "Phase 3: the live board link (USB-UART) still runs the Stage B bitstream (FC layer on the FPGA); " \
-                       "the whole-CNN bitstream gets its live link in Phase 3."
+    # clock-adjusted energy (scripts/clock_adjusted_energy.py): the 2:4 build is charged the dense build's clock power
+    # per layer (mean Clocks row over the 20 SDF images); the dashboard shows these, with the raw values beside them
+    ca = EV + "/clock_adjusted_energy.md"
+    adj = {"layers": {}}
+    for L in ("conv1", "conv2", "fc"):
+        m, s = grab([ca], r"^\|\s*%s\s*\|\s*[\d.]+\s*\|\s*[\d.]+\s*\|\s*([-+\d.]+)%%\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*\*\*([-+\d.]+)%%\*\*" % L)
+        adj["layers"][L] = {"raw_pct": float(m.group(1)), "p_adj_mw": float(m.group(2)), "nj": float(m.group(3)),
+                            "d_pct": float(m.group(4)), "src": s}
+    m, s = grab([ca], r"^\|\s*total dynamic\s*\|.*\*\*([-+\d.]+)%\*\*")
+    adj["total_dyn"] = {"d_pct": float(m.group(1)), "src": s}
+    m, s = grab([ca], r"^\|\s*total incl\. static\s*\|.*\|\s*([-+\d.]+)%\s*\|.*\*\*([-+\d.]+)%\*\*")
+    adj["with_static"] = {"raw_pct": float(m.group(1)), "d_pct": float(m.group(2)), "src": s}
+    m, s = grab([ca], r"power x([\d.]+)")
+    adj["power_x"], adj["power_src"] = float(m.group(1)), s
+    m, s = grab([ca], r"^- time: .* x([\d.]+)")
+    adj["time_x"], adj["time_src"] = float(m.group(1)), s
+    m, s = grab([ca], r"^- energy: x([\d.]+)")
+    adj["energy_x"], adj["energy_src"] = float(m.group(1)), s
+    adj["how"] = "2:4 build charged the dense build's clock power per layer (scripts/clock_adjusted_energy.py)"
+    en["adjusted"] = adj
+    # cycles of the pruned layers (conv2 + fc) = latency - conv1 window (SIMULATION windows, step-6p summary)
+    m, s = grab([sm], r"layer windows \(cycles, c1 c2 fc done\):.*MODE=1: (\d+) \d+ \d+ (\d+) \| MODE=2: (\d+) \d+ \d+ (\d+)")
+    sc["pruned_cycles"] = {"dense": int(m.group(2)) - int(m.group(1)), "s24": int(m.group(4)) - int(m.group(3)),
+                           "conv1": int(m.group(1)), "src": s, "how": "latency - conv1 window (conv1 is not pruned)"}
+    sc["live_board"] = "The Demo page talks to the board over USB-UART: with the Stage C bitstream (v4) the whole CNN runs " \
+                       "on the FPGA from the pixels; a Stage A/B bitstream (v3) runs only the fc layer."
     return sc
+
+
+# ---------------------------------------------------------------- earlier test of the FC cores alone: clock-enable gating
+def parse_gating():
+    p = EV + "/power_cnn.log"
+    lines = read(os.path.join(ROOT, p)).splitlines()
+    start = next(i for i, l in enumerate(lines) if l.startswith("=== 2. Energy per job"))   # energy table, not the power one
+    rows = []
+    for k in range(5):
+        rx = re.compile(r"^\s*img%d \|(\s+[\d.]+){5}\s+[-+\d.]+%%\s+([-+\d.]+)%%" % k)
+        i = next(j for j in range(start, len(lines)) if rx.search(lines[j]))
+        rows.append((float(rx.search(lines[i]).group(2)), "%s:%d" % (p, i + 1)))
+    m, s = grab([p], r"^pgated\s*\|\s*\d+\s+([-+\d.]+)%")
+    return {"energy_min_pct": min(r[0] for r in rows), "energy_max_pct": max(r[0] for r in rows),
+            "energy_src": "%s-%s" % (rows[0][1], rows[-1][1].split(":")[-1]), "lut_pct": float(m.group(1)), "lut_src": s,
+            "what": "pgated vs fbase energy per job (FC core alone, 5 test images); pgated vs pbase LUTs"}
 
 
 # ---------------------------------------------------------------- Pipeline tab: facts for the animated flow
@@ -332,6 +374,11 @@ def main():
         except Exception as e:                                    # a malformed file must not stop the others
             print("  %-8s could not parse %s: %s" % (k, rel(p), e))
 
+    try:
+        hw["gating"] = g = parse_gating()
+        print("  gating   %+.1f..%+.1f%% energy, %+.1f%% LUTs (%s)" % (g["energy_min_pct"], g["energy_max_pct"], g["lut_pct"], g["energy_src"]))
+    except Exception as e:
+        print("  gating   could not parse: %s (section left out)" % e)
     try:
         hw["stagec"] = parse_stagec()
         print("  stagec   %s/stagec_step* (whole CNN)" % EV)

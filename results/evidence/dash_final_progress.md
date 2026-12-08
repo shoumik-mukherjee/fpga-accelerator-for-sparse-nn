@@ -3,21 +3,30 @@
 ## Status checklist
 - [x] START: git clean at f407212 (hologram prototype already committed); tag `dash-before-holo` = f407212
 - [x] PART 1 clock-adjusted energy (scripts/clock_adjusted_energy.py -> results/evidence/clock_adjusted_energy.md)
-- [ ] PART 2 whole-CNN figures only
+- [x] PART 2 whole-CNN figures only (tests 41 PASS: results/evidence/dash_part2_tests.log)
 - [ ] PART 3 hologram in Demo
 - [ ] PART 4 page-by-page debug passes
 - [ ] PART 5 final checks, CLAUDE.md, commit, open Edge
 
 ## Decisions
 - `dash-before-holo` tagged at f407212 (prototype committed, nothing of this run applied yet).
+- MNIST 97.83/97.58 had no evidence log (only commit b37ada3's message). Re-ran `python/cnn_24.py --task mnist` (eval of the saved models, export to the scratchpad) -> results/evidence/mnist_eval.log:10 confirms dense 97.58 / 2:4 97.83.
+- Accuracy badge: "computed" (Python integer model on the test set; not Vivado, xsim or board).
+- Gating aside cites the energy table power_cnn.log:2806-2810 (+2.3..+3.1% vs fbase) and the area row :2868 (+22.0% LUTs, pgated vs pbase). The old page's 3.4% was pgated vs pbase energy.
+- Dashboard per-layer adjusted fc uses the evidence -46.5% (not -46.7%).
+- Simulation mode in the Demo now shows the whole-CNN one-model-alone cycles 47,325 / 39,728 (SIMULATION) instead of 1227/630; v3 board readouts unchanged.
+- Pipeline: only text changed (static-power line now -18.0% same clock power; was -23.0%).
+- Demo "not-board" error now says run scripts/board_up.py instead of naming basys3_demo.bit.
+- Hardware "See it in Vivado" drawer now opens the Stage C board checkpoint; FC core checkpoints no longer mentioned.
 
 ## Skipped / not verified
+- Arrow keys on Hardware checked in headless Edge (cnn -> area -> timing -> area); full page passes come in PART 4.
 
 ## Numbers that differ
 - fc clock-adjusted: evidence gives **-46.5%**, message says -46.7%. The 2:4 fc windows have Clocks 6.10..6.15 mW (mean 6.1075, stagec_step6p_summary.log:334), not 6.2. With the rounded 6.2 mW the script reproduces -46.7%. conv1 -0.5, conv2 -42.2, total dyn -25.6, incl. static -18.0 all match. Dashboard uses -46.5%.
 
 ## Next step
-PART 2.
+PART 3.
 
 ---
 ## The plan (user message, copied verbatim)

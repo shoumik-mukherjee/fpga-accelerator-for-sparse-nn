@@ -245,7 +245,7 @@
       `Dynamic energy per inference (Vivado power estimate) ${tag("vivado", L[0].table_src + ".." + L[2].table_src)}: conv1 ${int(L[0].dense.nj)} vs ${int(L[0].s24.nj)} nJ,
        conv2 ${int(L[1].dense.nj)} vs ${int(L[1].s24.nj)}, fc ${int(L[2].dense.nj)} vs ${int(L[2].s24.nj)}; raw total ${viv(sgnPct(c.raw_d_pct), en.total.src)}.
        From sparsity alone, with equal clock power: about ${cp(sgnPct(c.equal_clock.d_pct), c.equal_clock.how)};
-       including static power ${cp(sgnPct(c.with_static.d_pct), c.with_static.how)}.`
+       including static power, same clock power for both ${cp(sgnPct(en.adjusted.with_static.d_pct), en.adjusted.how + "; " + en.adjusted.with_static.src)}.`
     ][i];
   }
 
@@ -470,7 +470,7 @@
       E.tot.innerHTML = `Total: dense <b>${int(en.total.dense)}</b> nJ, 2:4 <b>${int(en.total.s24)}</b> nJ · raw ${sgnPct(c.raw_d_pct)} ${tag("vivado", en.total.src)}`;
       E.head.innerHTML = `<b>${sgnPct(c.equal_clock.d_pct)}</b><span>from sparsity alone (equal clock power) ${tag("computed", c.equal_clock.how)}<br>
         <small>Clock-tree power differs per build: ${en.clock_caveat.dense_mw.toFixed(1)} vs ${en.clock_caveat.s24_mw.toFixed(1)} mW ${tag("vivado", en.clock_caveat.src)};
-        incl. static power ${sgnPct(c.with_static.d_pct)} ${tag("computed", c.with_static.how)}</small></span>`;
+        incl. static power, same clock power ${sgnPct(en.adjusted.with_static.d_pct)} ${tag("computed", en.adjusted.how + "; " + en.adjusted.with_static.src)}</small></span>`;
     }
   };
   // energy particles: dots flowing into the growing bars (positions are a pure function of the phase)

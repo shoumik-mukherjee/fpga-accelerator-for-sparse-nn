@@ -5,9 +5,15 @@
   const $ = (s, r = document) => r.querySelector(s);
   const G = root.gsap;
   const reduce = root.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const CYC = { dense: 1227, sparse: 630 };        // board cycles for the 20-class network (board testbench)
   const sgn = (x, d) => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(d);
-  const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  const int = (n) => Math.round(n).toLocaleString("en-US");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  // evidence badges, same classes as the Hardware page
+  const LABEL = { board: "measured on the board", vivado: "Vivado report", sim: "simulation", computed: "computed", design: "design" };
+  const tag = (kind, src) => `<span class="mtag ${kind}"${src ? ` title="${esc(src)}"` : ""}>${LABEL[kind]}</span>`;
+  // measured on the Basys 3 (Stage C bitstream): time until each model finishes, both models sharing the board
+  const ONBOARD = { d: 68973, s: 61376, src: "results/evidence/bringup_step18_uart_frames_rerun.log (UTF-16), 7-seg 0689 / 0613 us: results/evidence/bringup_step16_stagec_hw.md" };
+  let CYC = null;                                   // one model alone (simulation), from data/hw.js
 
   // a hand-drawn "7" on a 14 x 14 grid, for the first chapter
   const SEVEN = ["..............", "..............", "...#########..", "...##########.", "..........###.", ".........###..",
@@ -16,18 +22,22 @@
 
   function numbers() {
     const hw = root.GK_HW || {}, n = {};
-    const so = hw.signoff, pw = hw.power;
-    if (so && so.images && Object.keys(so.images).length) {
-      const im = Object.values(so.images);
-      n.saving = so.mean_saving != null ? so.mean_saving : 100 * (mean(im.map(r => r.s24_nj)) / mean(im.map(r => r.fbase_nj)) - 1);
-      n.pRatio = mean(im.map(r => r.s24_mw)) / mean(im.map(r => r.fbase_mw));
+    const sc = hw.stagec, pp = hw.pipeline;
+    if (pp && pp.patch && pp.net && pp.beats && pp.classes) {
+      // multiply-adds per drawing, from the layer shapes (COMPUTED): output positions x channels x patch length
+      const c1 = pp.patch.c1_out * pp.patch.c1_out * pp.patch.c1_ch * pp.beats.conv1;
+      const c2 = pp.patch.c2_used * pp.patch.c2_used * pp.net.c2_ch * pp.beats.conv2_dense;
+      const fc = pp.net.fc_in * pp.classes.names.length;
+      n.mac = { conv1: c1, conv2: c2, fc, total: c1 + c2 + fc,
+                src: `${pp.patch.c1_src} (26×26), ${pp.patch.c2_src} (10×10 used), ${pp.net.src}, ${pp.net.fc_src}; docs/STAGE_C_PLAN.md:24-36` };
+      n.mac.cut = 100 * (c2 + fc) / 2 / n.mac.total;      // 2:4 halves conv2 and fc
     }
-    if (pw && pw.cycles) n.tRatio = pw.cycles.s24base / pw.cycles.fbase;
-    if (pw && pw.area && pw.area.pgated && pw.area.pbase) n.gLut = 100 * (pw.area.pgated.lut / pw.area.pbase.lut - 1);
-    if (pw && pw.energy_nj) {
-      const im = Object.values(pw.energy_nj.images);
-      if (im.length && im[0].pgated != null) n.gEnergy = 100 * (mean(im.map(r => r.pgated)) / mean(im.map(r => r.pbase)) - 1);
+    if (sc && sc.latency) {
+      n.lat = sc.latency; n.pruned = sc.pruned_cycles;
+      CYC = { dense: sc.latency.dense.cycles, sparse: sc.latency.s24.cycles };
     }
+    if (sc && sc.energy && sc.energy.adjusted) n.adj = sc.energy.adjusted;
+    if (hw.gating) n.gate = hw.gating;
     if (hw.accuracy) n.acc = hw.accuracy;
     return n;
   }
@@ -54,13 +64,14 @@
         </div>
       </div></div>`;
     },
-    matrix() {
-      const cells = Array.from({ length: 20 * 40 }, () => "<i></i>").join("");
-      return `<div class="mtx-wrap">
-        <div class="mtx-head"><span>400 inputs →</span></div>
-        <div class="mtx">${cells}</div>
-        <div class="mtx-side"><span>20 answers</span></div>
-        <p class="mtx-count"><b data-to="8000">0</b> multiply-adds for every answer</p>
+    matrix(n) {
+      if (!n.mac) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the layer sizes here.</p>`;
+      const m = n.mac, mx = Math.max(m.conv1, m.conv2, m.fc);
+      const rows = [["conv1", "8 filters, 3×3", m.conv1], ["conv2", "16 filters, 3×3×8", m.conv2], ["fc", "400 → 20 scores", m.fc]];
+      return `<div class="mac">
+        <p class="mac-big"><b data-to="${m.total}">0</b><span>multiply-adds per drawing, dense network ${tag("computed", m.src)}</span></p>
+        ${rows.map(([k, d, v]) => `<div class="mac-row"><span>${k}<small>${d}</small></span>
+          <div class="mac-track"><i class="mac-bar ${k === "conv2" ? "big" : ""}" style="--w:${(100 * v / mx).toFixed(1)}%"></i></div><b>${int(v)}</b></div>`).join("")}
       </div>`;
     },
     prune() {
@@ -82,48 +93,60 @@
       </div>
       <p class="grp-cap">The 2-bit tag says which of the four inputs each kept weight belongs to, so the hardware fetches only those two.</p>`;
     },
-    race() {
+    race(n) {
+      if (!CYC) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the cycle counts here.</p>`;
+      const d = 100 * (CYC.sparse / CYC.dense - 1), b = 100 * (ONBOARD.s / ONBOARD.d - 1);
       return `<div class="race2">
-        <div class="r2-row"><span>Standard core</span><div class="r2-track"><i class="r2 std"></i></div><b data-to="${CYC.dense}">0</b></div>
-        <div class="r2-row"><span>Our 2:4 core</span><div class="r2-track"><i class="r2 ours" style="--w:${(100 * CYC.sparse / CYC.dense).toFixed(1)}%"></i></div><b data-to="${CYC.sparse}">0</b></div>
-        <p class="r2-cap">clock cycles to score all 20 answers, counted on the board design. On the 20 stored images both cores give the same answer.</p>
+        <div class="r2-row"><span>Dense</span><div class="r2-track"><i class="r2 std"></i></div><b data-to="${CYC.dense}">0</b></div>
+        <div class="r2-row"><span>2:4</span><div class="r2-track"><i class="r2 ours" style="--w:${(100 * CYC.sparse / CYC.dense).toFixed(1)}%"></i></div><b data-to="${CYC.sparse}">0</b></div>
+        <p class="r2-cap">${int(CYC.dense)} → ${int(CYC.sparse)} clock cycles for the whole CNN, one model alone: <b>${sgn(d, 1)}%</b> ${tag("sim", n.lat.dense.src)}</p>
+        <p class="r2-cap small">On the board both models share the chip: ${int(ONBOARD.d)} and ${int(ONBOARD.s)} cycles until each finishes (${sgn(b, 1)}%) ${tag("board", ONBOARD.src)}</p>
       </div>`;
     },
     energy(n) {
-      if (n.saving == null) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the Vivado energy estimate here.</p>`;
+      if (!n.adj) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the Vivado energy estimate here.</p>`;
+      const a = n.adj;
       return `<div class="eq how-eq">
-        <div class="eq-t"><span>Power</span><b>×${n.pRatio.toFixed(2)}</b><small>more memory busy at once</small></div>
+        <div class="eq-t"><span>Power</span><b>×${a.power_x.toFixed(3)}</b><small>draws less</small></div>
         <div class="eq-op" aria-hidden="true">×</div>
-        <div class="eq-t"><span>Time</span><b>×${n.tRatio ? n.tRatio.toFixed(2) : "?"}</b><small>half the cycles</small></div>
+        <div class="eq-t"><span>Time</span><b>×${a.time_x.toFixed(3)}</b><small>finishes sooner</small></div>
         <div class="eq-op" aria-hidden="true">=</div>
-        <div class="eq-t gold"><span>Energy</span><b>×${(1 + n.saving / 100).toFixed(2)}</b><small>${sgn(n.saving, 1)}% per answer</small></div>
-      </div>`;
+        <div class="eq-t gold"><span>Energy</span><b>×${a.energy_x.toFixed(3)}</b><small>${sgn(a.total_dyn.d_pct, 1)}% per drawing</small></div>
+      </div>
+      <p class="grp-cap">Whole CNN, one model alone, same clock power for both designs ${tag("computed", a.how + "; " + a.power_src + ", " + a.time_src + ", " + a.energy_src)}</p>`;
     }
   };
 
   function chapters(n) {
-    const acc = n.acc ? ` On handwritten digits it scores ${n.acc.mnist.s24.toFixed(2)}%, against ${n.acc.mnist.dense.toFixed(2)}% for the full network.` : "";
-    const gate = (n.gLut != null && n.gEnergy != null)
-      ? `<aside class="how-aside"><b>What we tried and dropped.</b> Switching off idle multipliers with clock enables sounded good,
-         but on this chip it added ${n.gLut.toFixed(0)}% more logic and ${n.gEnergy >= 0 ? "used " + n.gEnergy.toFixed(1) + "% more" : "saved only " + (-n.gEnergy).toFixed(1) + "%"} energy. The 2:4 design does better by not doing the work at all.</aside>` : "";
+    const acc = n.acc ? ` On the 20 classes the 2:4 network scores ${n.acc.mix20.s24.toFixed(2)}%, against ${n.acc.mix20.dense.toFixed(2)}% for the full network ${tag("computed", "python/cnn_24.py integer model; " + ((n.acc.src || {}).mix20 || ""))}.` : "";
+    const g = n.gate;
+    const gate = g
+      ? `<aside class="how-aside"><b>What we tried and dropped</b> (an earlier test of the fc cores alone). Switching off idle multipliers with clock enables sounded good,
+         but it added ${g.lut_pct.toFixed(0)}% more logic ${tag("vivado", g.lut_src)} and used ${g.energy_min_pct.toFixed(1)}–${g.energy_max_pct.toFixed(1)}% more energy ${tag("vivado", g.energy_src)}.
+         Not doing the work at all, as 2:4 does, is what saves energy.</aside>` : "";
+    const m = n.mac;
+    const pr = n.pruned, prPct = pr ? 100 * (pr.s24 / pr.dense - 1) : null;
     return [
       ["input", "From your drawing to 400 numbers",
        `Your drawing is shrunk to 28 × 28 pixels, like the training images. Those 784 pixels go to the board over the USB cable,
         and the FPGA does the rest. Two small filter layers, each followed by pooling, turn them into 400 numbers. A last layer
         then scores all 20 possible answers.`],
-      ["matrix", "That last layer is a lot of multiply-adds",
-       `Each of the 20 answers is a weighted sum of the 400 numbers. That is 8,000 multiplications and additions per drawing,
-        and it is where the board spends its time and energy.`],
+      ["matrix", "Every drawing takes a lot of multiply-adds",
+       m ? `The dense network does ${int(m.total)} multiply-adds on the chip for every drawing. Most of them are in the second filter layer, conv2.`
+         : `The network does many multiply-adds for every drawing, most of them in the second filter layer, conv2.`],
       ["prune", "Half the weights can be zero",
-       `We train the network so that in every group of four weights, two are exactly zero. This pattern is called 2:4 sparsity.${acc}`],
+       `We train the network so that in every group of four weights, two are exactly zero. This pattern is called 2:4 sparsity.
+        We use it in conv2 and fc; the first layer, conv1, stays dense.${acc}`],
       ["skip", "So the hardware skips them",
        `Our core stores only the two weights that are left, each with a 2-bit tag. It never fetches, multiplies or adds the zeros,
         so every lane does twice the useful work per clock cycle.`],
-      ["race", "Half the clock cycles",
-       `Both cores run on the same FPGA, at the same clock, side by side. The 2:4 core reaches the answer in about half the cycles.`],
-      ["energy", "Less energy for every answer",
-       `Energy is power times time. Our core draws a bit more power while it runs, but it finishes so much sooner that each answer
-        costs less. These numbers come from Vivado, after place and route, with real wire delays.`, gate]
+      ["race", "Fewer clock cycles",
+       `The first layer is not pruned and takes the same time in both designs.${pr ? ` On the pruned layers, conv2 and fc, 2:4 needs
+        ${(-prPct).toFixed(1)}% fewer cycles (${int(pr.dense)} → ${int(pr.s24)} ${tag("computed", pr.how + "; " + pr.src)}).` : ""}`],
+      ["energy", "Less energy for every drawing",
+       `Energy is power times time. The 2:4 design draws less power while it runs and also finishes sooner, so each drawing
+        costs less energy. Computed from Vivado's power estimate after place and route, with real wire delays and the same clock power
+        for both designs; the board has no power sensor.`, gate]
     ];
   }
 
@@ -144,10 +167,11 @@
       return tl;
     },
     matrix(el) {
-      const b = el.querySelector(".mtx-count b"), o = { v: 0 };
-      const tl = G.timeline();
-      tl.from(el.querySelectorAll(".mtx i"), { autoAlpha: 0, duration: .2, stagger: { grid: [20, 40], from: "start", amount: 1.2 } })
-        .to(o, { v: 8000, duration: 1.4, ease: "power2.out", onUpdate: () => { b.textContent = Math.round(o.v).toLocaleString("en-IN"); } }, 0);
+      const b = el.querySelector(".mac-big b"), tl = G.timeline();
+      if (!b) return tl;
+      const o = { v: 0 }, to = Number(b.dataset.to);
+      tl.from(el.querySelectorAll(".mac-bar"), { scaleX: 0, transformOrigin: "left", duration: .9, stagger: .2, ease: "power3.out" })
+        .to(o, { v: to, duration: 1.4, ease: "power2.out", onUpdate: () => { b.textContent = int(o.v); } }, 0);
       return tl;
     },
     prune(el) {
@@ -166,19 +190,20 @@
     },
     race(el) {
       const tl = G.timeline();
+      if (!CYC) return tl;
       const nums = el.querySelectorAll(".r2-row b");
       const bars = el.querySelectorAll(".r2");
       const D = 2.2;
       nums.forEach((b, i) => {
         const o = { v: 0 }, to = Number(b.dataset.to), d = D * to / CYC.dense;
-        tl.to(o, { v: to, duration: d, ease: "none", onUpdate: () => { b.textContent = Math.round(o.v); } }, 0)
+        tl.to(o, { v: to, duration: d, ease: "none", onUpdate: () => { b.textContent = int(o.v); } }, 0)
           .fromTo(bars[i], { scaleX: 0 }, { scaleX: 1, transformOrigin: "left", duration: d, ease: "none" }, 0);
       });
       tl.add(() => el.querySelectorAll(".r2-row")[1].classList.add("won"), D * CYC.sparse / CYC.dense);
       return tl;
     },
     energy(el) {
-      return G.timeline().from(el.querySelectorAll(".eq-t, .eq-op, .how-aside"), { y: 24, autoAlpha: 0, duration: .5, stagger: .12 });
+      return G.timeline().from(el.querySelectorAll(".eq-t, .eq-op, .how-aside, .ch-art .grp-cap"), { y: 24, autoAlpha: 0, duration: .5, stagger: .12 });
     }
   };
 
@@ -195,7 +220,7 @@
         <header class="how-head">
           <p class="kicker">How it works · six steps, about two minutes</p>
           <h1 class="hw-title" id="how-title">Half the multiplies where it counts.<br><span>Almost the same accuracy.</span></h1>
-          <p class="how-lead how-note">&minus;35.8% multiplies on the chip for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%</p>
+          ${n.mac && n.acc ? `<p class="how-lead how-note">&minus;${n.mac.cut.toFixed(1)}% multiplies on the chip for the whole CNN ${tag("computed", "conv2 and fc halved: (" + int(n.mac.conv2) + " + " + int(n.mac.fc) + ") / 2 / " + int(n.mac.total))}; accuracy ${n.acc.mix20.dense.toFixed(2)}% &rarr; ${n.acc.mix20.s24.toFixed(2)}% ${tag("computed", (n.acc.src || {}).mix20 || "")}</p>` : ""}
           <p class="how-lead">Scroll down. Each step animates as it comes into view.</p>
           <div class="how-scroll" aria-hidden="true"><i></i></div>
         </header>
@@ -249,7 +274,7 @@
     a.querySelectorAll(".wt.drop").forEach(w => w.classList.add("zero"));
     a.querySelectorAll(".wt.keep").forEach(w => w.classList.add("lit"));
     a.querySelectorAll(".sk-a[data-i='0'], .sk-a[data-i='3']").forEach(s => s.classList.add("sel"));
-    a.querySelectorAll("[data-to]").forEach(b => { b.textContent = Number(b.dataset.to).toLocaleString("en-IN"); });
+    a.querySelectorAll("[data-to]").forEach(b => { b.textContent = int(Number(b.dataset.to)); });
     a.querySelectorAll(".r2-row").forEach((r, i) => i === 1 && r.classList.add("won"));
   }
 

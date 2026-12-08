@@ -1,0 +1,18 @@
+data (mnist, 10 classes): train 60000, test 10000 images
+1. dense FP32: loaded data\cnn24_dense.pt
+2. 2:4 model: loaded data\cnn24_24.pt
+
+=== Accuracy on 10000 test images ===
+            dense      2:4 (conv2+fc)
+  FP32      97.63%     97.83%
+  INT8      97.58%     97.83%
+  INT8 2:4 vs FP32 dense: +0.20 points
+  integer-only (board / dashboard / Stage C arithmetic):  dense 97.58%   2:4 97.83%
+
+=== Hardware export: FC layer, lanes = neurons 0..7, LEN = 400 -> C:/Users/shoum/AppData/Local/Temp/claude/s/824151170009/scratchpad/mnist_out ===
+  img0: label 7, pred 7 | input zeros 40.5% | 2:4 model: skip dense 70.9%, 2:4 41.9% | acc match OK
+  img1: label 2, pred 2 | input zeros 36.5% | 2:4 model: skip dense 69.2%, 2:4 38.3% | acc match OK
+  img2: label 1, pred 1 | input zeros 48.0% | 2:4 model: skip dense 74.0%, 2:4 48.1% | acc match OK
+  img3: label 0, pred 0 | input zeros 40.0% | 2:4 model: skip dense 70.7%, 2:4 41.4% | acc match OK
+  img4: label 4, pred 4 | input zeros 36.5% | 2:4 model: skip dense 68.4%, 2:4 36.9% | acc match OK
+written to C:\Users\shoum\AppData\Local\Temp\claude\s\824151170009\scratchpad\mnist_out

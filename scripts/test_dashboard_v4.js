@@ -13,6 +13,9 @@
 //              hardware.js labels (computed 25.6 % as a Vivado estimate, board verification tagged, no stale Stage-B note)
 // 6. browser path with a mocked Web Serial port (fake board): connect() by version (3, 4, 5), classifyPixels() on all 20
 //    stored images through the real expect()/marker/checksum code, a dropped-byte reply, and protocol mismatches
+// 12. whole-CNN only: every page shown on screen (Guide/Welcome source, Demo render + simulation and v4 reveals, Hardware
+//     title + every tab, How it works, Pipeline) has the current whole-CNN figures and none of the old FC-only / core-only
+//     ones (1227, 630 cycles, 48.7%, 30.3%, 1.377, 88 vs 91, 23.0%, "No accuracy lost", basys3_demo.bit). v3 reveals exempt.
 // 11. how step 01: "How it works" step 01 says "784 pixels" and none of the v3 phrases ("comes in Phase 3", "in this
 //     browser", "400 numbers over USB"); HOW_JS=<path> checks another how.js
 "use strict";
@@ -218,7 +221,7 @@ function wordingTests() {
     ["v4 board, differ", mk("board", 4, 3, 14, CYC_D, CYC_S), { has: ["Different answers: the 2:4 model is a slightly different model.", "The standard model read"], not: ["Same answer.", "agree."] }],
     ["v3 board, agree", mk("board", 3, 14, 14, 1227, 630), { has: ["Half the work. Same answer.", "Both cores agree."], not: ["Different answers", "sooner"] }],
     ["v3 board, differ", mk("board", 3, 3, 14, 1227, 630), { has: ["Half the work. Different answers", "The standard core read"], not: ["Same answer."] }],
-    ["sim, agree", mk("sim", null, 14, 14, 1227, 630), { has: ["The simulation read", "Simulation: the same integer arithmetic"], not: ["The board read", "Read by the FPGA"] }],
+    ["sim, agree", mk("sim", null, 14, 14, 47325, 39728), { has: ["The simulation read", "Simulation: the same integer arithmetic", "Whole CNN. Same answer.", "16% fewer cycles", "one model alone"], not: ["The board read", "Read by the FPGA", "Half the work"] }],
   ];
   for (const [name, res, want] of cases) {
     const h = D.revealHTML(res).replace(/\s+/g, " ");
@@ -264,7 +267,7 @@ function taglineTests() {
   ctx.window = ctx; vm.createContext(ctx);
   for (const f of [["dashboard", "data", "model.js"], ["dashboard", "data", "hw.js"], ["dashboard", "js", "how.js"]]) vm.runInContext(fs.readFileSync(P(...f), "utf8"), ctx);
   const how = ctx.GKHOW.render();
-  const howHas = ["Half the multiplies where it counts.<br><span>Almost the same accuracy.</span>", NOTE, "On the 20 stored images both cores give the same answer."];
+  const howHas = ["Half the multiplies where it counts.<br><span>Almost the same accuracy.</span>", "&minus;35.8% multiplies on the chip for the whole CNN", "accuracy 94.64% &rarr; 94.45%"];
   const howNot = ["37.6%", "Half the work.<br><span>Same answer.</span>", "board design. Both cores give the same answer."];
   const m2 = howHas.filter(t => !how.includes(t)), x2 = howNot.filter(t => how.includes(t));
   report("tagline how-it-works (rendered)", !m2.length && !x2.length, m2.length || x2.length ? `missing ${JSON.stringify(m2)} stale ${JSON.stringify(x2)}` : `has ${howHas.length} phrases, none of ${howNot.length} stale`);
@@ -294,7 +297,7 @@ function badgeTests() {
   for (const f of [["dashboard", "data", "model.js"], ["dashboard", "data", "hw.js"], ["dashboard", "js", "hardware.js"],
                    ["dashboard", "js", "pipeline.js"], ["dashboard", "js", "how.js"]]) vm.runInContext(fs.readFileSync(P(...f), "utf8"), ctx);
   const pages = { "hardware title": ctx.GKHWPAGE.render() };
-  for (const k of ["cnn", "energy", "area", "timing", "accuracy"]) pages["hardware " + k] = ctx.GKHWPAGE.panelHTML(k);
+  for (const k of ctx.GKHWPAGE.tabs()) pages["hardware " + k] = ctx.GKHWPAGE.panelHTML(k);
   pages["pipeline"] = ctx.GKPIPE.render();
   ctx.GKPIPE.captionsHTML().forEach((h, i) => { pages["pipeline step " + (i + 1)] = h; });
   pages["how it works"] = ctx.GKHOW.render();
@@ -357,6 +360,70 @@ function step01Tests() {
          step.includes("784 pixels") ? `has "784 pixels", none of ${JSON.stringify(banned)}` : `missing "784 pixels"`);
 }
 try { step01Tests(); } catch (e) { fails++; console.log("FAIL  step 01 tests threw: " + e.stack); }
+
+// ---- 12. only current whole-CNN figures on screen; old FC-only / core-only results gone (live v3 readouts exempt)
+const STALE = [[/\b1,?227\b/, "1227"], [/\b630\b/, "630 (cycles)"], [/48\.7\s*%/, "48.7%"], [/30\.3\s*%/, "30.3%"], [/\b1\.377\b/, "1.377"],
+               [/88 vs 91/, "88 vs 91"], [/23\.0\s*%/, "23.0%"], [/No accuracy lost/i, "No accuracy lost"], [/costs no accuracy/i, "costs no accuracy"],
+               [/basys3_demo\.bit/, "basys3_demo.bit"], [/×1\.36|×0\.51|×0\.70\b/, "old FC power/time/energy ratios"], [/FC layer \(Phase I\/II\)/, "FC tab"],
+               [/167 MHz|Stage B board/, "core-only timing / Stage B rows"]];
+const staleIn = (html) => { const t = html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;/g, " "); return STALE.filter(([rx]) => rx.test(t)).map(x => x[1]); };
+function wholeCnnTests() {
+  // 12a. the check itself
+  report("stale check self-test", staleIn("<p>1227 vs 630 cycles</p>").join() === "1227,630 (cycles)" && staleIn("<p>68,973 cycles, 30.5 of 50</p>").length === 0 &&
+         staleIn("<p>−30.3%</p>").length === 1, "flags 1227/630/30.3%, ignores 68,973 and 30.5");
+  const ctx = { matchMedia: () => ({ matches: true }), sessionStorage: { getItem: () => null, setItem() {} },
+                GKICONS: { icon: (n) => n }, GKCNN: CNN, GKBOARD: null };
+  ctx.window = ctx; vm.createContext(ctx);
+  for (const f of [["dashboard", "data", "model.js"], ["dashboard", "data", "hw.js"], ["dashboard", "js", "demo.js"], ["dashboard", "js", "hardware.js"],
+                   ["dashboard", "js", "pipeline.js"], ["dashboard", "js", "how.js"]]) vm.runInContext(fs.readFileSync(P(...f), "utf8"), ctx);
+  const H = ctx.GKHWPAGE, D = ctx.GKDEMO;
+  const head = H.render();
+  const tabs = H.tabs();
+  report("hardware tabs", JSON.stringify(tabs) === '["cnn","area","timing","accuracy"]' && !/FC layer/.test(head), `tabs ${JSON.stringify(tabs)}`);
+  const r0 = CNN.classify(MODEL, img(14));
+  const res = (src, proto, cd, cs) => ({ pix: img(14), scoresDense: r0.scoresDense, scoresSparse: r0.scoresSparse, src, proto, verified: src === "board" ? true : null,
+                                         predDense: 14, predSparse: 14, cyclesDense: cd, cyclesSparse: cs });
+  const app = fs.readFileSync(P("dashboard", "js", "app.js"), "utf8").replace(/\/\/[^\n]*/g, "");
+  const views = { "welcome+guide (app.js source)": app, "demo": D.render(), "demo reveal sim": D.revealHTML(res("sim", null, 47325, 39728)),
+                  "demo reveal v4": D.revealHTML(res("board", 4, CYC_D, CYC_S)), "hardware title": head, "how it works": ctx.GKHOW.render(),
+                  "pipeline": ctx.GKPIPE.render() };
+  for (const k of tabs) views["hardware " + k] = H.panelHTML(k);
+  ctx.GKPIPE.captionsHTML().forEach((h, i) => { views["pipeline step " + (i + 1)] = h; });
+  const hits = Object.entries(views).map(([n, h]) => [n, staleIn(h)]).filter(([, x]) => x.length);
+  report("no old FC-only figures", !hits.length, hits.length ? hits.map(([n, x]) => `${n}: ${x.join(", ")}`).join(" | ") : `${Object.keys(views).length} views clean of ${STALE.length} stale patterns`);
+  // 12b. the current figures are there (text without tags, minus sign U+2212)
+  const txt = (h) => h.replace(/<[^>]*>/g, " ").replace(/&minus;/g, "−").replace(/&rarr;/g, "→").replace(/&#8209;/g, "-").replace(/\s+/g, " ");
+  const want = {
+    "hardware cnn": ["−25.6", "−18.0%", "−24.5% raw", "−55.8% raw", "−59.5% raw", "−0.5%", "−42.2%", "−46.5%", "−43.3%", "out-of-context", "one per model", "not of the board bitstream"],
+    "hardware area": ["8.6", "1,797 of 20,800", "1,939 of 41,600", "18 of 90", "30.5 of 50", "both models"],
+    "hardware timing": ["+1.314", "+0.036 ns", "0 of 6,715", "100 MHz"],
+    "hardware accuracy": ["94.45", "94.64%", "Only 0.19 points lower", "97.83%", "97.58%", "separate network, not on the board"],
+    "hardware title": ["25.6% less energy", "same clock power", "out-of-context builds of the same CNN RTL, one per model"],
+    "how it works": ["Every drawing takes a lot of multiply-adds", "171,872", "48,672", "115,200", "8,000", "Most of them are in the second filter layer, conv2.",
+                     "conv2 and fc", "94.45%", "94.64%", "Fewer clock cycles", "47,325", "39,728", "−16.1%", "29.6% fewer cycles", "25,676 → 18,079",
+                     "68,973", "61,376", "−11.0%", "×0.886", "×0.839", "×0.744", "−25.6% per drawing", "draws less power", "finishes sooner",
+                     "an earlier test of the fc cores alone", "22% more logic", "2.3–3.1% more energy"],
+    "welcome+guide (app.js source)": ["scripts/board_up.py", "BOARD READY (version 04, 20 classes)", "RACE = { d: 68973, s: 61376", "both models sharing the board", "mtag board"],
+  };
+  const notWant = { "how it works": ["×1.36", "×0.51", "×0.70", "3.4%", "half the cycles"], "hardware title": ["same design that runs on the board"],
+                    "hardware cnn": ["Phase I/II", "same design that runs on the board"], "hardware area": ["under 15%", "Stage B"], "hardware accuracy": ["No accuracy lost", "costs no accuracy"] };
+  for (const [n, has] of Object.entries(want)) {
+    const t = n.includes("source") ? views[n] : txt(views[n]);
+    const miss = has.filter(x => !t.includes(x)), extra = (notWant[n] || []).filter(x => t.includes(x));
+    report("current figures " + n, !miss.length && !extra.length, miss.length || extra.length ? `missing ${JSON.stringify(miss)} unexpected ${JSON.stringify(extra)}` : `has ${has.length}, none of ${(notWant[n] || []).length} old`);
+  }
+  // 12c. every new figure is backed by evidence lines
+  const hw = ctx.GK_HW, adj = hw.stagec.energy.adjusted;
+  const line = (f, n) => fs.readFileSync(P(...f.split("/")), "utf8").split(/\r?\n/)[n - 1] || "";
+  const at = (src) => { const m = src.match(/^(.*):(\d+)$/); return m ? line(m[1], Number(m[2])) : ""; };
+  const ok = at(adj.total_dyn.src).includes("**-25.6%**") && at(adj.with_static.src).includes("**-18.0%**") && at(adj.layers.fc.src).includes("**-46.5%**") &&
+             at(adj.power_src).includes("x0.886") && at(adj.time_src).includes("x0.839") && at(adj.energy_src).includes("x0.744") &&
+             at(hw.accuracy.src.mix20).includes("dense 94.64%   2:4 94.45%") && at(hw.accuracy.src.mnist).includes("dense 97.58%   2:4 97.83%") &&
+             at(hw.gating.lut_src).includes("+22.0%") && at(hw.stagec.board.timing_src).includes("1.314") && /\b6715\b/.test(at(hw.stagec.board.timing_src)) &&
+             at(hw.stagec.board.lut.src).includes("1797") && at(hw.stagec.pruned_cycles.src).includes("MODE=1: 21649") && hw.gating.energy_src === "results/evidence/power_cnn.log:2806-2810";
+  report("new figures cite evidence", ok, `adjusted ${adj.total_dyn.src}, static ${adj.with_static.src}, accuracy ${hw.accuracy.src.mix20} + ${hw.accuracy.src.mnist}, gating ${hw.gating.energy_src}`);
+}
+try { wholeCnnTests(); } catch (e) { fails++; console.log("FAIL  whole-CNN tests threw: " + e.stack); }
 
 browserTests().catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
   console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);

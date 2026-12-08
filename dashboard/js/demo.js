@@ -7,7 +7,9 @@
   const reduce = root.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const PAD = 560;                       // drawing resolution (CSS scales it)
   const STROKE = 40;                     // pen width at PAD resolution (MNIST-like after scaling to 20 px)
-  const SIM_CYCLES = { dense: 1227, sparse: 630 };   // what the board measures for this 20-class network
+  // simulation mode: whole CNN, one model alone (SIMULATION, results/evidence/stagec_step6p_summary.log:345 via data/hw.js)
+  const SIM_CYCLES = (() => { const l = root.GK_HW && root.GK_HW.stagec && root.GK_HW.stagec.latency;
+                              return l ? { dense: l.dense.cycles, sparse: l.s24.cycles } : { dense: 47325, sparse: 39728 }; })();
   let ctx = null, drawing = false, last = null, inked = false, lastResult = null, unsub = null;
 
   const model = () => root.GK_MODEL;
@@ -130,7 +132,7 @@
     } catch (e) {
       const why = { "unsupported": "This browser cannot talk to the board. Use Chrome or Edge.",
                     "no-answer": "That port did not answer like the board. Check that the design is programmed, then try the other port.",
-                    "not-board": "Something answered, but it is not this design. Program board\\out\\basys3_demo.bit or board\\out\\stagec\\basys3_stagec.bit and try again.",
+                    "not-board": "Something answered, but it is not this design. Run python scripts/board_up.py to load the whole-CNN design, then try again.",
                     "bad-version": `The board runs design version ${e.version}, which this page does not support (only 3 = Stage A/B and 4 = Stage C). Not connected; answers come from the simulation.`,
                     "checksum": "The board's reply was garbled. Unplug and replug the cable, then connect again." }[e.message];
       if (e.name === "NotFoundError") note("No port chosen. Press Connect board again when the board is plugged in.");
@@ -193,6 +195,7 @@
     const k = res.predSparse, agree = res.predDense === res.predSparse;
     const pct = Math.round(100 * (1 - res.cyclesSparse / res.cyclesDense));
     const wholeCnn = res.src === "board" && res.proto === 4;     // Stage C: whole CNN, both models share the dense core for conv1
+    const sim = res.src !== "board";                              // simulation: whole CNN in this browser, one model alone
     const answer = answerLine(res);                               // "Same answer." only when both predictions agree
     const srcLine = res.src === "board"
       ? (res.verified ? (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its 40 scores match this page's model bit for bit." : (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its scores differ from this page's model: check that both come from the same training run.")
@@ -208,13 +211,15 @@
         </div>
         <div class="rv-side">
           <div class="rv-block">
-            <h2 class="rv-h">${wholeCnn ? "Clock cycles until each model finishes" : "Clock cycles for this drawing"}</h2>
+            <h2 class="rv-h">${wholeCnn ? "Clock cycles until each model finishes" : sim ? "Clock cycles for the whole CNN, one model alone" : "Clock cycles for this drawing"}</h2>
             <div class="race-row"><span>Standard</span><i class="rbar dim" style="--w:100%"></i><b data-n="${res.cyclesDense}">0</b></div>
             <div class="race-row"><span>Ours, 2:4</span><i class="rbar gold" style="--w:${(100 * res.cyclesSparse / res.cyclesDense).toFixed(1)}%"></i><b data-n="${res.cyclesSparse}">0</b></div>
             ${wholeCnn
               ? `<p class="rv-claim">Whole CNN on the chip. ${answer} <span>${pct}% sooner.</span></p>
                  <p class="rv-src">Both models share the board: the standard core runs both conv1 layers first, then each model runs
                    its conv2 and FC layer on its own core. At 100 MHz: ${Math.floor(res.cyclesDense / 100)} µs vs ${Math.floor(res.cyclesSparse / 100)} µs.</p>`
+              : sim ? `<p class="rv-claim">Whole CNN. ${answer} <span>${Math.round(100 * (1 - res.cyclesSparse / res.cyclesDense))}% fewer cycles.</span></p>
+                 <p class="rv-src">Cycle counts from the simulation of the hardware at 100 MHz, the same for every drawing.</p>`
               : `<p class="rv-claim">Half the work. ${answer} <span>${pct}% fewer cycles.</span></p>`}
           </div>
           ${top ? `<div class="rv-block">
