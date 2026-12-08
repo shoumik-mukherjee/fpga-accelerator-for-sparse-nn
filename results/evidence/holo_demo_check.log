@@ -1,0 +1,121 @@
+# Hologram prototype (dashboard/holo_demo.html + dashboard/js/holo.js): done-check, 2026-12-09 04:42, branch el-phase3
+
+## How it was tested
+- Browser: headless Microsoft Edge 158 (Chromium), WebGL through SwiftShader (software rendering, flags --use-angle=swiftshader
+  --enable-unsafe-swiftshader), driven over the Chrome DevTools Protocol from a Node 24 script (real mouse/key events,
+  real time, page loaded from file:///D:/Shoumik/wt-phase3/dashboard/holo_demo.html, no server, no internet).
+- Console: Runtime.consoleAPICalled + Runtime.exceptionThrown + Log.entryAdded collected for every run; a check fails on any
+  console error, exception or error-level log entry.
+- Expected answers: recomputed in the page with GKCNN.classify(GK_MODEL, pixels) on the exact 784 pixels the page sent.
+- Frame rates below are headless SwiftShader numbers (CPU rendering), NOT laptop fps; they are only compared with each other.
+  In headless SwiftShader (~25 frames/s) the automatic reduction dropped the board from 9,269 to 3,244 dots (level 2), as designed.
+- Screenshots (?t=0.8,2.0,2.8,4.0,4.8,6.3 and ?state=idle at 1280x800 and 1920x1080) via Page.captureScreenshot; 1280x800 set in
+  results/evidence/holo/. Those runs logged only warning-level WebGL driver messages from the capture itself
+  ("GPU stall due to ReadPixels" x8, and once "glBlitFramebufferANGLE: Blit feedback loop" during the t=6.3 capture);
+  holo.js never reads pixels or blits. The functional runs below had no console errors.
+
+## check 2: functional tests (normal upload, skip, USB drop, no reply, 10 uploads, reduced motion, no WebGL)
+PASS  start state: state off, Upload disabled, badge "PROTOTYPE: no board connected"
+PASS  connect forms the board: ping 350 ms + formation, idle after 2382 ms
+PASS  idle rotation: angle 0.297 -> 0.362 rad in 0.5 s
+PASS  pixel data: 784 pixel bytes = 6272 bits sent, 78 inked pixels, 577 one-bits
+PASS  upload button blocked: Upload disabled while the replay runs
+PASS  answer held until 5.3 s: reply in by 1.0 s, result hidden at 1, 2, 2.8, 4, 5, 5.25 s
+PASS  replay note visible: Slowed-down replay, stages not to scale. On the FPGA: 0.69 ms dense, 0.61 ms 2:4 (both sharing the board).
+PASS  zoom in/out: zoom 0.00 0.56 1.00 1.00 1.00 1.00
+PASS  one upload, not restarted: result after 6.60 s (second click ignored)
+PASS  result = cnn.js: dense 7, 2:4 7: "dense model 7 2:4 model 7 Same answer 68,973 / 61,376 cycles, recorded on the board 30 Nov"
+PASS  same-answer rule: equal -> Same answer
+PASS  cycles text: 68,973 / 61,376 cycles, recorded on the board 30 Nov
+PASS  no 'bitstream' wording: page text never says bitstream
+PASS  F toggles fps counter: "26 fps · 3,244 board dots (level 2)" (headless SwiftShader, not laptop fps)
+PASS  second drawing = cnn.js: dense 1, 2:4 1
+PASS  console (normal run): no errors or exceptions
+PASS  skip by Esc: at 0.6 s -> result after 38 ms more (0.77 s total)
+PASS  skip by hologram click: at 1.8 s -> result after 34 ms more (1.94 s total)
+PASS  skip by Skip button: at 3.0 s -> result after 32 ms more (3.10 s total)
+PASS  skip before reply waits: no reply at the skip, result 156 ms after upload (reply after ~100 ms)
+PASS  console (skip): no errors or exceptions
+PASS  USB drop mid-upload: state lost -> off after 1250 ms (board dissolves), page says "Connection lost: the USB link dropped. Press Connect to try again.", no answer shown, Upload disabled
+PASS  reconnect after drop: board formed again after 2408 ms, next upload completed
+PASS  USB drop when idle: dissolved in 1244 ms
+PASS  console (USB drop): no errors or exceptions
+PASS  no reply -> error after 1 s: state upload at 0.85 s, failed at 1143 ms
+PASS  no reply: animation stopped: replay clock frozen at 1.02 s, 7 s later 1.02 s
+PASS  no reply: never an answer: overlay "No answer. No reply from the board within 1 s.", status "No reply from the board within 1 s. No answer is shown.", result element empty
+PASS  upload works again after no reply: fake no reply off -> next upload shows the answer
+PASS  console (no reply): no errors or exceptions
+PASS  10 uploads in a row: durations 6.71 6.66 6.61 6.56 6.57 6.61 6.57 6.57 6.55 6.54 s
+PASS  no memory growth: after upload 1 vs after upload 10: JS heap after GC 1.21 -> 1.32 MB, DOM elements 80 -> 80
+PASS  no slowdown (headless): frames/s during upload 1 vs 10: 22.2 vs 26.6 (headless SwiftShader; dot level 2) - not laptop fps
+PASS  console (10 uploads): no errors or exceptions
+PASS  reduced motion: fade-in 881 ms, no rotation (0 -> 0), camera views 0/1 (cuts only), result shown
+PASS  console (reduced motion): no errors or exceptions
+PASS  no WebGL message: "WebGL is not available in this browser. The hologram needs WebGL. Try Chrome, Edge or Brave with hardware acceleration on.", Connect disabled
+PASS  console (no WebGL): no errors or exceptions
+ALL PASS
+
+## check 3: node scripts/test_dashboard_v4.js   (exit 0)
+      image 0: page frame 787 bytes, chk 98 | board_frame.py: frame image 0: 787 bytes, chk 98
+PASS  frame: 20/20 images byte-identical to board_frame.py --build-only
+PASS  q0: page == board == python for 256/256 pixel values
+PASS  model: cnn.js on sc_pix.mem == scores.mem + expect.mem for 20/20 images (40 scores + 2 preds each)
+PASS  fake-board accept: 20/20 good replies accepted with exact preds, cycles 68973/61376 and 40 scores
+      (golden scores include negatives, min -66572: signed decoding exercised)
+      status-01 reply: 5a 01 00 00 ... 00 01 (171 B)
+PASS  fake-board reject status 01: parser -> "board-checksum" (want "board-checksum")
+PASS  fake-board reject corrupted checksum: parser -> "checksum" (want "checksum")
+PASS  selftest: 64/64 images bit-exact
+PASS  wording v4 board, agree: has 5 phrases, none of 2 forbidden
+PASS  wording v4 board, differ: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, agree: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, differ: has 2 phrases, none of 1 forbidden
+PASS  wording sim, agree: has 2 phrases, none of 2 forbidden
+PASS  hardware headline: has 5 phrases, none of 3 stale
+PASS  hardware cnn tab: has 9 phrases, none of 2 stale
+PASS  tagline MACs: on chip: conv1 48672 + conv2 115200 + fc 8000 = 171872 dense, 110272 2:4, -35.8% (plan rows agree: true)
+PASS  tagline accuracy: mix20_eval.log:10 = "integer-only (board / dashboard / Stage C arithmetic):  dense 94.64%   2:4 94.45%"
+PASS  tagline welcome (app.js source): has 4 phrases, none of 4 stale
+PASS  tagline how-it-works (rendered): has 3 phrases, none of 3 stale
+PASS  badges source: every tag() kind is board / vivado / sim / computed (design on Pipeline only); no "mtag measured"
+PASS  badges rendered: 16 views, badges {"computed":10,"vivado":17,"sim":7,"board":6,"design":17}, no plain "measured", no "estimate" beside a board badge
+PASS  badges check self-test: detects a plain MEASURED badge and an estimate beside a board badge; ignores estimate in another paragraph
+PASS  latency citation: hw.js 47325/39728 cycles cite results/evidence/stagec_step6p_summary.log:345, results/evidence/stagec_step6p_summary.log:345; line 345 done = 47325/39728
+PASS  how step 01 (v4 link): has "784 pixels", none of ["comes in Phase 3","in this browser","400 numbers over USB","400 numbers<br>over USB"]
+PASS  browser v4 connect: protocol 4, stage "Stage C whole CNN (v4)", classes 20
+PASS  browser v4 classifyPixels: 20/20 stored images through the mocked port, exact
+PASS  browser v4 rejects v3 call: classify() (A5 01) refused on a v4 board
+PASS  browser v4 dropped byte: reply with one byte lost -> "timeout" (no board answer returned)
+PASS  browser v3 connect: stage "Stage A/B (v3)"
+PASS  browser v3 rejects pixel call: classifyPixels() refused on a v3 board
+PASS  browser unknown version: connect -> "bad-version:5", connected=false
+ALL PASS
+
+## check 4: xsim bit-exact regression: python scripts/regress.py -k nn   (exit 0)
+Regression: 23 test(s), simulator=xsim, root=D:\Shoumik\wt-phase3
+----------------------------------------------------------------------------------------------------
+PASS  nn_s0_gate0           5.7s  NN_RESULT: len=512 errs=0 skip_total=0 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s0_gate1           5.2s  NN_RESULT: len=512 errs=0 skip_total=0 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s25_gate0          5.3s  NN_RESULT: len=512 errs=0 skip_total=982 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s25_gate1          5.3s  NN_RESULT: len=512 errs=0 skip_total=982 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s50_gate0          5.2s  NN_RESULT: len=512 errs=0 skip_total=2023 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s50_gate1          5.5s  NN_RESULT: len=512 errs=0 skip_total=2023 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s75_gate0          5.2s  NN_RESULT: len=512 errs=0 skip_total=3047 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s75_gate1          5.4s  NN_RESULT: len=512 errs=0 skip_total=3047 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s90_gate0          5.3s  NN_RESULT: len=512 errs=0 skip_total=3703 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s90_gate1          5.3s  NN_RESULT: len=512 errs=0 skip_total=3703 run_cycles=520 period_ps=6000 done=1
+PASS  nn24_a0_gate0         5.7s  NN_RESULT: len=256 errs=0 skip_total=0 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a0_gate1         5.6s  NN_RESULT: len=256 errs=0 skip_total=0 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a25_gate0        5.4s  NN_RESULT: len=256 errs=0 skip_total=485 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a25_gate1        5.4s  NN_RESULT: len=256 errs=0 skip_total=485 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a50_gate0        5.4s  NN_RESULT: len=256 errs=0 skip_total=1050 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a50_gate1        5.3s  NN_RESULT: len=256 errs=0 skip_total=1050 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a75_gate0        5.4s  NN_RESULT: len=256 errs=0 skip_total=1516 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a75_gate1        5.4s  NN_RESULT: len=256 errs=0 skip_total=1516 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a90_gate0        5.4s  NN_RESULT: len=256 errs=0 skip_total=1856 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a90_gate1        5.4s  NN_RESULT: len=256 errs=0 skip_total=1856 run_cycles=265 period_ps=6000 done=1
+PASS  pnn_a50_gate0         4.8s  NN_RESULT: len=512 errs=0 skip_total=3098 run_cycles=520 period_ps=6000 done=1
+PASS  pnn_a50_gate1         5.2s  NN_RESULT: len=512 errs=0 skip_total=3098 run_cycles=520 period_ps=6000 done=1
+PASS  stagec_runner        14.3s  CR_RESULT: runs=80 values=70080 errs=0 PASS
+----------------------------------------------------------------------------------------------------
+SUMMARY: 23/23 passed, 0 skipped, 0 failed in 132s
