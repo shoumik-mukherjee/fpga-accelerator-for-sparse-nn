@@ -256,6 +256,25 @@ main { min-height: 100vh; outline: none; }
 .core-lanes i { height: 44px; border-radius: 3px; background: rgba(166, 189, 180, .12); }
 
 /* ------------------------------------------------------------------ demo: reveal */
+/* board connected: drawing pad and controls on the left, the hologram fills the rest (no scrolling during the replay) */
+.d-holo[hidden], .d-actions .btn[hidden] { display: none; }
+.demo.holo-on { padding-top: 92px; padding-bottom: calc(12px + var(--fb-h, 0px)); justify-content: flex-start; }
+.demo.holo-on .draw-stage { grid-template-columns: minmax(270px, 330px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "pad holo" "side holo"; gap: 14px 24px; align-items: start; height: calc(100vh - 104px - var(--fb-h, 0px)); min-height: 520px; }
+.demo.holo-on .pad-wrap { grid-area: pad; width: min(100%, 33vh); }
+.demo.holo-on .pad-empty { font-size: 34px; }
+.demo.holo-on .draw-side { grid-area: side; gap: 10px; max-width: 330px; }
+.demo.holo-on .d-title { font-size: 32px; line-height: 1.05; }
+.demo.holo-on .d-help { font-size: 15px; line-height: 1.4; }
+.demo.holo-on .status-chip { padding: 8px 12px; font-size: 14px; line-height: 1.2; }
+.demo.holo-on .btn-sm { padding: 10px 16px; font-size: 15px; }
+.demo.holo-on .d-note { font-size: 15px; line-height: 1.4; min-height: 2.8em; }
+.demo.holo-on .d-actions { margin-top: 0; gap: 10px; }
+.demo.holo-on .d-actions .btn { padding: 12px 18px; font-size: 16px; }
+.demo.holo-on .d-holo { grid-area: holo; align-self: stretch; height: 100%; min-height: 0; }
+/* a soft dark pool behind the hologram for contrast: a gradient that fades to nothing, no edge */
+.d-holo::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 55% 55% at 55% 55%, rgba(5, 22, 18, .42), transparent 100%); }
 .reveal[hidden], .draw-stage[hidden] { display: none; }
 .rv-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--s5); align-items: center; }
 .rv-kicker { margin: 0; font: 500 22px/1 var(--text); color: var(--silk-dim); }
@@ -268,6 +287,7 @@ main { min-height: 100vh; outline: none; }
 .rv-src { margin: var(--s2) 0 0; font-size: 17px; color: var(--silk-dim); max-width: 40ch; display: flex; gap: 10px; align-items: baseline; }
 .rv-src .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--silk-dim); transform: translateY(-1px); }
 .rv-src .dot.board { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.rv-src .dot.fake { background: var(--alarm); box-shadow: 0 0 10px var(--alarm); }
 .rv-side { display: grid; gap: var(--s4); }
 .rv-block { display: grid; gap: var(--s2); }
 .rv-h { margin: 0 0 4px; font: 600 20px/1.2 var(--text); color: var(--silk); }
@@ -572,6 +592,11 @@ main { min-height: 100vh; outline: none; }
 .how-cta .btn { text-decoration: none; }
 
 /* ------------------------------------------------------------------ small screens */
+@media (max-width: 900px) {
+  .demo.holo-on .draw-stage { grid-template-columns: 1fr; grid-template-rows: auto auto 62vh; grid-template-areas: "pad" "side" "holo"; height: auto; }
+  .demo.holo-on .pad-wrap { width: min(100%, 46vh); }
+  .demo.holo-on .draw-side { max-width: none; }
+}
 @media (max-width: 760px) {
   body { font-size: 17px; }
   .brand span { display: none; }

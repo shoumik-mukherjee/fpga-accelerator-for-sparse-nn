@@ -219,8 +219,8 @@
     const r = root.GKLAST;
     if (!r || !r.cyclesDense) return "";
     const d = pct(r.cyclesDense, r.cyclesSparse);
-    return `<p class="hw-last"><span class="dot-live ${r.src === "board" ? "board" : ""}" aria-hidden="true"></span>
-      Your last drawing: ${int(r.cyclesDense)} vs ${int(r.cyclesSparse)} clock cycles (${sgn(d, 1)}%), ${r.src === "fake" ? "FAKE BOARD (test mode, not hardware)" : r.src === "board" ? (r.proto === 4 ? "counted on the board (whole CNN, time until each model finishes on the shared board)" : "counted on the board (Stage A/B design: fc layer only)") : "simulation (whole CNN, one model alone)"}.</p>`;
+    return `<p class="hw-last"><span class="dot-live ${r.src === "board" && !r.fake ? "board" : ""}" aria-hidden="true"></span>
+      Your last drawing: ${int(r.cyclesDense)} vs ${int(r.cyclesSparse)} clock cycles (${sgn(d, 1)}%), ${r.fake ? "FAKE BOARD (test mode, not hardware)" : r.src === "board" ? (r.proto === 4 ? "counted on the board (whole CNN, time until each model finishes on the shared board)" : "counted on the board (Stage A/B design: fc layer only)") : "simulation (whole CNN, one model alone)"}.</p>`;
   }
 
   function tableToggle(head, rows) {

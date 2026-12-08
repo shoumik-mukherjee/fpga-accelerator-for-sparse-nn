@@ -4,7 +4,7 @@
 - [x] START: git clean at f407212 (hologram prototype already committed); tag `dash-before-holo` = f407212
 - [x] PART 1 clock-adjusted energy (scripts/clock_adjusted_energy.py -> results/evidence/clock_adjusted_energy.md)
 - [x] PART 2 whole-CNN figures only (tests 41 PASS: results/evidence/dash_part2_tests.log)
-- [ ] PART 3 hologram in Demo
+- [~] PART 3 hologram in Demo: WIP committed (holo in Demo, fakeboard.js, seam fix, holo.css). Fake v4 flow verified in headless Edge (connect -> replay -> reveal, no console errors); tests 41 PASS
 - [ ] PART 4 page-by-page debug passes
 - [ ] PART 5 final checks, CLAUDE.md, commit, open Edge
 
@@ -26,7 +26,7 @@
 - fc clock-adjusted: evidence gives **-46.5%**, message says -46.7%. The 2:4 fc windows have Clocks 6.10..6.15 mW (mean 6.1075, stagec_step6p_summary.log:334), not 6.2. With the rounded 6.2 mW the script reproduces -46.7%. conv1 -0.5, conv2 -42.2, total dyn -25.6, incl. static -18.0 all match. Dashboard uses -46.5%.
 
 ## Next step
-PART 3.
+PART 3 remaining: re-screenshot left column at 1280x800 after the Skip/banner fixes; headless checks for fake v3, no reply, bad reply, different answers, USB drop mid-replay, Esc/click skip, leave+return; add those as a repo test (scripts/test_demo_fakeboard.js) and a Node test that fakeboard.js does nothing without the parameter. Then PART 4, PART 5, final report.
 
 ---
 ## The plan (user message, copied verbatim)

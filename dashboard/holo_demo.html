@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hologram prototype · Sparse MAC on Artix-7</title>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/holo.css">
 <style>
   /* prototype page only; colours and fonts come from css/app.css (gold = 2:4, blue = dense) */
   html, body { height: 100%; }
   body { overflow: hidden; }
   .hp { height: 100vh; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .hp-top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-            padding: 14px clamp(16px, 2.4vw, 32px); border-bottom: 1px solid var(--trace); background: rgba(10, 42, 34, .85); }
+            padding: 14px clamp(16px, 2.4vw, 32px); }
   .hp-top h1 { margin: 0; font: 700 26px/1.1 var(--display); letter-spacing: .02em; }
   .proto { font: 700 18px/1 var(--display); letter-spacing: .08em; color: var(--alarm); padding: 8px 12px; border-radius: 6px;
            box-shadow: inset 0 0 0 2px var(--alarm); white-space: nowrap; }
-  .hp-left { min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px clamp(16px, 2vw, 28px); overflow-y: auto; background: rgba(10, 42, 34, .55); }
+  .hp-left { min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px clamp(16px, 2vw, 28px); overflow-y: auto; }
   .hp-pad { position: relative; width: 100%; max-width: min(340px, 38vh); aspect-ratio: 1; border-radius: 12px; background: var(--mask-deep);
             box-shadow: inset 0 0 0 2px var(--trace); touch-action: none; }
   .hp-pad canvas { width: 100%; height: 100%; display: block; cursor: crosshair; border-radius: 12px; }
@@ -36,54 +37,11 @@
   .hp-help { margin: auto 0 0; padding-top: 8px; font-size: 13px; line-height: 1.45; color: var(--silk-dim); max-width: 340px; }
   .hp-help kbd { font: 600 13px/1 var(--text); padding: 2px 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--silk-dim); }
 
-  /* hologram area */
-  .holo { position: relative; overflow: hidden; min-height: 0; background: #09201b; }   /* app.css gives main 100vh */
-  .holo-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
-  .holo > :not(canvas) { position: absolute; pointer-events: none; transition: opacity .35s; }
-  .holo > [data-on="0"], .holo > :not(canvas):not([data-on]) { opacity: 0 !important; visibility: hidden; }
-  .holo-stages { left: 24px; top: 52px; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-  .holo-stages li { display: flex; align-items: center; gap: 8px; font: 700 26px/1.15 var(--display); color: rgba(166, 189, 180, .45);
-                    letter-spacing: .03em; transition: color .2s; }
-  .holo-stages li.d, .holo-stages li.s { color: var(--silk); }
-  .holo-stages .sd, .holo-stages .ss, .holo-legend .sd, .holo-legend .ss { width: 12px; height: 12px; border-radius: 50%; flex: none;
-                    box-shadow: inset 0 0 0 2px currentColor; }
-  .holo-stages .sd, .holo-legend .sd { color: var(--c-std); } .holo-stages .ss, .holo-legend .ss { color: var(--gold); }
-  .holo-stages li.d .sd { background: var(--c-std); box-shadow: 0 0 10px var(--c-std); }
-  .holo-stages li.s .ss { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
-  .holo-legend { left: 24px; top: 18px; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--silk-dim); }
-  .holo-legend .ss { margin-left: 10px; }
-  .holo-legend span { display: inline-block; }
-  .holo-core { left: 0; top: 0; width: 280px; margin-left: -140px; text-align: center; translate: 0 -100%; padding-bottom: 6px; }
-  .holo-core b { display: block; font: 800 30px/1.05 var(--display); }
-  .holo-core.d b { color: #8bbbe8; } .holo-core.s b { color: var(--gold-hi); }
-  .holo-core span { display: block; min-height: 1.3em; font-size: 18px; color: var(--silk); }
-  .holo-core i { display: block; height: 5px; margin: 6px 30px 0; border-radius: 3px; background: rgba(166, 189, 180, .18); overflow: hidden; }
-  .holo-core em { display: block; height: 100%; transform-origin: left; transform: scaleX(0); }
-  .holo-core.d em { background: var(--c-std); } .holo-core.s em { background: var(--gold); }
-  .holo-bits { left: 0; top: 0; translate: -50% -100%; font: 700 22px/1.2 var(--display); letter-spacing: .03em; color: var(--silk); white-space: nowrap; }
-  .holo-result { left: 50%; top: 0; width: min(92%, 760px); text-align: center; }
-  .hr-row { display: flex; justify-content: center; gap: clamp(28px, 5vw, 72px); }
-  .hr-m span { display: block; font: 600 20px/1.2 var(--text); color: var(--silk-dim); }
-  .hr-m b { display: block; font: 800 clamp(64px, 7.5vw, 112px)/1.05 var(--display); }
-  .hr-m.d b { color: #8bbbe8; text-shadow: 0 0 24px rgba(75, 140, 198, .55); }
-  .hr-m.s b { color: var(--gold-hi); text-shadow: 0 0 24px rgba(214, 171, 71, .55); }
-  .hr-same { margin: 6px 0 0; font: 800 34px/1.1 var(--display); color: var(--silk); }
-  .hr-same.diff { color: var(--alarm); }
-  .hr-cyc { margin: 8px 0 0; font-size: 19px; color: var(--silk-dim); }
-  .hr-cyc .cd { color: #8bbbe8; font-weight: 600; } .hr-cyc .cs { color: var(--gold-hi); font-weight: 600; }
-  .holo-note { left: 24px; right: 24px; bottom: 16px; margin: 0; text-align: center; font-size: 17px; color: var(--silk-dim); }
-  .holo-msg { left: 50%; top: 50%; translate: -50% -50%; max-width: 560px; text-align: center; padding: 18px 26px; border-radius: 10px;
-              background: rgba(10, 42, 34, .88); box-shadow: inset 0 0 0 1px var(--trace); font-size: 20px; line-height: 1.45; }
-  .holo-msg.err { box-shadow: inset 0 0 0 2px var(--alarm); }
-  .holo-msg.err b { color: var(--alarm); }
-  .holo-fps { right: 14px; top: 12px; font: 600 15px/1 "Consolas", ui-monospace, monospace; color: var(--gold-hi);
-              background: rgba(10, 42, 34, .8); padding: 6px 8px; border-radius: 4px; }
   @media (max-width: 900px) {
     body { overflow: auto; }
     .hp { height: auto; grid-template-columns: 1fr; grid-template-rows: auto auto 70vh; }
     .hp-top h1 { font-size: 20px; }
   }
-  @media (prefers-reduced-motion: reduce) { .holo > :not(canvas) { transition: opacity .15s; } }
 </style>
 </head>
 <body>

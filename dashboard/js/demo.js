@@ -1,5 +1,9 @@
-// dashboard/js/demo.js -- the Demo page: drawing pad, board link, and the animated reveal of the answer.
-// Uses GKCNN (bit-exact integer CNN), GKBOARD (Web Serial), GKICONS, gsap. Registers window.GKDEMO.
+// dashboard/js/demo.js -- the Demo page: drawing pad, board link, hologram replay and the animated reveal of the answer.
+// Uses GKCNN (bit-exact integer CNN), GKBOARD (Web Serial), GKHOLO (js/holo.js, optional), GKICONS, gsap. Registers window.GKDEMO.
+// Hologram: the 3D board forms only after a successful ping and dissolves when the board disconnects. With a v4 (Stage C)
+// board the pixel frame is sent at once, the 6.5 s replay plays, and the board's answer is held until the replay ends.
+// Timeout, bad reply or USB drop stop the replay at once and no answer is shown. A v3 board gets the hologram but no
+// whole-CNN replay (that design runs only the fc layer). No WebGL or no holo.js: the page works exactly without it.
 (function (root) {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -11,6 +15,8 @@
   const SIM_CYCLES = (() => { const l = root.GK_HW && root.GK_HW.stagec && root.GK_HW.stagec.latency;
                               return l ? { dense: l.dense.cycles, sparse: l.s24.cycles } : { dense: 47325, sparse: 39728 }; })();
   let ctx = null, drawing = false, last = null, inked = false, lastResult = null, unsub = null;
+  let holo = null, entering = false, replay = null, req = 0, inflight = false, revealT = 0;
+  const fake = () => !!root.GKFAKEBOARD;                           // ?fakeboard=3|4 (js/fakeboard.js): test mode
 
   const model = () => root.GK_MODEL;
   const classes = () => model().classes || [...Array(10).keys()].map(String);
@@ -62,8 +68,10 @@
           <div class="d-actions">
             <button class="btn btn-ghost" id="d-clear" type="button">Clear<span class="pulse"></span></button>
             <button class="btn" id="d-ok" type="button" disabled>OK, read it<span class="pulse"></span></button>
+            <button class="btn btn-ghost" id="d-skip" type="button" hidden>Skip to the answer<span class="pulse"></span></button>
           </div>
         </div>
+        <div class="holo d-holo" id="d-holo" hidden aria-label="Hologram of the board: a slowed-down replay of the run"></div>
       </div>
       <div class="reveal" id="reveal" hidden></div>
     </section>`;
@@ -91,12 +99,58 @@
     $("#d-clear").addEventListener("click", clear);
     $("#d-ok").addEventListener("click", read);
     $("#d-connect").addEventListener("click", toggleBoard);
-    unsub = root.GKBOARD.onChange(showLink);
+    $("#d-skip").addEventListener("click", () => { if (holo) holo.skip(); });
+    entering = true; unsub = root.GKBOARD.onChange(showLink); entering = false;
     if (!root.GKBOARD.supported()) note("This browser cannot talk to the board. Open the page in Chrome or Edge to connect; simulation mode works everywhere.");
     if (location.hash.endsWith("?again")) history.replaceState(null, "", "#/demo");
     return null;
   }
-  function leave() { if (unsub) unsub(); unsub = null; }
+  function leave() {
+    if (unsub) unsub(); unsub = null;
+    req++; replay = null; clearTimeout(revealT);                 // a reply that arrives later is ignored
+    dropHolo();
+  }
+
+  // ---------------------------------------------------------------- hologram (optional: page works without it)
+  function startHolo(instant) {
+    if (holo || !root.GKHOLO || typeof root.GKHOLO.create !== "function") return holo;
+    const box = $("#d-holo"), sec = $("#demo");
+    if (!box || !sec) return null;
+    box.hidden = false; sec.classList.add("holo-on");
+    try { holo = root.GKHOLO.create(box, { reduce, keys: false }); } catch (e) { holo = null; }
+    if (!holo || !holo.ok) { if (holo) holo.destroy(); holo = null; box.hidden = true; sec.classList.remove("holo-on"); return null; }
+    holo.on("done", holoDone);
+    holo.on("state", (st) => { if (st === "off") dropHolo(); });        // dissolved after a disconnect
+    holo.connect({ instant });
+    return holo;
+  }
+  function dropHolo() {
+    if (holo) { try { holo.destroy(); } catch (e) {} }
+    holo = null;
+    const box = $("#d-holo"), sec = $("#demo");
+    if (box) { box.hidden = true; box.innerHTML = ""; }
+    if (sec) sec.classList.remove("holo-on");
+  }
+  function replayButtons(on) {
+    const ok = $("#d-ok"), sk = $("#d-skip"), cl = $("#d-clear");
+    if (sk) sk.hidden = !on;                                       // during the replay Skip takes the place of Clear and OK
+    if (cl) { cl.disabled = on; cl.hidden = on; }
+    if (ok) { ok.disabled = on || !inked; ok.hidden = on; }
+  }
+  function holoDone() {
+    const r = replay; replay = null;
+    replayButtons(false);
+    if (!r || !r.res) return;
+    note("");
+    clearTimeout(revealT);
+    revealT = setTimeout(() => { lastResult = r.res; root.GKLAST = r.res; reveal(r.res, true); }, reduce ? 300 : 1100);
+  }
+  // stop the replay at once and show no answer (timeout, bad reply, USB drop)
+  function stopReplay(msg) {
+    req++; replay = null;
+    replayButtons(false);
+    note(msg, true);
+  }
 
   function ink() {
     if (inked) return;
@@ -105,6 +159,8 @@
     if (G && !reduce) G.to("#pad-empty", { autoAlpha: 0, duration: .25 }); else $("#pad-empty").style.opacity = 0;
   }
   function clear() {
+    if (replay) return;
+    if (holo) holo.clearResult();
     ctx.clearRect(0, 0, PAD, PAD); inked = false;
     $("#d-ok").disabled = true;
     if (G && !reduce) G.to("#pad-empty", { autoAlpha: 1, duration: .3 }); else $("#pad-empty").style.opacity = 1;
@@ -116,18 +172,25 @@
     const chip = $("#d-status"), btn = $("#d-connect");
     if (!chip) return;
     chip.classList.toggle("on", s.connected);
-    chip.querySelector("span").textContent = s.connected ? "Board connected: " + s.info.stage : "Simulation mode";
+    chip.querySelector("span").textContent = s.connected ? (fake() ? "FAKE BOARD connected: " : "Board connected: ") + s.info.stage : "Simulation mode";
+    if (s.connected && !holo) startHolo(entering);                // forms only after a successful ping
+    if (!s.connected && holo) {
+      if (replay) stopReplay("The USB link dropped during the run, so no answer is shown. Reconnect the board, then press OK again.");
+      holo.disconnect();                                          // dissolves, then removes itself
+    }
     btn.firstChild.nodeValue = s.connected ? "Disconnect" : "Connect board";
     btn.disabled = !s.supported;
   }
   async function toggleBoard() {
     const B = root.GKBOARD;
-    if (B.state().connected) { await B.disconnect(); note("Disconnected. Answers now come from the simulation, which gives exactly the same result."); return; }
+    if (B.state().connected) {
+      if (replay) stopReplay("Disconnected during the run, so no answer is shown.");
+      await B.disconnect(); note("Disconnected. Answers now come from the simulation, which gives exactly the same result."); return; }
     note("Choose the port called USB Serial Port in the browser's list.");
     try {
       const inf = await B.connect();
       const n = classes().length;
-      note(inf.classes === n ? `Connected to the board: ${inf.stage}, ${inf.classes} classes.`
+      note(inf.classes === n ? `Connected to the ${fake() ? "FAKE BOARD (test mode, not hardware)" : "board"}: ${inf.stage}, ${inf.classes} classes.`
                              : `Connected (${inf.stage}), but the board was built for ${inf.classes} classes and this page expects ${n}. Rebuild the bitstream from the same training run.`, inf.classes !== n);
     } catch (e) {
       const why = { "unsupported": "This browser cannot talk to the board. Use Chrome or Edge.",
@@ -142,12 +205,14 @@
 
   // ---------------------------------------------------------------- read: compute, ask the board, reveal
   async function read() {
+    if (replay) return;
     const pix = toPixels($("#pad"));
     if (!pix) return;
     $("#d-ok").disabled = true;
     const r = root.GKCNN.classify(model(), pix);
     let src = "sim", hw = null, verified = null, proto = null;
     const st = root.GKBOARD.state();
+    if (st.connected && st.info.protocol === 4) { readV4(pix, r); return; }
     if (st.connected) {
       try {
         proto = st.info.protocol;                     // 3: FC-input frame (Stage A/B) | 4: pixel frame (Stage C)
@@ -172,6 +237,47 @@
       cyclesDense: hw ? hw.cyclesDense : SIM_CYCLES.dense, cyclesSparse: hw ? hw.cyclesSparse : SIM_CYCLES.sparse,
       ms: hw ? hw.roundTripMs : null
     };
+    if (src === "board" && fake()) res.fake = true;
+    lastResult = res; root.GKLAST = res;
+    reveal(res);
+  }
+
+  // v4 (Stage C): send the frame at once; with the hologram, play the replay and hold the board's answer until it ends.
+  // Any failure: no answer at all (never a simulated one in its place).
+  async function readV4(pix, r) {
+    if (inflight) { note("The previous frame is still waiting for the board. Try again in a moment.", true); $("#d-ok").disabled = !inked; return; }
+    const my = ++req, n = classes().length;
+    const h = holo && holo.send(pix);
+    replay = { my, res: null };
+    replayButtons(true);
+    note(h ? "Sending the pixel data to the board…" : "Sending the pixel data to the board…");
+    let hw = null, err = null;
+    inflight = true;
+    try { hw = await root.GKBOARD.classifyPixels(pix, n); } catch (e) { err = e; }
+    inflight = false;
+    if (my !== req) return;                                       // page left, USB dropped or disconnected meanwhile
+    if (err) {
+      const msg = err.message === "timeout" ? "The board did not answer within 2 seconds, so no answer is shown. Check the cable and press OK again."
+                : err.message === "board-checksum" ? "The board received a corrupted frame and did not run it, so no answer is shown. Press OK again."
+                : err.message === "checksum" || err.message === "length" || err.message === "marker" ? "The board's reply was garbled, so no answer is shown. Press OK again."
+                : err.message === "not-connected" ? "The board is not connected, so no answer is shown."
+                : "The board reported a transfer error, so no answer is shown.";
+      if (holo) holo.fail(msg);
+      stopReplay(msg);
+      return;
+    }
+    const verified = hw.predDense === r.predDense && hw.predSparse === r.predSparse &&
+                     hw.scoresDense.every((v, i) => v === r.scoresDense[i]) && hw.scoresSparse.every((v, i) => v === r.scoresSparse[i]);
+    const res = { pix, src: "board", verified, proto: 4, fake: fake(),
+                  predDense: hw.predDense, predSparse: hw.predSparse, scoresDense: hw.scoresDense, scoresSparse: hw.scoresSparse,
+                  cyclesDense: hw.cyclesDense, cyclesSparse: hw.cyclesSparse, ms: hw.roundTripMs };
+    if (h && holo && holo.result({ predDense: res.predDense, predSparse: res.predSparse, cyclesDense: res.cyclesDense,
+                                   cyclesSparse: res.cyclesSparse, badge: res.fake ? "fake" : "board" })) {
+      replay.res = res;                                           // shown when the replay ends (or on Skip / Esc / click)
+      note(res.fake ? "The FAKE BOARD answered. Watch the replay, or skip to the answer." : "The board answered. Watch the replay, or skip to the answer.");
+      return;
+    }
+    replay = null; replayButtons(false); note("");                // no hologram: reveal as before
     lastResult = res; root.GKLAST = res;
     reveal(res);
   }
@@ -197,17 +303,19 @@
     const wholeCnn = res.src === "board" && res.proto === 4;     // Stage C: whole CNN, both models share the dense core for conv1
     const sim = res.src !== "board";                              // simulation: whole CNN in this browser, one model alone
     const answer = answerLine(res);                               // "Same answer." only when both predictions agree
-    const srcLine = res.src === "board"
+    const fk = res.src === "board" && res.fake;
+    const srcLine = fk ? "FAKE BOARD: test mode, not hardware. " + (res.verified ? "Its scores match this page's model." : "Its scores differ from this page's model (a test reply).")
+      : res.src === "board"
       ? (res.verified ? (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its 40 scores match this page's model bit for bit." : (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its scores differ from this page's model: check that both come from the same training run.")
       : "Simulation: the same integer arithmetic as the FPGA, computed in this browser.";
     return `
       <div class="rv-grid">
         <div class="rv-answer">
-          <p class="rv-kicker">${res.src === "board" ? "The board read" : "The simulation read"}</p>
+          <p class="rv-kicker">${fk ? "The FAKE BOARD (test mode) read" : res.src === "board" ? "The board read" : "The simulation read"}</p>
           <div class="rv-glyph" id="rv-glyph">${glyph(k, "rv-big")}</div>
           <p class="rv-name" id="rv-name">${isDoodle(k) ? label(k) : "the digit " + label(k)}</p>
           <p class="rv-agree ${agree ? "" : "warn"}">${agree ? (wholeCnn ? "Both models agree." : "Both cores agree.") : `The standard ${wholeCnn ? "model" : "core"} read ${isDoodle(res.predDense) ? label(res.predDense) : "the digit " + label(res.predDense)}.`}</p>
-          <p class="rv-src"><span class="dot ${res.src}"></span>${srcLine}</p>
+          <p class="rv-src"><span class="dot ${fk ? "fake" : res.src}"></span>${srcLine}</p>
         </div>
         <div class="rv-side">
           <div class="rv-block">
@@ -216,8 +324,9 @@
             <div class="race-row"><span>Ours, 2:4</span><i class="rbar gold" style="--w:${(100 * res.cyclesSparse / res.cyclesDense).toFixed(1)}%"></i><b data-n="${res.cyclesSparse}">0</b></div>
             ${wholeCnn
               ? `<p class="rv-claim">Whole CNN on the chip. ${answer} <span>${pct}% sooner.</span></p>
-                 <p class="rv-src">Both models share the board: the standard core runs both conv1 layers first, then each model runs
-                   its conv2 and FC layer on its own core. At 100 MHz: ${Math.floor(res.cyclesDense / 100)} µs vs ${Math.floor(res.cyclesSparse / 100)} µs.</p>`
+                 <p class="rv-src"><span>Both models share the board: the standard core runs both conv1 layers first, then each model runs
+                   its conv2 and FC layer on its own core. At 100 MHz: ${Math.floor(res.cyclesDense / 100)} µs vs ${Math.floor(res.cyclesSparse / 100)} µs.
+                   ${fk ? `<span class="mtag fake">FAKE BOARD</span>` : `<span class="mtag board" title="cycle counts returned by the board in its reply">measured on the board</span>`}</span></p>`
               : sim ? `<p class="rv-claim">Whole CNN. ${answer} <span>${Math.round(100 * (1 - res.cyclesSparse / res.cyclesDense))}% fewer cycles.</span></p>
                  <p class="rv-src">Cycle counts from the simulation of the hardware at 100 MHz, the same for every drawing.</p>`
               : `<p class="rv-claim">Half the work. ${answer} <span>${pct}% fewer cycles.</span></p>`}
@@ -237,12 +346,14 @@
   }
 
   // the signature moment: drawing -> 28x28 pixels -> two cores race -> answer lands
-  function reveal(res) {
+  function reveal(res, direct) {
     const stage = $("#draw-stage"), rv = $("#reveal");
+    if (!stage || !rv) return;
     rv.innerHTML = revealHTML(res);
     const wire = () => {
       $("#rv-again").addEventListener("click", () => {
         rv.hidden = true; stage.hidden = false; clear(); note("");
+        if (holo) { holo.clearResult(); holo.pause(false); }
         if (G && !reduce) G.from(stage.children, { y: 24, autoAlpha: 0, duration: .5, stagger: .08, ease: "power3.out" });
       });
       $("#rv-power").addEventListener("click", () => setTimeout(() => root.GKAPP.go("hardware"), 260));
@@ -252,7 +363,20 @@
       if (!G || reduce) { b.textContent = n; return; }
       const o = { v: 0 }; G.to(o, { v: n, duration: 1.4 * n / res.cyclesDense, ease: "none", onUpdate: () => b.textContent = Math.round(o.v) });
     });
+    if (direct && holo) holo.pause(true);                          // the reveal covers the hologram: stop drawing it
     if (!G || reduce) { stage.hidden = true; rv.hidden = false; countUp(); wire(); return; }
+    if (direct) {                                                 // after the hologram replay: the answer comes straight in
+      stage.hidden = true; rv.hidden = false; wire();
+      G.timeline({ defaults: { ease: "power3.out" } })
+        .from("#rv-glyph", { scale: .3, autoAlpha: 0, duration: .8, ease: "back.out(1.6)" })
+        .from(rv.querySelectorAll(".rv-answer > :not(#rv-glyph)"), { y: 20, autoAlpha: 0, duration: .5, stagger: .08 }, "-=.5")
+        .from(rv.querySelectorAll(".rv-block"), { x: 40, autoAlpha: 0, duration: .6, stagger: .15 }, "-=.6")
+        .from(rv.querySelectorAll(".rbar"), { width: 0, duration: 1.4, ease: "none", stagger: 0 }, "<")
+        .add(countUp, "<")
+        .from(rv.querySelectorAll(".cbar"), { width: 0, duration: .9, stagger: .08 }, "-=.6")
+        .from(".rv-actions", { y: 20, autoAlpha: 0, duration: .5 }, "-=.4");
+      return;
+    }
 
     // 1. the drawing becomes the 28 x 28 grid the network actually sees (one canvas: cheap to animate)
     const wrap = stage.querySelector(".pad-wrap");
@@ -302,6 +426,7 @@
 
   function key(e) {
     if (!$("#reveal") || !$("#reveal").hidden) return;
+    if (replay) { if (e.key === "Escape" && holo) holo.skip(); return; }      // Esc during the replay: skip to the answer
     if (e.key === "Enter" && !$("#d-ok").disabled) read();
     if (e.key === "Escape" || e.key === "Backspace") clear();
   }

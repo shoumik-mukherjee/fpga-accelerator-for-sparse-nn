@@ -1,7 +1,10 @@
-// dashboard/js/holo.js -- standalone hologram prototype (dashboard/holo_demo.html; not linked from index.html).
+// dashboard/js/holo.js -- the hologram: used by the Demo page (dashboard/js/demo.js) and the prototype page holo_demo.html.
 // Raw WebGL 1, classic script, works from file://. Two parts:
-//   window.GKHOLO.create(container, opts) -> { connect, disconnect, send, result, fail, skip, clearResult, on }
+//   window.GKHOLO.create(container, opts) -> { connect, disconnect, send, result, fail, skip, clearResult, on, pause, destroy }
 //       the hologram itself: a Basys 3 made of dots above a round projector, and the 6.5 s upload replay.
+//       opts: reduce (reduced motion), keys (default true: Esc skips, F shows the frame rate), freezeT, freezeAngle.
+//       result(data): data = { predDense, predSparse, cyclesDense, cyclesSparse, badge: "board" | "fake" }; the 2:4 core's
+//       finish time in the replay comes from data's cycle counts (2:4 vs dense), so a real reply drives the replay.
 //   window.GKHOLO.demoPage()  -> wires holo_demo.html: drawing pad, fake board (no serial port), buttons.
 // Timeline of one upload (seconds): 0-1.5 pixel data (the real 6,272 bits of the 784 pixel bytes) streams into the
 // USB port; 1.5-2.3 zoom into the FPGA, which opens to show two cores; 2.3-3.3 conv1 + pool on the dense core only
@@ -16,7 +19,9 @@
   // ------------------------------------------------------------------ constants
   const T_BITS = 1.5, T_ZOOM = 2.3, T_C1 = 3.3, T_END_D = 5.3, T_OUT = 5.9, T_ALL = 6.5;
   const CYC = { c1: 43296, d: 68973, s: 61376 };
-  const T_END_S = T_C1 + (T_END_D - T_C1) * (CYC.s - CYC.c1) / (CYC.d - CYC.c1);     // 4.708 s
+  // the 2:4 core's finish time in the replay, from the cycle counts of the reply (both models sharing the board)
+  const endS = (cd, cs) => (cd > CYC.c1 && cs > 0) ? T_C1 + (T_END_D - T_C1) * clamp((cs - CYC.c1) / (cd - CYC.c1), 0.25, 1) : T_C1 + (T_END_D - T_C1) * (CYC.s - CYC.c1) / (CYC.d - CYC.c1);
+  const NOTE0 = "Slowed-down replay, stages not to scale.";
   const FC_SHOW = 0.35;                       // fc shown for 0.35 s on each core (not to scale)
   const LAUNCH = 1.0, FLY = 0.45;             // bits launch over 0..1.0 s, each flies 0.45 s -> last lands at 1.45 s
   const COL = {
@@ -29,6 +34,7 @@
   const ease = (t) => { t = clamp(t, 0, 1); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  const T_END_S = endS(CYC.d, CYC.s);                                                     // 4.708 s for 68973 / 61376
 
   // deterministic random (same board every load)
   function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -271,6 +277,7 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
     const freeze = (typeof opts.freezeT === "number") ? opts.freezeT : null;
     const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; container.appendChild(e); return e; };
     const canvas = el("canvas", "holo-gl");
+    const keys = opts.keys !== false;
     canvas.setAttribute("aria-label", "Hologram of the Basys 3 board");
     const ui = {
       stages: el("ol", "holo-stages", ["conv1", "pool", "conv2", "pool", "fc"].map(s =>
@@ -280,7 +287,7 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
       lblS: el("div", "holo-core s", `<b>2:4 core</b><span></span><i><em></em></i>`),
       bits: el("div", "holo-bits", "pixel data: 784 bytes over USB"),
       res: el("div", "holo-result", ""),
-      note: el("p", "holo-note", "Slowed-down replay, stages not to scale. On the FPGA: 0.69 ms dense, 0.61 ms 2:4 (both sharing the board)."),
+      note: el("p", "holo-note", NOTE0),
       msg: el("div", "holo-msg", ""),
       fps: el("div", "holo-fps", "")
     };
@@ -291,13 +298,15 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
     const setText = (e, s) => { if (e._t !== s) { e._t = s; e.textContent = s; } };
     const setHTML = (e, s) => { if (e._h !== s) { e._h = s; e.innerHTML = s; } };
 
-    const gl = canvas.getContext("webgl", { antialias: true, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+    // transparent canvas: the page background (colour and diagonal pattern) shows through, no seam; the edges fade out in CSS
+    let gl = null;
+    try { gl = canvas.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false }); } catch (e) { gl = null; }
     if (!gl) {
       setHTML(ui.msg, `<b>WebGL is not available in this browser.</b><br>The hologram needs WebGL. Try Chrome, Edge or Brave with hardware acceleration on.`);
       show(ui.msg, true); ui.msg.classList.add("err");
       const noop = () => false;
-      return { ok: false, connect: noop, disconnect: noop, send: noop, result: noop, fail: noop, skip: noop, clearResult: noop,
-               on(k, f) { (listeners[k] = listeners[k] || []).push(f); }, state: () => "nogl" };
+      return { ok: false, connect: noop, disconnect: noop, send: noop, result: noop, fail: noop, skip: noop, clearResult: noop, pause: noop,
+               destroy() { container.innerHTML = ""; }, on(k, f) { (listeners[k] = listeners[k] || []).push(f); }, state: () => "nogl" };
     }
 
     // ---------- geometry
@@ -437,12 +446,19 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
         if (!pix || pix.length !== 784) return false;
         fillUpload(pix);
         const a0 = Math.atan2(Math.sin(angle), Math.cos(angle));      // unwind to -pi..pi, then ease to 0
-        up = { t0: performance.now(), shift: 0, data: null, skip: false, holdT: null, failT: null, a0, tFail0: 0 };
+        up = { t0: performance.now(), shift: 0, data: null, skip: false, holdT: null, failT: null, a0, tFail0: 0, endS: T_END_S };
+        setText(ui.note, NOTE0);
         show(ui.msg, false); ui.msg.classList.remove("err");
         setState("upload");
         return true;
       },
-      result(data) { if (!up || state !== "upload" || up.failT !== null) return false; up.data = data; return true; },
+      result(data) {
+        if (!up || state !== "upload" || up.failT !== null) return false;
+        up.data = data; up.endS = endS(data.cyclesDense, data.cyclesSparse);
+        if (data.cyclesDense > 0 && data.cyclesSparse > 0)
+          setText(ui.note, `${NOTE0} On the FPGA: ${(data.cyclesDense / 1e5).toFixed(2)} ms dense, ${(data.cyclesSparse / 1e5).toFixed(2)} ms 2:4 (both sharing the board).`);
+        return true;
+      },
       fail(message) {
         if (!up || state !== "upload") return false;
         up.failT = upTime(performance.now()); up.tFail0 = performance.now();
@@ -451,8 +467,17 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
         return true;
       },
       skip() { if (state !== "upload" || !up) return false; up.skip = true; return true; },
-      clearResult() { if (state === "result" || state === "failed") { up = null; show(ui.msg, false); setState("idle"); } }
+      clearResult() { if (state === "result" || state === "failed") { up = null; show(ui.msg, false); setState("idle"); } },
+      // stop drawing while hidden (another page, another tab, or the reveal covers it); the replay clock keeps running
+      pause(on) { paused = !!on; if (!paused && !raf && !dead) { lastNow = performance.now(); raf = requestAnimationFrame(frame); } },
+      destroy() {
+        dead = true; if (raf) cancelAnimationFrame(raf); raf = 0;
+        removeEventListener("keydown", onKey); document.removeEventListener("visibilitychange", onVis);
+        const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+        container.innerHTML = ""; listeners.state = []; listeners.done = [];
+      }
     };
+    let paused = false, dead = false;
     const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
     // upload clock: real time since send, shifted while holding for the reply; frozen for screenshots
@@ -482,8 +507,10 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
       const dt = Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
       resize();
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(COL.bg[0], COL.bg[1], COL.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.disable(gl.DEPTH_TEST);
+      if (paused || dead || document.hidden) { raf = 0; return; }       // nothing drawn while hidden; pause(false) or visibility restarts
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      // additive light on a transparent canvas: colour adds up, alpha accumulates (premultiplied output)
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
       const gt = freeze !== null ? 3.0 : now / 1000;
 
       // ----- upload timeline
@@ -593,8 +620,9 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
         // core progress (fractions of each stage)
         c1 = (t >= T_ZOOM && t < T_C1) ? 1 : 0;
         const c1p = clamp((t - T_ZOOM) / (T_C1 - T_ZOOM), 0, 1);
-        pD = clamp((t - T_C1) / (T_END_D - FC_SHOW - T_C1), 0, 1); pS = clamp((t - T_C1) / (T_END_S - FC_SHOW - T_C1), 0, 1);
-        fcD = clamp((t - (T_END_D - FC_SHOW)) / FC_SHOW, 0, 1); fcS = clamp((t - (T_END_S - FC_SHOW)) / FC_SHOW, 0, 1);
+        const eS = up.endS;
+        pD = clamp((t - T_C1) / (T_END_D - FC_SHOW - T_C1), 0, 1); pS = clamp((t - T_C1) / (eS - FC_SHOW - T_C1), 0, 1);
+        fcD = clamp((t - (T_END_D - FC_SHOW)) / FC_SHOW, 0, 1); fcS = clamp((t - (eS - FC_SHOW)) / FC_SHOW, 0, 1);
         if (coreA > 0.01) {
           const rise = reduce ? 0 : (1 - sm(T_BITS + 0.5, T_ZOOM, t)) * -1.2;
           gl.useProgram(P.sq.p); const u = P.sq.u;
@@ -621,7 +649,7 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
         const stD = t < T_ZOOM ? "" : t < T_C1 ? "conv1 + pool, for both models" : fcD >= 1 ? "done" : pD >= 1 ? "fc" : "conv2 + pool";
         const stS = t < T_ZOOM ? "" : t < T_C1 ? "waiting (the dense core runs conv1)" : fcS >= 1 ? "done, first" : pS >= 1 ? "fc" : "conv2 + pool, skips zero weights";
         const frD = t < T_C1 ? c1p * 0.4 : 0.4 + 0.6 * clamp((t - T_C1) / (T_END_D - T_C1), 0, 1);
-        const frS = t < T_C1 ? 0 : clamp((t - T_C1) / (T_END_S - T_C1), 0, 1);
+        const frS = t < T_C1 ? 0 : clamp((t - T_C1) / (eS - T_C1), 0, 1);
         lab(ui.lblD, CORE_D, coreA, stD, frD); lab(ui.lblS, CORE_S, coreA, stS, frS);
         // stage list: which core works on which stage
         const onD = [t >= T_ZOOM && t < T_C1, t >= T_ZOOM && t < T_C1, pD > 0 && pD < 1, pD > 0 && pD < 1, fcD > 0 && fcD < 1];
@@ -663,17 +691,23 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
       return `<div class="hr-row"><div class="hr-m d"><span>dense model</span><b>${name(d.predDense)}</b></div>
         <div class="hr-m s"><span>2:4 model</span><b>${name(d.predSparse)}</b></div></div>
         <p class="hr-same ${same ? "" : "diff"}">${same ? "Same answer" : "Different answers"}</p>
-        <p class="hr-cyc"><span class="cd">${f(d.cyclesDense)}</span> / <span class="cs">${f(d.cyclesSparse)}</span> cycles, ${esc(d.cyclesNote || "")}</p>`;
+        <p class="hr-cyc"><span class="cd">${f(d.cyclesDense)}</span> / <span class="cs">${f(d.cyclesSparse)}</span> cycles until each model finishes
+          ${d.badge === "board" ? `<span class="mtag board">measured on the board</span>` : `<span class="mtag fake">FAKE BOARD</span>`}</p>`;
     }
 
     canvas.addEventListener("click", () => api.skip());
-    addEventListener("keydown", (e) => {
+    function onKey(e) {
+      if (!keys) return;
       if (e.key === "Escape") api.skip();
       if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) {
         fpsOn = !fpsOn; show(ui.fps, fpsOn); }
-    });
+    }
+    addEventListener("keydown", onKey);
+    function onVis() { if (!document.hidden && !paused && !raf && !dead) { lastNow = performance.now(); raf = requestAnimationFrame(frame); } }
+    document.addEventListener("visibilitychange", onVis);
     let raf = requestAnimationFrame(frame);
-    api._debug = () => ({ state, level, boardDots: boardVB.n, lines: lineVB.n, t: up ? upTime(performance.now()) : null, T_END_S,
+    api._debug = () => ({ state, level, boardDots: boardVB.n, lines: lineVB.n, t: up ? upTime(performance.now()) : null, T_END_S: up ? up.endS : T_END_S,
+                          rendering: !!raf,
                           zoom: dbgZoom, angle, hasData: !!(up && up.data) });
     return api;
   }
@@ -770,8 +804,7 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
       uploading = true; refresh(); lastPix = pix;
       say("Sending the pixel data…");
       const r = root.GKCNN.classify(root.GK_MODEL, pix);         // what the board would compute (bit-exact cnn.js)
-      const reply = { predDense: r.predDense, predSparse: r.predSparse, cyclesDense: 68973, cyclesSparse: 61376,
-                      cyclesNote: "recorded on the board 30 Nov" };
+      const reply = { predDense: r.predDense, predSparse: r.predSparse, cyclesDense: 68973, cyclesSparse: 61376, badge: "fake" };
       let got = false; lastReply = reply;
       if (freezeT !== null) { holo.result(reply); return; }
       if (!noReply) later(() => { got = true; holo.result(reply); }, 100);
