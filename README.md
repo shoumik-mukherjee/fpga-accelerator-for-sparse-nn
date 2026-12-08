@@ -1,4 +1,4 @@
-# fpga-accelerator-for-sparse-nn
+# Low-Power FPGA Accelerator for Sparse NN Inference (2:4 Structured Sparsity)
 
 ## Summary
 
@@ -16,7 +16,7 @@ Every number carries exactly one label:
 
 - **MEASURED ON THE BOARD**: seen on the Basys 3.
 - **VIVADO REPORT**: read from a Vivado report or log (power, energy, utilization, timing).
-- **SIMULATION**: from an xsim run.
+- **SIMULATION**: from an xsim run; the accuracy row uses the bit-exact Python integer model (`python/cnn_24.py`).
 - **COMPUTED**: arithmetic on the above, with the formula given.
 - **DESIGN**: a constant in the source.
 
@@ -38,16 +38,16 @@ were measured. Evidence files are committed copies of the original logs and repo
 
 | Number | Label | Evidence |
 |---|---|---|
-| FC-layer demo (`basys3_demo.bit`): **20/20** stored images correct on both cores; 7-segment cycle counts **1227 (dense) / 630 (2:4)** | MEASURED ON THE BOARD (reported by the user) | [`bringup_step3_bitstreams.md:193`](results/evidence/bringup_step3_bitstreams.md?plain=1#L193-L197) |
-| Whole CNN stand-alone (`basys3_stagec.bit`): image k → class k on both models for all **20** images, LD13 + LD14 lit; 7-segment **0689 / 0613 µs** (dense / 2:4) | MEASURED ON THE BOARD (reported by the user) | [`bringup_step16_stagec_hw.md:14-45`](results/evidence/bringup_step16_stagec_hw.md?plain=1#L14-L45) |
+| FC-layer demo (`basys3_demo.bit`): **20/20** stored images correct on both cores; 7-segment cycle counts **1227 (dense) / 630 (2:4)** | MEASURED ON THE BOARD (observed by eye; recorded in the cited notes) | [`bringup_step3_bitstreams.md:193`](results/evidence/bringup_step3_bitstreams.md?plain=1#L193-L197) |
+| Whole CNN stand-alone (`basys3_stagec.bit`): image k → class k on both models for all **20** images, LD13 + LD14 lit; 7-segment **0689 / 0613 µs** (dense / 2:4) | MEASURED ON THE BOARD (observed by eye; recorded in the cited notes) | [`bringup_step16_stagec_hw.md:14-45`](results/evidence/bringup_step16_stagec_hw.md?plain=1#L14-L45) |
 | UART ping reply `5a 00 47 4b 04 14 aa` (design version 04, 20 classes) | MEASURED ON THE BOARD | [`bringup_step16_stagec_hw.md:36-45`](results/evidence/bringup_step16_stagec_hw.md?plain=1#L36-L45) |
 | Pixel frames over USB-UART: **20/20** images, **800/800** scores bit-exact (20 images × 40 scores), **68973 / 61376** cycles (dense / 2:4), bad-checksum frame rejected | MEASURED ON THE BOARD | [`bringup_step18_uart_frames_rerun.log`](results/evidence/bringup_step18_uart_frames_rerun.log), line 26 (per image: lines 4-23; UTF-16 file) |
-| Live drawing in the browser dashboard over Web Serial: a drawn "star", **40** scores bit-exact with the page's model | MEASURED ON THE BOARD (reported by the user) | [`stagec_step7_dashboard.md:92`](results/evidence/stagec_step7_dashboard.md?plain=1#L92-L101) |
+| Live drawing in the browser dashboard over Web Serial: a drawn "star", **40** scores bit-exact with the page's model | MEASURED ON THE BOARD (observed by eye; recorded in the cited notes) | [`stagec_step7_dashboard.md:92`](results/evidence/stagec_step7_dashboard.md?plain=1#L92-L101) |
 | `scripts/board_up.py` reprograms the board and pings it: End of startup HIGH, `BOARD READY (version 04, 20 classes)` | MEASURED ON THE BOARD | [`board_up_test.log:5`](results/evidence/board_up_test.log#L5), [`:22`](results/evidence/board_up_test.log#L22) |
 | The 2:4 model finishes **11.0%** sooner (time until each model finishes, both sharing the board): 61376 / 68973 − 1 = −11.0% | COMPUTED | inputs from the UART frame row above |
 | One model alone: **47,325 / 39,728** cycles (dense / 2:4) | SIMULATION | [`stagec_step6p_summary.log:345`](results/evidence/stagec_step6p_summary.log#L345) |
 | Whole-CNN dynamic energy per inference **−43.3%** raw, 2:4 vs dense (14563.38 → 8250.72 nJ) | VIVADO REPORT | [`stagec_step6p_summary.log:402`](results/evidence/stagec_step6p_summary.log#L402) |
-| **−25.6%** from sparsity alone: the −43.3% recomputed with each layer's clock power in the 2:4 run replaced by the dense design's (`scripts/export_dash.py`) | COMPUTED | [`stagec_step7_dashboard.md:128`](results/evidence/stagec_step7_dashboard.md?plain=1#L128), from [`stagec_step6p_summary.log:402`](results/evidence/stagec_step6p_summary.log#L402) |
+| **−25.6%** from sparsity alone: the −43.3% recomputed with each layer's clock power in the 2:4 run replaced by the dense design's (`scripts/export_dash.py`). Vivado reported lower clock power for the 2:4 run (img0: 6.2 / 6.1 mW vs 12.7 mW dense) even though that run uses more hardware (1274 vs 785 Slice LUTs, 25 vs 14.5 Block RAM Tiles); the cause is not proven, so this conservative figure removes that difference | COMPUTED | [`stagec_step7_dashboard.md:128`](results/evidence/stagec_step7_dashboard.md?plain=1#L128), from [`stagec_step6p_summary.log:402`](results/evidence/stagec_step6p_summary.log#L402); clock power [`stagec_step6p_summary.log:414-419`](results/evidence/stagec_step6p_summary.log#L414-L419); hardware [`stagec_step6p_m2_util.rpt:35,106`](results/evidence/stagec_step6p_m2_util.rpt#L35) vs [`stagec_step6p_m1_util.rpt:35,106`](results/evidence/stagec_step6p_m1_util.rpt#L35) |
 | Test accuracy of the integer model (20,000 test images): dense **94.64%**, 2:4 **94.45%** | SIMULATION (Python model `cnn_24.py`, not xsim) | [`mix20_eval.log:10`](results/evidence/mix20_eval.log#L10) |
 
 ## How it works
@@ -110,9 +110,9 @@ python scripts/regress.py -k nn        # only tests whose name contains "nn"
 board over JTAG (SRAM only, never the flash) and ping it:
 
 ```powershell
-vivado -mode batch -nojournal -log board/out/stagec/build.log -source board/build_board_stagec.tcl   # whole CNN
-python scripts/board_up.py                                     # program + ping, ends with BOARD READY (version 04, 20 classes)
-python scripts/board_frame.py                                  # send the 20 stored images as pixel frames, compare with golden scores
+vivado -mode batch -nojournal -log board/build_board_stagec.log -source board/build_board_stagec.tcl   # whole CNN -> board/out/stagec/basys3_stagec.bit
+python scripts/board_up.py                    # program + ping, ends with BOARD READY (version 04, 20 classes)
+python scripts/board_frame.py --port COMn     # COMn = the port board_up.py pinged; sends the 20 stored images as pixel frames, compares with golden scores
 ```
 
 `board_up.py` finds the board's FTDI USB-UART by itself (`--port COMn` overrides it). Connect only one board, and

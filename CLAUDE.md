@@ -17,7 +17,7 @@ FC layer, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` i
   `results/evidence/signoff.log:994`
 - VIVADO REPORT: LUTs **-3.3%** (88 vs 91, vs pbase): `results/evidence/power_cnn.log:2869` (same in `results/evidence/power_nn24.log:2332`)
   88 = Slice LUTs (physical sites, `results/evidence/s24base_util.rpt:35`; pbase 91 at `results/evidence/pbase_util.rpt:35`); 104 in `results/evidence/s24base_summary.txt` counts LUT primitives (16 dual-use sites).
-- SIMULATION: **bit-exact**, SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/signoff.log:285-293`
+- SIMULATION: **bit-exact**, SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/signoff.log:292-298`
 - VIVADO REPORT: WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `results/evidence/s24base_timing.rpt:141,154`
 - VIVADO REPORT, finding: clock-enable gating saved nothing in Vivado's power model (pgated energy/job +2.3..+3.1% vs
   fbase; s24gated worse than s24base): `results/evidence/power_cnn.log:2806-2810`. Skipping work (2:4) saves energy.

@@ -1,5 +1,7 @@
 # Stage C plan: whole CNN on the FPGA
 
+> Note (2026-12-08): this is the original plan, written before the build. Option C and steps 1-8 were all completed; results and evidence are in the README.
+
 Goal: run conv1 → pool → conv2 → pool → FC on chip (xsim first, Basys-3 later), bit-exact with IntNet.
 Status: **decision confirmed by the user: option C** (see section 4). Nothing here has been built or simulated yet.
 Labels: **[file]** = read from the cited file; **[computed]** = arithmetic on [file] facts; **[estimate]** = rests on a stated assumption.
