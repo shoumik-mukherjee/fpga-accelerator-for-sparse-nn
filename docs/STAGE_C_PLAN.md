@@ -63,7 +63,7 @@ Quantization (IntNet, `cnn_24.py:248-279`; the same rule is in `model.js` "about
 
 ## 2. mix20 retrain status
 
-- **Retrain code:** `train_longer.zip` (2026-10-31 16:24) holds the longer-training `cnn_24.py` (mix20: 6+3 epochs,
+- **Retrain code:** `results/evidence/train_longer.zip` (2026-10-31 16:24) holds the longer-training `cnn_24.py` (mix20: 6+3 epochs,
   cosine LR, `:68,171`). It differs from HEAD only by the `score_scale` export lines (`diff`, HEAD `:514-515`).
 - **Weights:** `data/cnn20_dense.pt` (17:04) and `data/cnn20_24.pt` (17:20) are newer than that zip. Re-exported to
   `board/mem/*` and `dashboard/data/model.js` on 2026-11-16 01:17, committed in `6f19315`.
