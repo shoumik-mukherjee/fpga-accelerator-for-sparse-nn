@@ -37,15 +37,22 @@
     input() {
       const cells = SEVEN.join("").split("").map(c => `<i class="${c === "#" ? "ink" : ""}"></i>`).join("");
       const strip = Array.from({ length: 40 }, (_, i) => `<i style="--a:${(0.15 + 0.85 * Math.abs(Math.sin(i * 1.7))).toFixed(2)}"></i>`).join("");
-      return `<div class="flow">
+      // 20 score bars, one (the answer) highlighted; heights are only a picture
+      const sc = Array.from({ length: 20 }, (_, i) => `<i class="${i === 7 ? "top" : ""}" style="--a:${(i === 7 ? 1 : 0.12 + 0.5 * Math.abs(Math.sin(i * 2.3))).toFixed(2)}"></i>`).join("");
+      return `<div class="flow-wrap"><div class="flow">
         <div class="flow-step"><div class="px14">${cells}</div><span>28 × 28 pixels</span></div>
-        <div class="flow-arrow" aria-hidden="true"></div>
-        <div class="flow-step"><div class="maps"><i></i><i></i><i></i></div><span>two filter layers<br>in this browser</span></div>
-        <div class="flow-arrow" aria-hidden="true"></div>
-        <div class="flow-step"><div class="strip">${strip}</div><span>400 numbers<br>over USB</span></div>
-        <div class="flow-arrow" aria-hidden="true"></div>
-        <div class="flow-step">${root.GKICONS.icon("board", "flow-board")}<span>the FPGA does<br>the last layer</span></div>
-      </div>`;
+        <div class="flow-link"><div class="flow-arrow" aria-hidden="true"></div><span>784 pixels<br>over USB</span></div>
+        <div class="flow-fpga">
+          <span class="flow-fpga-tag">${root.GKICONS.icon("chip", "flow-chip")}FPGA</span>
+          <div class="flow-in">
+            <div class="flow-step"><div class="maps"><i></i><i></i><i></i></div><span>two filter<br>layers</span></div>
+            <div class="flow-arrow" aria-hidden="true"></div>
+            <div class="flow-step"><div class="strip">${strip}</div><span>400<br>numbers</span></div>
+            <div class="flow-arrow" aria-hidden="true"></div>
+            <div class="flow-step"><div class="scores">${sc}</div><span>20<br>scores</span></div>
+          </div>
+        </div>
+      </div></div>`;
     },
     matrix() {
       const cells = Array.from({ length: 20 * 40 }, () => "<i></i>").join("");
@@ -101,10 +108,9 @@
          but on this chip it added ${n.gLut.toFixed(0)}% more logic and ${n.gEnergy >= 0 ? "used " + n.gEnergy.toFixed(1) + "% more" : "saved only " + (-n.gEnergy).toFixed(1) + "%"} energy. The 2:4 design does better by not doing the work at all.</aside>` : "";
     return [
       ["input", "From your drawing to 400 numbers",
-       `Your drawing is shrunk to 28 × 28 pixels, like the training images. Two small filter layers turn it into 400 numbers,
-        and those go to the board over the USB cable. The board does the final, biggest layer: it scores all 20 possible answers.
-        That is this live demo. The whole-CNN FPGA design runs all five layers (conv1, pool, conv2, pool, fc) in hardware; see the
-        Hardware page. Its live board link comes in Phase 3.`],
+       `Your drawing is shrunk to 28 × 28 pixels, like the training images. Those 784 pixels go to the board over the USB cable,
+        and the FPGA does the rest. Two small filter layers, each followed by pooling, turn them into 400 numbers. A last layer
+        then scores all 20 possible answers.`],
       ["matrix", "That last layer is a lot of multiply-adds",
        `Each of the 20 answers is a weighted sum of the 400 numbers. That is 8,000 multiplications and additions per drawing,
         and it is where the board spends its time and energy.`],
@@ -125,12 +131,16 @@
   const play = {
     input(el) {
       const tl = G.timeline();
+      // arrows grow along their direction (they point down when the card is too narrow for one row)
+      const down = (a) => a.offsetHeight > a.offsetWidth;
       tl.from(el.querySelectorAll(".px14 i.ink"), { scale: 0, duration: .3, stagger: { each: .012, from: "start" } })
-        .from(el.querySelectorAll(".flow-arrow"), { scaleX: 0, transformOrigin: "left", duration: .4, stagger: .35 }, .3)
+        .from(el.querySelectorAll(".flow-arrow"), { scaleX: (i, a) => down(a) ? 1 : 0, scaleY: (i, a) => down(a) ? 0 : 1,
+              transformOrigin: (i, a) => down(a) ? "top" : "left", duration: .4, stagger: .35 }, .3)
         .from(el.querySelectorAll(".maps i"), { x: -20, autoAlpha: 0, duration: .4, stagger: .1 }, .5)
         .from(el.querySelectorAll(".strip i"), { scaleY: 0, transformOrigin: "bottom", duration: .25, stagger: .015 }, .9)
-        .from(el.querySelector(".flow-board"), { y: 16, autoAlpha: 0, duration: .5 }, 1.5)
-        .to(el.querySelector(".flow-board"), { color: "#d6ab47", duration: .4 }, 1.9);
+        .from(el.querySelectorAll(".scores i"), { scaleY: 0, transformOrigin: "bottom", duration: .3, stagger: .03 }, 1.5)
+        .to(el.querySelector(".flow-fpga"), { borderColor: "#d6ab47", duration: .4 }, 1.9)
+        .to(el.querySelector(".flow-fpga-tag"), { color: "#d6ab47", duration: .4 }, 1.9);
       return tl;
     },
     matrix(el) {

@@ -469,12 +469,35 @@ main { min-height: 100vh; outline: none; }
              font-size: 18px; line-height: 1.55; color: var(--silk); }
 .how-aside b { color: var(--alarm); }
 
-/* 1: drawing -> 400 numbers -> board */
-.flow { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
-@media (min-width: 761px) { .flow { flex-wrap: nowrap; } }
+/* 1: drawing -> 784 pixels over USB -> [FPGA: filter layers -> 400 numbers -> 20 scores]
+   The art sizes itself to the card (container queries), not the window: one row when the card is wide,
+   otherwise pixels above the USB arrow above the FPGA box, and in a very narrow card the FPGA box stacks too. */
+.flow-wrap { width: 100%; container-type: inline-size; }
+.flow { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.flow-in { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .flow-step { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: 15px; color: var(--silk-dim); line-height: 1.3; }
 .flow-arrow { flex: none; width: 24px; height: 2px; background: var(--gold); position: relative; }
 .flow-arrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--gold); border-right: 0; }
+.flow-link { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: 15px; color: var(--silk-dim); line-height: 1.3; }
+.flow-link .flow-arrow { width: 56px; }
+.flow-fpga { position: relative; flex: none; padding: 30px 14px 14px; border: 2px dashed var(--silk-dim); border-radius: 10px; }
+.flow-fpga-tag { position: absolute; left: 10px; top: 6px; display: flex; align-items: center; gap: 4px; font: 700 14px/1 var(--display);
+                 letter-spacing: .12em; color: var(--silk); }
+.flow-chip { width: 18px; height: 18px; }
+.scores { display: flex; align-items: flex-end; gap: 1px; height: 74px; }
+.scores i { width: 3px; height: calc(var(--a) * 100%); background: var(--silk-dim); }
+.scores i.top { background: var(--gold-hi); }
+@container (max-width: 639px) {
+  .flow { flex-direction: column; }
+  .flow-link { flex-direction: row; }
+  .flow-link .flow-arrow { width: 2px; height: 32px; }
+  .flow-link .flow-arrow::after { right: -4px; top: auto; bottom: -1px; border: 5px solid transparent; border-top: 7px solid var(--gold); border-bottom: 0; }
+}
+@container (max-width: 419px) {
+  .flow-in { flex-direction: column; }
+  .flow-in .flow-arrow { width: 2px; height: 20px; }
+  .flow-in .flow-arrow::after { right: -4px; top: auto; bottom: -1px; border: 5px solid transparent; border-top: 7px solid var(--gold); border-bottom: 0; }
+}
 .px14 { display: grid; grid-template-columns: repeat(14, 7px); gap: 1px; }
 .px14 i { width: 7px; height: 7px; background: rgba(166, 189, 180, .12); }
 .px14 i.ink { background: var(--silk); }
@@ -482,8 +505,7 @@ main { min-height: 100vh; outline: none; }
 .maps i { position: absolute; width: 54px; height: 54px; border-radius: 4px; background: var(--mask-up); box-shadow: inset 0 0 0 1.5px var(--silk-dim); }
 .maps i:nth-child(1) { left: 0; top: 0; } .maps i:nth-child(2) { left: 10px; top: 10px; } .maps i:nth-child(3) { left: 20px; top: 20px; }
 .strip { display: flex; align-items: flex-end; gap: 1px; height: 74px; }
-.strip i { width: 3px; height: calc(var(--a) * 100%); background: var(--gold); }
-.flow-board { width: 74px; height: 74px; color: var(--silk); }
+.strip i { width: 2px; height: calc(var(--a) * 100%); background: var(--gold); }
 
 /* 2: the 20 x 400 weight grid */
 .mtx-wrap { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "head ." "mtx side" "count count"; gap: 10px 14px; width: 100%; max-width: 560px; }

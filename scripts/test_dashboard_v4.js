@@ -13,6 +13,8 @@
 //              hardware.js labels (computed 25.6 % as a Vivado estimate, board verification tagged, no stale Stage-B note)
 // 6. browser path with a mocked Web Serial port (fake board): connect() by version (3, 4, 5), classifyPixels() on all 20
 //    stored images through the real expect()/marker/checksum code, a dropped-byte reply, and protocol mismatches
+// 11. how step 01: "How it works" step 01 says "784 pixels" and none of the v3 phrases ("comes in Phase 3", "in this
+//     browser", "400 numbers over USB"); HOW_JS=<path> checks another how.js
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm"), cp = require("child_process");
 const ROOT = path.resolve(__dirname, "..");
@@ -337,6 +339,24 @@ try { badgeTests(); } catch (e) { fails++; console.log("FAIL  badge tests threw:
   report("latency citation", ok, `hw.js ${lat.dense.cycles}/${lat.s24.cycles} cycles cite ${lat.dense.src}, ${lat.s24.src}; line 345 done = ` +
          ((line.match(/MODE=1: \d+ \d+ \d+ (\d+)/) || [])[1]) + "/" + ((line.match(/MODE=2: \d+ \d+ \d+ (\d+)/) || [])[1]));
 }
+
+// ---- 11. How it works, step 01 describes the v4 link (784 pixels to the board, whole CNN on the FPGA), not the v3 one
+//      HOW_JS=<path> checks another how.js (used once to show the check fails on the old v3 text)
+function step01Tests() {
+  const src = process.env.HOW_JS || P("dashboard", "js", "how.js");
+  const ctx = { matchMedia: () => ({ matches: true }), GKICONS: { icon: (n) => n } };
+  ctx.window = ctx; vm.createContext(ctx);
+  for (const f of [P("dashboard", "data", "model.js"), P("dashboard", "data", "hw.js"), src]) vm.runInContext(fs.readFileSync(f, "utf8"), ctx);
+  const html = ctx.GKHOW.render();
+  const m = html.match(/<article class="ch[^"]*" data-k="input"[\s\S]*?<\/article>/);
+  const step = m ? m[0].replace(/\s+/g, " ") : "";
+  const banned = ["comes in Phase 3", "in this browser", "400 numbers over USB", "400 numbers<br>over USB"];
+  const stale = banned.filter(t => step.includes(t));
+  const ok = !!m && !stale.length && step.includes("784 pixels") && step.includes("From your drawing to 400 numbers");
+  report("how step 01 (v4 link)", ok, !m ? "step 01 article not found" : stale.length ? `stale ${JSON.stringify(stale)}` :
+         step.includes("784 pixels") ? `has "784 pixels", none of ${JSON.stringify(banned)}` : `missing "784 pixels"`);
+}
+try { step01Tests(); } catch (e) { fails++; console.log("FAIL  step 01 tests threw: " + e.stack); }
 
 browserTests().catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
   console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);
