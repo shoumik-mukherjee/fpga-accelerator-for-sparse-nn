@@ -12,6 +12,10 @@ to class scores on chip. The board's scores are bit-exact with the integer Pytho
 
 ## Results
 
+Baseline: every comparison below is 2:4 vs this project's own dense design, built with the same scripts and run on the same inputs. Both sides of each comparison use the same FPGA part, `xc7a35tcpg236-1` (Artix-7, the Basys 3's device), and the same clock (DESIGN):
+- **FC layer:** implemented and SDF-simulated at 6.0 ns (166.667 MHz), with power reported at 100 MHz ([`synth_nn24.tcl:14,17`](scripts/synth_nn24.tcl#L14-L17), [`signoff_nn24.tcl:13-14,19,24`](scripts/signoff_nn24.tcl#L13-L24)).
+- **Whole CNN:** implemented and SDF-simulated at 10 ns (100 MHz) ([`power_stagec.tcl:24-25`](scripts/power_stagec.tcl#L24-L25), [`:108-109`](scripts/power_stagec.tcl#L108-L109)).
+
 Every number carries exactly one label:
 
 - **MEASURED ON THE BOARD**: seen on the Basys 3.
@@ -71,6 +75,48 @@ were measured. Evidence files are committed copies of the original logs and repo
 - **Board top** ([`board/rtl/basys3_stagec.v`](board/rtl/basys3_stagec.v)). It takes 28×28 pixels from a stored
   image (switches) or a USB-UART frame, then shows the class or time on the 7-segment display and returns both models'
   scores and cycle counts over UART. The board clock is 100 MHz (DESIGN, [`board/basys3.xdc:6`](board/basys3.xdc#L6)).
+
+## Related work
+
+The papers below use other devices, networks and power methods, so their numbers are not a benchmark for this
+project's results. The table compares approaches. Each paper's result is against its own baseline, as reported by its
+authors.
+
+| Work | Platform | Approach | Reported result (vs its own baseline) | How power was obtained | Logic cost |
+|---|---|---|---|---|---|
+| Gohel et al. 2026 [[1]](#ref1) | Xilinx ZCU102, 100 MHz | Clock gating + sparsity-aware MAC suppression (zero activations) | Total on-chip power −23.85% (clock gating + memory split); −41.82% with MAC suppression at 50% activation sparsity | Vivado, vectorless (stated by the authors); no post-route timing analysis | LUTs +131.08% (44,392 → 102,580) for the sparsity-aware design |
+| Gundrapally et al. 2025 [[2]](#ref2) | Xilinx ZCU104, 50 MHz, Tiny-YOLOv4 | Enhanced clock gating + operand isolation (no zero skipping described) | Total on-chip power −29.4% (5.044 → 3.561 W); dynamic −33.9% | Vivado power report; switching activity not stated | – |
+| Lu et al. 2019 [[3]](#ref3) | Xilinx ZCU102, 200 MHz, ImageNet CNNs | Pruned weights; zero weights skipped with a sparse (COO) format and lookup tables | 2.4×–12.9× faster than dense FPGA accelerators, at 23.6 W | – | 92% of logic vs 45% of DSPs; the authors state performance is bounded by logic |
+| Xie et al. 2023 [[4]](#ref4) | Xilinx ZCU102 / VCU118, 200 MHz, ImageNet CNNs | Layer-wise N:M structured weight sparsity (M = 16) | Throughput and throughput per watt vs other FPGA accelerators; 15.0 W on ZCU102 | – | 84% of logic on ZCU102 |
+| Chen et al. 2017, Eyeriss [[5]](#ref5) | 65 nm custom chip | Zero-activation data gating (saves power, not cycles) | PE power −45%; AlexNet conv layers at 34.7 frames/s, 278 mW | Measured on the chip | – |
+| This work | Artix-7 (Basys 3) | 2:4 structured weight sparsity: half the multiplies skipped in the pruned layers (conv2, FC) | FC-layer energy per inference −30.3% (VIVADO REPORT, [`signoff.log:994`](results/evidence/signoff.log#L994)); whole CNN −25.6% from sparsity (COMPUTED, [`stagec_step7_dashboard.md:128`](results/evidence/stagec_step7_dashboard.md?plain=1#L128)); clock-enable gating saved nothing (VIVADO REPORT, [`power_cnn.log:2806-2810`](results/evidence/power_cnn.log#L2806-L2810)) | Vivado, switching activity from post-route SDF simulation (glitch-aware) | LUTs 88 vs 91 (VIVADO REPORT, [`s24base_util.rpt:35`](results/evidence/s24base_util.rpt#L35), [`pbase_util.rpt:35`](results/evidence/pbase_util.rpt#L35)) |
+
+### What is different here
+
+- **Skipping work, not gating it.** In Vivado's power model, clock-enable gating saved nothing for this design
+  (+2.3% to +3.1% energy per job, VIVADO REPORT, [`power_cnn.log:2806-2810`](results/evidence/power_cnn.log#L2806-L2810)),
+  while 2:4 skipping saved energy. [[1]](#ref1) and [[2]](#ref2) report gating savings from Vivado estimates with
+  vectorless or unstated switching activity; [[5]](#ref5)'s 45% is on a custom chip.
+- **A small, fixed index.** 2:4 stores one 2-bit index per kept weight, and the 2:4 design used fewer LUTs than the
+  dense one (88 vs 91, VIVADO REPORT, [`s24base_util.rpt:35`](results/evidence/s24base_util.rpt#L35),
+  [`pbase_util.rpt:35`](results/evidence/pbase_util.rpt#L35)). The unstructured sparsity in [[3]](#ref3) ended
+  logic-bound, and the zero-activation suppression in [[1]](#ref1) added 131.08% LUTs.
+- **The whole network on a small board.** [[4]](#ref4) applies N:M sparsity on large FPGAs and reports throughput.
+  Here the whole 20-class CNN runs on a Basys 3, bit-exact with the integer model (MEASURED ON THE BOARD,
+  [`bringup_step18_uart_frames_rerun.log`](results/evidence/bringup_step18_uart_frames_rerun.log), line 26). Energy
+  is a Vivado estimate from simulated switching activity; the board has no power sensor.
+
+### References
+
+<a id="ref1"></a>[1] D. Gohel, A. Gundrapally, and K. Choi, "RTL-Level Power Optimization of CNN Accelerators via Clock Gating and Sparsity-Aware MAC Suppression on FPGA," *Electronics*, vol. 15, no. 11, art. 2492, 2026, doi: [10.3390/electronics15112492](https://doi.org/10.3390/electronics15112492).
+
+<a id="ref2"></a>[2] A. Gundrapally, Y. A. Shah, S. M. Vemuri, and K. Choi, "Hardware Accelerator Design by Using RT-Level Power Optimization Techniques on FPGA for Future AI Mobile Applications," *Electronics*, vol. 14, no. 16, art. 3317, 2025, doi: [10.3390/electronics14163317](https://doi.org/10.3390/electronics14163317).
+
+<a id="ref3"></a>[3] L. Lu, J. Xie, R. Huang, J. Zhang, W. Lin, and Y. Liang, "An Efficient Hardware Accelerator for Sparse Convolutional Neural Networks on FPGAs," in *Proc. IEEE 27th Annu. Int. Symp. Field-Programmable Custom Computing Machines (FCCM)*, 2019, pp. 17–25, doi: [10.1109/FCCM.2019.00013](https://doi.org/10.1109/FCCM.2019.00013).
+
+<a id="ref4"></a>[4] X. Xie, M. Zhu, S. Lu, and Z. Wang, "Efficient Layer-Wise N:M Sparse CNN Accelerator with Flexible SPEC: Sparse Processing Element Clusters," *Micromachines*, vol. 14, no. 3, art. 528, 2023, doi: [10.3390/mi14030528](https://doi.org/10.3390/mi14030528).
+
+<a id="ref5"></a>[5] Y.-H. Chen, T. Krishna, J. S. Emer, and V. Sze, "Eyeriss: An Energy-Efficient Reconfigurable Accelerator for Deep Convolutional Neural Networks," *IEEE J. Solid-State Circuits*, vol. 52, no. 1, pp. 127–138, Jan. 2017, doi: [10.1109/JSSC.2016.2616357](https://doi.org/10.1109/JSSC.2016.2616357).
 
 ## Repo map
 
