@@ -5,7 +5,7 @@
 - [x] PART 1 clock-adjusted energy (scripts/clock_adjusted_energy.py -> results/evidence/clock_adjusted_energy.md)
 - [x] PART 2 whole-CNN figures only (tests 41 PASS: results/evidence/dash_part2_tests.log)
 - [x] PART 3 hologram in Demo (+ real conv1 weights during conv1). Node tests 45 PASS (dash_part3_tests.log), browser tests 21 PASS (dash_part3_demo_tests.log)
-- [ ] PART 4 page-by-page debug passes
+- [x] PART 4 page passes (3 passes): 1280x800, 1366x768, 1920x1080, 390x844 and 1280x800 reduced motion with 0 layout problems and 0 console errors (scripts/dash_pages.js); Demo browser tests 21 PASS (dash_part4_demo_tests.log)
 - [ ] PART 5 final checks, CLAUDE.md, commit, open Edge
 
 ## Decisions
@@ -21,6 +21,9 @@
 - PART 3: v4 failures never fall back to a simulated answer (v3 keeps its old fallback, as asked: 'show the result as now').
 - PART 3: conv1 on the dense core shows model.dense.conv1.w for the first half of the conv1 window, then model.s24.conv1.w; brightness = |w| / max|w|, laid out as eight 3x3 kernels.
 - PART 3: c1 = 43296 cycles (both conv1s) stays a simulation constant in holo.js; the reply only gives the two finish counts.
+- PART 4 pass 1 fixes: source-path cells in the Hardware tables wrap (tables ran 25-53 px past the right edge at 1280); on phones (<=760 px) the tab bar, badges and hero shrink, wide tables scroll inside themselves, the Vivado drawer's commands scroll inside their box; the simulation reveal says "Both models agree" (it is the whole CNN); the Demo race counters use thousands separators (47,325) like the other pages.
+- PART 4 pass 3: phones clip horizontal overflow (html, body overflow-x: clip under 760 px); the Guide was 392-400 px wide at 390.
+- PART 4: the page pass and hologram screenshot scripts now live in scripts/ (dash_cdp.js, dash_pages.js, dash_holo_shots.js), so they can be rerun.
 - Hardware "See it in Vivado" drawer now opens the Stage C board checkpoint; FC core checkpoints no longer mentioned.
 
 ## Skipped / not verified
@@ -30,7 +33,7 @@
 - fc clock-adjusted: evidence gives **-46.5%**, message says -46.7%. The 2:4 fc windows have Clocks 6.10..6.15 mW (mean 6.1075, stagec_step6p_summary.log:334), not 6.2. With the rounded 6.2 mW the script reproduces -46.7%. conv1 -0.5, conv2 -42.2, total dyn -25.6, incl. static -18.0 all match. Dashboard uses -46.5%.
 
 ## Next step
-PART 4 page passes.
+PART 5 final checks.
 
 ---
 ## The plan (user message, copied verbatim)

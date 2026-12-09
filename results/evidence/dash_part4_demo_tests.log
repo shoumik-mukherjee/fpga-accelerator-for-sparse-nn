@@ -1,0 +1,22 @@
+PASS  no parameter: fake board inactive: {"fb":false,"banner":false,"fbOn":false,"serialNative":true}
+PASS  no parameter: simulation mode, no hologram: reveal true, holo false
+PASS  no parameter: no console errors: none
+PASS  v4: banner, no hologram before the ping: banner true, holo false
+PASS  v4: banner cannot be removed: removed from the DOM, put back
+PASS  v4: board forms after the ping: hologram idle, chip "FAKE BOARD connected: Stage C whole CNN (v4)"
+PASS  v4: replay, answer held, then the reveal: held during replay true; reveal " The FAKE BOARD (test mode) read 7 the digit 7 Both models agree. FAKE BOARD: te"
+PASS  v4: skip by button: reveal after 1.3 s (full replay 6.5 s)
+PASS  v4: skip by Esc: reveal after 1.1 s (full replay 6.5 s)
+PASS  v4: skip by click: reveal after 1.1 s (full replay 6.5 s)
+PASS  v4: no reply -> replay stops, no answer: hologram failed, reveal false, note "The board did not answer within 2 seconds, so no answer is shown. Check the cable and press OK again."
+PASS  v4: bad reply -> replay stops at once, no answer: hologram failed, note "The board's reply was garbled, so no answer is shown. Press OK again."
+PASS  v4: different answers: hologram "Different answers", reveal "Different answers: the 2:4 model is a slightly different model."
+PASS  v4: USB drop mid-replay -> dissolves, no answer: hologram gone true, reveal false, note "The USB link dropped during the run, so no answer is shown. Reconnect the board, then press OK again."
+PASS  v4: leave mid-replay and come back: away {"page":"#/hardware","canvases":0}; back: hologram idle, reveal false
+PASS  v4: 10 drawings in a row: 10/10 reveals, all labelled FAKE BOARD
+PASS  v4: no console errors: none
+PASS  v3: board forms, no whole-CNN replay, result as before: formed true, hologram during read "idle", reveal true
+PASS  v3: no console errors: none
+PASS  reduced motion: v4 flow: reveal true
+PASS  reduced motion: no console errors: none
+ALL PASS (21)

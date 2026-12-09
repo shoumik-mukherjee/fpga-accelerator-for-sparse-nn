@@ -314,7 +314,7 @@
           <p class="rv-kicker">${fk ? "The FAKE BOARD (test mode) read" : res.src === "board" ? "The board read" : "The simulation read"}</p>
           <div class="rv-glyph" id="rv-glyph">${glyph(k, "rv-big")}</div>
           <p class="rv-name" id="rv-name">${isDoodle(k) ? label(k) : "the digit " + label(k)}</p>
-          <p class="rv-agree ${agree ? "" : "warn"}">${agree ? (wholeCnn ? "Both models agree." : "Both cores agree.") : `The standard ${wholeCnn ? "model" : "core"} read ${isDoodle(res.predDense) ? label(res.predDense) : "the digit " + label(res.predDense)}.`}</p>
+          <p class="rv-agree ${agree ? "" : "warn"}">${agree ? (wholeCnn || sim ? "Both models agree." : "Both cores agree.") : `The standard ${wholeCnn || sim ? "model" : "core"} read ${isDoodle(res.predDense) ? label(res.predDense) : "the digit " + label(res.predDense)}.`}</p>
           <p class="rv-src"><span class="dot ${fk ? "fake" : res.src}"></span>${srcLine}</p>
         </div>
         <div class="rv-side">
@@ -360,8 +360,9 @@
     };
     const countUp = () => rv.querySelectorAll(".race-row b").forEach(b => {
       const n = Number(b.dataset.n);
-      if (!G || reduce) { b.textContent = n; return; }
-      const o = { v: 0 }; G.to(o, { v: n, duration: 1.4 * n / res.cyclesDense, ease: "none", onUpdate: () => b.textContent = Math.round(o.v) });
+      const fmt = (v) => Math.round(v).toLocaleString("en-US");
+      if (!G || reduce) { b.textContent = fmt(n); return; }
+      const o = { v: 0 }; G.to(o, { v: n, duration: 1.4 * n / res.cyclesDense, ease: "none", onUpdate: () => b.textContent = fmt(o.v) });
     });
     if (direct && holo) holo.pause(true);                          // the reveal covers the hologram: stop drawing it
     if (!G || reduce) { stage.hidden = true; rv.hidden = false; countUp(); wire(); return; }

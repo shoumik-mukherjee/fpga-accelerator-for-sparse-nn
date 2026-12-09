@@ -221,7 +221,7 @@ function wordingTests() {
     ["v4 board, differ", mk("board", 4, 3, 14, CYC_D, CYC_S), { has: ["Different answers: the 2:4 model is a slightly different model.", "The standard model read"], not: ["Same answer.", "agree."] }],
     ["v3 board, agree", mk("board", 3, 14, 14, 1227, 630), { has: ["Half the work. Same answer.", "Both cores agree."], not: ["Different answers", "sooner"] }],
     ["v3 board, differ", mk("board", 3, 3, 14, 1227, 630), { has: ["Half the work. Different answers", "The standard core read"], not: ["Same answer."] }],
-    ["sim, agree", mk("sim", null, 14, 14, 47325, 39728), { has: ["The simulation read", "Simulation: the same integer arithmetic", "Whole CNN. Same answer.", "16% fewer cycles", "one model alone"], not: ["The board read", "Read by the FPGA", "Half the work"] }],
+    ["sim, agree", mk("sim", null, 14, 14, 47325, 39728), { has: ["The simulation read", "Simulation: the same integer arithmetic", "Whole CNN. Same answer.", "16% fewer cycles", "one model alone", "Both models agree."], not: ["Both cores agree.", "The board read", "Read by the FPGA", "Half the work"] }],
   ];
   for (const [name, res, want] of cases) {
     const h = D.revealHTML(res).replace(/\s+/g, " ");
