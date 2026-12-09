@@ -356,6 +356,21 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
       }
       coreVB[k] = vbuf(gl, new Float32Array(a), [["aPos", 3], ["aCol", 4], ["aInfo", 2]]);
     }
+    // conv1 on the dense core: the 72 real conv1 weights (8 filters x 3x3) of the model being processed, drawn as
+    // eight 3x3 kernels (4 x 2) in the same panel; brightness = |weight| / largest |weight|. Dense model first, then 2:4.
+    const c1VB = {}, C1S = Math.min(CW / (12 + 3 * 0.8), CH / 7);
+    for (const k of ["dense", "s24"]) {
+      const w1 = model && model[k] && model[k].conv1 && model[k].conv1.w;
+      if (!w1 || w1.length !== 72) continue;
+      const mx = Math.max(1, ...w1.map(Math.abs)), a = [];
+      for (let f = 0; f < 8; f++) for (let j = 0; j < 9; j++) {
+        const kx = f % 4, ky = (f / 4) | 0, cx = kx * 3.8 + (j % 3), cy = ky * 3.8 + ((j / 3) | 0);
+        const x = -CW / 2 + (cx + .5) * C1S + (CW - (12 + 3 * 0.8) * C1S) / 2, y = CH / 2 - (cy + .5) * C1S;
+        a.push(x, y, 0, ...COL.blueHi, 0.25 + 0.75 * Math.abs(w1[f * 9 + j]) / mx, (f * 9 + j) / 72, 1);
+      }
+      c1VB[k] = vbuf(gl, new Float32Array(a), [["aPos", 3], ["aCol", 4], ["aInfo", 2]]);
+    }
+    const T_C1M = (T_ZOOM + T_C1) / 2;                       // conv1 of the dense model, then of the 2:4 model
     const coreFrame = (() => { const a = [], c = [0.55, 0.85, 0.74], x = CW / 2 + .12, y = CH / 2 + .12, al = .5;
       const L = (p, q) => a.push(...p, ...c, al, 0, ...q, ...c, al, 0);
       L([-x, -y, 0], [x, -y, 0]); L([x, -y, 0], [x, y, 0]); L([x, y, 0], [-x, y, 0]); L([-x, y, 0], [-x, -y, 0]);
@@ -630,8 +645,17 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
           gl.uniform1f(u.uSize, CW / 72 * 0.95);
           for (const [k, c, prog, fc, act] of [["d", CORE_D, pD, fcD, c1], ["s", CORE_S, pS, fcS, 0]]) {
             gl.uniformMatrix4fv(u.uM, false, M4.tr(c[0], c[1] + rise, c[2]));
-            gl.uniform1f(u.uA, coreA * cutFade * (k === "s" && t < T_C1 ? 0.55 : 1)); gl.uniform1f(u.uProg, prog); gl.uniform1f(u.uC1, act);
+            gl.uniform1f(u.uA, coreA * cutFade * (k === "s" && t < T_C1 ? 0.55 : 1)); gl.uniform1f(u.uC1, act);
             gl.uniform1f(u.uFc, fc); gl.uniform1f(u.uDone, fc >= 1 ? 1 : 0);
+            const c1m = t < T_C1M ? "dense" : "s24";
+            if (k === "d" && t < T_C1 && c1VB[c1m]) {               // conv1: the real conv1 weights instead of the conv2 grid
+              const p1 = c1m === "dense" ? clamp((t - T_ZOOM) / (T_C1M - T_ZOOM), 0, 1) : clamp((t - T_C1M) / (T_C1 - T_C1M), 0, 1);
+              gl.uniform1f(u.uProg, p1); gl.uniform1f(u.uSize, C1S * 0.8);
+              bind(gl, P.sq, c1VB[c1m]); gl.drawArrays(gl.POINTS, 0, 72);
+              gl.uniform1f(u.uSize, CW / 72 * 0.95);
+              continue;
+            }
+            gl.uniform1f(u.uProg, prog);
             bind(gl, P.sq, coreVB[k]); gl.drawArrays(gl.POINTS, 0, 1152);
           }
           gl.useProgram(P.line.p); gl.uniformMatrix4fv(P.line.u.uVP, false, VP); gl.uniform1f(P.line.u.uOpen, 0); gl.uniform1f(P.line.u.uDim, 0);
@@ -646,7 +670,7 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
           if (a > 0.05) { place(e, proj([c[0], c[1] + CH / 2 + 0.2, c[2]]), 0, 0); setText(e.children[1], status);
             e.children[2].firstChild.style.transform = `scaleX(${frac.toFixed(3)})`; }
         };
-        const stD = t < T_ZOOM ? "" : t < T_C1 ? "conv1 + pool, for both models" : fcD >= 1 ? "done" : pD >= 1 ? "fc" : "conv2 + pool";
+        const stD = t < T_ZOOM ? "" : t < T_C1 ? (t < T_C1M ? "conv1 + pool, dense model" : "conv1 + pool, 2:4 model") : fcD >= 1 ? "done" : pD >= 1 ? "fc" : "conv2 + pool";
         const stS = t < T_ZOOM ? "" : t < T_C1 ? "waiting (the dense core runs conv1)" : fcS >= 1 ? "done, first" : pS >= 1 ? "fc" : "conv2 + pool, skips zero weights";
         const frD = t < T_C1 ? c1p * 0.4 : 0.4 + 0.6 * clamp((t - T_C1) / (T_END_D - T_C1), 0, 1);
         const frS = t < T_C1 ? 0 : clamp((t - T_C1) / (eS - T_C1), 0, 1);

@@ -4,7 +4,7 @@
 - [x] START: git clean at f407212 (hologram prototype already committed); tag `dash-before-holo` = f407212
 - [x] PART 1 clock-adjusted energy (scripts/clock_adjusted_energy.py -> results/evidence/clock_adjusted_energy.md)
 - [x] PART 2 whole-CNN figures only (tests 41 PASS: results/evidence/dash_part2_tests.log)
-- [~] PART 3 hologram in Demo: WIP committed (holo in Demo, fakeboard.js, seam fix, holo.css). Fake v4 flow verified in headless Edge (connect -> replay -> reveal, no console errors); tests 41 PASS
+- [x] PART 3 hologram in Demo (+ real conv1 weights during conv1). Node tests 45 PASS (dash_part3_tests.log), browser tests 21 PASS (dash_part3_demo_tests.log)
 - [ ] PART 4 page-by-page debug passes
 - [ ] PART 5 final checks, CLAUDE.md, commit, open Edge
 
@@ -17,6 +17,10 @@
 - Simulation mode in the Demo now shows the whole-CNN one-model-alone cycles 47,325 / 39,728 (SIMULATION) instead of 1227/630; v3 board readouts unchanged.
 - Pipeline: only text changed (static-power line now -18.0% same clock power; was -23.0%).
 - Demo "not-board" error now says run scripts/board_up.py instead of naming basys3_demo.bit.
+- PART 3: in the fake board's 'different answers' mode the 2:4 prediction is its second-best class with the two scores swapped, so the reply stays self-consistent; the page then says the scores differ from its model (correct: it is a test reply).
+- PART 3: v4 failures never fall back to a simulated answer (v3 keeps its old fallback, as asked: 'show the result as now').
+- PART 3: conv1 on the dense core shows model.dense.conv1.w for the first half of the conv1 window, then model.s24.conv1.w; brightness = |w| / max|w|, laid out as eight 3x3 kernels.
+- PART 3: c1 = 43296 cycles (both conv1s) stays a simulation constant in holo.js; the reply only gives the two finish counts.
 - Hardware "See it in Vivado" drawer now opens the Stage C board checkpoint; FC core checkpoints no longer mentioned.
 
 ## Skipped / not verified
@@ -26,7 +30,7 @@
 - fc clock-adjusted: evidence gives **-46.5%**, message says -46.7%. The 2:4 fc windows have Clocks 6.10..6.15 mW (mean 6.1075, stagec_step6p_summary.log:334), not 6.2. With the rounded 6.2 mW the script reproduces -46.7%. conv1 -0.5, conv2 -42.2, total dyn -25.6, incl. static -18.0 all match. Dashboard uses -46.5%.
 
 ## Next step
-PART 3 remaining: re-screenshot left column at 1280x800 after the Skip/banner fixes; headless checks for fake v3, no reply, bad reply, different answers, USB drop mid-replay, Esc/click skip, leave+return; add those as a repo test (scripts/test_demo_fakeboard.js) and a Node test that fakeboard.js does nothing without the parameter. Then PART 4, PART 5, final report.
+PART 4 page passes.
 
 ---
 ## The plan (user message, copied verbatim)

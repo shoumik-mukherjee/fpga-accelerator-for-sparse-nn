@@ -425,7 +425,38 @@ function wholeCnnTests() {
 }
 try { wholeCnnTests(); } catch (e) { fails++; console.log("FAIL  whole-CNN tests threw: " + e.stack); }
 
-browserTests().catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
+// ---- 13. js/fakeboard.js: nothing without ?fakeboard=; with it, the real board.js path gets bit-exact fake replies
+async function fakeboardTests() {
+  const mk = (search) => {
+    const nav = {}; const ctx = { setTimeout, clearTimeout, setInterval: () => 0, performance, Uint8Array, DataView, URLSearchParams,
+      location: { search }, navigator: nav, document: { readyState: "loading", addEventListener() {} }, addEventListener() {} };
+    ctx.window = ctx; vm.createContext(ctx);
+    for (const f of [["dashboard", "data", "model.js"], ["dashboard", "js", "cnn.js"], ["dashboard", "js", "fakeboard.js"], ["dashboard", "js", "board.js"]])
+      vm.runInContext(fs.readFileSync(P(...f), "utf8"), ctx);
+    return ctx;
+  };
+  const c0 = mk("");
+  report("fakeboard inactive without parameter", !c0.GKFAKEBOARD && !("serial" in c0.navigator) && !c0.GKBOARD.supported(), "no GKFAKEBOARD, navigator.serial untouched");
+  const c4 = mk("?fakeboard=4"), B = c4.GKBOARD;
+  const inf = await B.connect();
+  let good = 0;
+  for (let k = 0; k < NIMG; k++) {
+    const r = await B.classifyPixels(img(k), NCLS), g = gold(k);
+    if (r.predDense === expect[k][1] && r.predSparse === expect[k][2] && r.cyclesDense === CYC_D && r.cyclesSparse === CYC_S &&
+        r.scoresDense.every((v, i) => v === g[i]) && r.scoresSparse.every((v, i) => v === g[NCLS + i])) good++;
+  }
+  report("fakeboard v4 through board.js", inf.protocol === 4 && good === NIMG, `ping v${inf.protocol}, ${good}/${NIMG} stored images == scores.mem + expect.mem`);
+  c4.GKFAKEBOARD.setMode("bad"); let e = "none"; try { await B.classifyPixels(img(0), NCLS); } catch (x) { e = x.message; }
+  c4.GKFAKEBOARD.setMode("differ"); const d = await B.classifyPixels(img(14), NCLS);
+  report("fakeboard v4 test modes", e === "checksum" && d.predDense !== d.predSparse, `bad -> "${e}", differ -> ${d.predDense} vs ${d.predSparse}`);
+  await B.disconnect();
+  const c3 = mk("?fakeboard=3"), B3 = c3.GKBOARD, i3 = await B3.connect();
+  const r0 = CNN.classify(MODEL, img(14)), r3 = await B3.classify(r0.fcDense, r0.fcSparse, NCLS);
+  report("fakeboard v3 through board.js", i3.protocol === 3 && r3.predDense === r0.predDense && r3.predSparse === r0.predSparse && r3.cyclesDense === 1227 &&
+         r3.scoresSparse.every((v, i) => v === r0.scoresSparse[i]), `ping v${i3.protocol}, image 14 preds ${r3.predDense}/${r3.predSparse}, scores exact`);
+}
+
+browserTests().then(fakeboardTests).catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
   console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);
   process.exit(fails === 0 ? 0 : 1);
 });
