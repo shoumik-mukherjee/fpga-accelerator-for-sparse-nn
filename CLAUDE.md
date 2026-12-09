@@ -31,6 +31,9 @@ Board bring-up: **DONE (2026-11-30)**, Basys 3, 20-class "mix20" network (MNIST 
 - MEASURED ON THE BOARD: `scripts/board_up.py` reprogram + ping, End of startup HIGH, `BOARD READY (version 04, 20 classes)`: `results/evidence/board_up_test.log:5,22`.
 - COMPUTED: 61376/68973 - 1 = -11.0% (time until each model finishes, both sharing the board); SIMULATION: one model alone 47,325 / 39,728 cycles (`results/evidence/stagec_step6p_summary.log:345`).
 - VIVADO REPORT only (no power sensor on the board): whole-CNN dynamic energy -43.3% raw (`results/evidence/stagec_step6p_summary.log:402`); -25.6% sparsity-only is COMPUTED from it.
+- COMPUTED, clock-adjusted energy (`scripts/clock_adjusted_energy.py`): the 2:4 out-of-context build's Clocks row is about 6.1 mW vs 12.7 mW dense, so the 2:4 build is charged the dense clock power: whole-CNN dynamic **-25.6%**, incl. static **-18.0%** (`results/evidence/clock_adjusted_energy.md:31-32`). Investigation of the Clocks difference: `results/evidence/clock_power_investigation.md`.
+
+Dashboard v5 (2026-12-09): whole-CNN figures only, with clock-adjusted energy; Demo hologram replay of the board run; `?fakeboard=4|3` test mode. Checks are in `results/evidence/dash_final_check.log` (Node 45 PASS, selftest 64/64, regress -k nn 23/23, headless Demo 21 PASS, page passes at 5 sizes). Screenshots: `results/evidence/dash_final/`. Report: `results/evidence/dash_final_progress.md`.
 
 **Next:** final report, PPT, paper.
 
