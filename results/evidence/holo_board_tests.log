@@ -78,3 +78,32 @@ ALL PASS (21)
 8 shots -> D:\Shoumik\wt-phase3\build\dash_holo; console errors: 0
 
 === board dots: 9375 (was 9269), lines 498 (was 408)
+
+=== after Part B: python scripts/regress.py -k nn (xsim) 2026-12-09 16:19
+Regression: 23 test(s), simulator=xsim, root=D:\Shoumik\wt-phase3
+----------------------------------------------------------------------------------------------------
+PASS  nn_s0_gate0           5.1s  NN_RESULT: len=512 errs=0 skip_total=0 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s0_gate1           5.1s  NN_RESULT: len=512 errs=0 skip_total=0 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s25_gate0          5.3s  NN_RESULT: len=512 errs=0 skip_total=982 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s25_gate1          5.1s  NN_RESULT: len=512 errs=0 skip_total=982 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s50_gate0          8.3s  NN_RESULT: len=512 errs=0 skip_total=2023 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s50_gate1          5.1s  NN_RESULT: len=512 errs=0 skip_total=2023 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s75_gate0          5.4s  NN_RESULT: len=512 errs=0 skip_total=3047 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s75_gate1          5.4s  NN_RESULT: len=512 errs=0 skip_total=3047 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s90_gate0         10.4s  NN_RESULT: len=512 errs=0 skip_total=3703 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s90_gate1          5.3s  NN_RESULT: len=512 errs=0 skip_total=3703 run_cycles=520 period_ps=6000 done=1
+PASS  nn24_a0_gate0         5.8s  NN_RESULT: len=256 errs=0 skip_total=0 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a0_gate1         8.4s  NN_RESULT: len=256 errs=0 skip_total=0 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a25_gate0        5.6s  NN_RESULT: len=256 errs=0 skip_total=485 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a25_gate1        5.9s  NN_RESULT: len=256 errs=0 skip_total=485 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a50_gate0        5.7s  NN_RESULT: len=256 errs=0 skip_total=1050 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a50_gate1        5.9s  NN_RESULT: len=256 errs=0 skip_total=1050 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a75_gate0        5.6s  NN_RESULT: len=256 errs=0 skip_total=1516 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a75_gate1        5.6s  NN_RESULT: len=256 errs=0 skip_total=1516 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a90_gate0        5.6s  NN_RESULT: len=256 errs=0 skip_total=1856 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a90_gate1        7.4s  NN_RESULT: len=256 errs=0 skip_total=1856 run_cycles=265 period_ps=6000 done=1
+PASS  pnn_a50_gate0         6.2s  NN_RESULT: len=512 errs=0 skip_total=3098 run_cycles=520 period_ps=6000 done=1
+PASS  pnn_a50_gate1         4.9s  NN_RESULT: len=512 errs=0 skip_total=3098 run_cycles=520 period_ps=6000 done=1
+PASS  stagec_runner        16.3s  CR_RESULT: runs=80 values=70080 errs=0 PASS
+----------------------------------------------------------------------------------------------------
+SUMMARY: 23/23 passed, 0 skipped, 0 failed in 149s
