@@ -31,9 +31,11 @@ Board bring-up: **DONE (2026-11-30)**, Basys 3, 20-class "mix20" network (MNIST 
 - MEASURED ON THE BOARD: `scripts/board_up.py` reprogram + ping, End of startup HIGH, `BOARD READY (version 04, 20 classes)`: `results/evidence/board_up_test.log:5,22`.
 - COMPUTED: 61376/68973 - 1 = -11.0% (time until each model finishes, both sharing the board); SIMULATION: one model alone 47,325 / 39,728 cycles (`results/evidence/stagec_step6p_summary.log:345`).
 - VIVADO REPORT only (no power sensor on the board): whole-CNN dynamic energy -43.3% raw (`results/evidence/stagec_step6p_summary.log:402`); -25.6% sparsity-only is COMPUTED from it.
-- COMPUTED, clock-adjusted energy (`scripts/clock_adjusted_energy.py`): the 2:4 out-of-context build's Clocks row is about 6.1 mW vs 12.7 mW dense, so the 2:4 build is charged the dense clock power: whole-CNN dynamic **-25.6%**, incl. static **-18.0%** (`results/evidence/clock_adjusted_energy.md:31-32`). Investigation of the Clocks difference: `results/evidence/clock_power_investigation.md`.
+- COMPUTED, clock-adjusted energy (`scripts/clock_adjusted_energy.py`): the 2:4 out-of-context build's Clocks row is about 6.1 mW vs 12.7 mW dense, so the 2:4 build is charged the dense clock power: whole-CNN dynamic **-25.6%**, incl. static **-18.0%** (`results/evidence/clock_adjusted_energy.md:31-32`). Investigation of the Clocks difference: `results/evidence/clock_power_investigation.md` Superseded by the matched-clock rerun below.
+- VIVADO REPORT, matched clock (2026-12-09, both builds with one BUFG, `scripts/power_stagec_mc.tcl`, bit-exact SDF 20/20): whole-CNN dynamic energy 10465.98 vs 7969.79 nJ, **-23.9%** COMPUTED (`results/evidence/stagec_power_mc/summary.log:406`); incl. static **-16.9%** COMPUTED. Write-up: `results/evidence/stagec_power_matched_clock.md`. The dashboard uses these.
+- FC-layer builds (`vivado_nn24/impl_*.dcp`) have the same unbuffered, unrouted clock; -30.3% holds under every clock assumption tried, the gating +2.3..+3.1% vs fbase comes from the Clocks row (gating alone, same weights: +3.0..+3.6%): `results/evidence/fc_clock_check.md`.
 
-Dashboard v5 (2026-12-09): whole-CNN figures only, with clock-adjusted energy; Demo hologram replay of the board run; `?fakeboard=4|3` test mode. Checks are in `results/evidence/dash_final_check.log` (Node 45 PASS, selftest 64/64, regress -k nn 23/23, headless Demo 21 PASS, page passes at 5 sizes). Screenshots: `results/evidence/dash_final/`. Report: `results/evidence/dash_final_progress.md`.
+Dashboard v5 (2026-12-09): whole-CNN figures only, with matched-clock energy (-23.9%, `results/evidence/dash_matched_clock_check.log`; was clock-adjusted until then); Demo hologram replay of the board run; `?fakeboard=4|3` test mode. Checks are in `results/evidence/dash_final_check.log` (Node 45 PASS, selftest 64/64, regress -k nn 23/23, headless Demo 21 PASS, page passes at 5 sizes). Screenshots: `results/evidence/dash_final/`. Report: `results/evidence/dash_final_progress.md`.
 
 **Next:** final report, PPT, paper.
 
@@ -129,6 +131,7 @@ JTAG (SRAM only, never the QSPI flash) with `scripts/program_board.tcl`. Then it
 targets (connect only one board). Close the dashboard first (it holds the COM port) and any Vivado Hardware Manager
 (it may hold the JTAG target); `board_up.py` refuses to run while another Vivado is open.
 Offline tests (no board): `python scripts/test_board_up.py` (port picker), `tclsh scripts/test_program_board.tcl <none|one|two|other_only>` (target choice).
+If no COM port appears but Device Manager shows USB Serial Converter A and B: Device Manager > USB Serial Converter B > Properties > Advanced > tick Load VCP, then replug. (Seen 2026-12-09; port became COM12.)
 
 ## 5. Rules
 - RTL must be synthesizable Verilog: no latches, aim for 0 synthesis warnings.
