@@ -1,0 +1,80 @@
+HOLOGRAM BOARD LAYOUT CHECKS 2026-12-09 14:07
+=== node scripts/test_dashboard_v4.js
+      image 0: page frame 787 bytes, chk 98 | board_frame.py: frame image 0: 787 bytes, chk 98
+PASS  frame: 20/20 images byte-identical to board_frame.py --build-only
+PASS  q0: page == board == python for 256/256 pixel values
+PASS  model: cnn.js on sc_pix.mem == scores.mem + expect.mem for 20/20 images (40 scores + 2 preds each)
+PASS  fake-board accept: 20/20 good replies accepted with exact preds, cycles 68973/61376 and 40 scores
+      (golden scores include negatives, min -66572: signed decoding exercised)
+      status-01 reply: 5a 01 00 00 ... 00 01 (171 B)
+PASS  fake-board reject status 01: parser -> "board-checksum" (want "board-checksum")
+PASS  fake-board reject corrupted checksum: parser -> "checksum" (want "checksum")
+PASS  selftest: 64/64 images bit-exact
+PASS  wording v4 board, agree: has 5 phrases, none of 2 forbidden
+PASS  wording v4 board, differ: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, agree: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, differ: has 2 phrases, none of 1 forbidden
+PASS  wording sim, agree: has 6 phrases, none of 4 forbidden
+PASS  hardware headline: has 5 phrases, none of 3 stale
+PASS  hardware cnn tab: has 9 phrases, none of 2 stale
+PASS  tagline MACs: on chip: conv1 48672 + conv2 115200 + fc 8000 = 171872 dense, 110272 2:4, -35.8% (plan rows agree: true)
+PASS  tagline accuracy: mix20_eval.log:10 = "integer-only (board / dashboard / Stage C arithmetic):  dense 94.64%   2:4 94.45%"
+PASS  tagline welcome (app.js source): has 4 phrases, none of 4 stale
+PASS  tagline how-it-works (rendered): has 3 phrases, none of 3 stale
+PASS  badges source: every tag() kind is board / vivado / sim / computed (design on Pipeline only); no "mtag measured"
+PASS  badges rendered: 15 views, badges {"computed":21,"vivado":24,"sim":9,"board":7,"design":17}, no plain "measured", no "estimate" beside a board badge
+PASS  badges check self-test: detects a plain MEASURED badge and an estimate beside a board badge; ignores estimate in another paragraph
+PASS  latency citation: hw.js 47325/39728 cycles cite results/evidence/stagec_step6p_summary.log:345, results/evidence/stagec_step6p_summary.log:345; line 345 done = 47325/39728
+PASS  how step 01 (v4 link): has "784 pixels", none of ["comes in Phase 3","in this browser","400 numbers over USB","400 numbers<br>over USB"]
+PASS  stale check self-test: flags 1227/630/30.3%, ignores 68,973 and 30.5
+PASS  hardware tabs: tabs ["cnn","area","timing","accuracy"]
+PASS  no old FC-only figures: 19 views clean of 13 stale patterns
+PASS  current figures hardware cnn: has 12, none of 2 old
+PASS  current figures hardware area: has 6, none of 2 old
+PASS  current figures hardware timing: has 4, none of 0 old
+PASS  current figures hardware accuracy: has 6, none of 2 old
+PASS  current figures hardware title: has 3, none of 1 old
+PASS  current figures how it works: has 27, none of 5 old
+PASS  current figures welcome+guide (app.js source): has 5, none of 0 old
+PASS  new figures cite evidence: adjusted results/evidence/clock_adjusted_energy.md:31, static results/evidence/clock_adjusted_energy.md:32, accuracy results/evidence/mix20_eval.log:10 + results/evidence/mnist_eval.log:10, gating results/evidence/power_cnn.log:2806-2810
+PASS  browser v4 connect: protocol 4, stage "Stage C whole CNN (v4)", classes 20
+PASS  browser v4 classifyPixels: 20/20 stored images through the mocked port, exact
+PASS  browser v4 rejects v3 call: classify() (A5 01) refused on a v4 board
+PASS  browser v4 dropped byte: reply with one byte lost -> "timeout" (no board answer returned)
+PASS  browser v3 connect: stage "Stage A/B (v3)"
+PASS  browser v3 rejects pixel call: classifyPixels() refused on a v3 board
+PASS  browser unknown version: connect -> "bad-version:5", connected=false
+PASS  fakeboard inactive without parameter: no GKFAKEBOARD, navigator.serial untouched
+PASS  fakeboard v4 through board.js: ping v4, 20/20 stored images == scores.mem + expect.mem
+PASS  fakeboard v4 test modes: bad -> "checksum", differ -> 14 vs 11
+PASS  fakeboard v3 through board.js: ping v3, image 14 preds 14/14, scores exact
+ALL PASS
+
+=== node scripts/test_demo_fakeboard.js
+PASS  no parameter: fake board inactive: {"fb":false,"banner":false,"fbOn":false,"serialNative":true}
+PASS  no parameter: simulation mode, no hologram: reveal true, holo false
+PASS  no parameter: no console errors: none
+PASS  v4: banner, no hologram before the ping: banner true, holo false
+PASS  v4: banner cannot be removed: removed from the DOM, put back
+PASS  v4: board forms after the ping: hologram idle, chip "FAKE BOARD connected: Stage C whole CNN (v4)"
+PASS  v4: replay, answer held, then the reveal: held during replay true; reveal " The FAKE BOARD (test mode) read 7 the digit 7 Both models agree. FAKE BOARD: te"
+PASS  v4: skip by button: reveal after 1.7 s (full replay 6.5 s)
+PASS  v4: skip by Esc: reveal after 1.4 s (full replay 6.5 s)
+PASS  v4: skip by click: reveal after 1.5 s (full replay 6.5 s)
+PASS  v4: no reply -> replay stops, no answer: hologram failed, reveal false, note "The board did not answer within 2 seconds, so no answer is shown. Check the cable and press OK again."
+PASS  v4: bad reply -> replay stops at once, no answer: hologram failed, note "The board's reply was garbled, so no answer is shown. Press OK again."
+PASS  v4: different answers: hologram "Different answers", reveal "Different answers: the 2:4 model is a slightly different model."
+PASS  v4: USB drop mid-replay -> dissolves, no answer: hologram gone true, reveal false, note "The USB link dropped during the run, so no answer is shown. Reconnect the board, then press OK again."
+PASS  v4: leave mid-replay and come back: away {"page":"#/hardware","canvases":0}; back: hologram idle, reveal false
+PASS  v4: 10 drawings in a row: 10/10 reveals, all labelled FAKE BOARD
+PASS  v4: no console errors: none
+PASS  v3: board forms, no whole-CNN replay, result as before: formed true, hologram during read "idle", reveal true
+PASS  v3: no console errors: none
+PASS  reduced motion: v4 flow: reveal true
+PASS  reduced motion: no console errors: none
+ALL PASS (21)
+
+=== node scripts/dash_holo_shots.js (try 1 failed: 'Unable to capture screenshot' while Vivado MODE=2 was running; try 2:)
+8 shots -> D:\Shoumik\wt-phase3\build\dash_holo; console errors: 0
+
+=== board dots: 9375 (was 9269), lines 498 (was 408)

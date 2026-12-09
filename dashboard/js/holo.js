@@ -2,7 +2,8 @@
 // Raw WebGL 1, classic script, works from file://. Two parts:
 //   window.GKHOLO.create(container, opts) -> { connect, disconnect, send, result, fail, skip, clearResult, on, pause, destroy }
 //       the hologram itself: a Basys 3 made of dots above a round projector, and the 6.5 s upload replay.
-//       opts: reduce (reduced motion), keys (default true: Esc skips, F shows the frame rate), freezeT, freezeAngle.
+//       opts: reduce (reduced motion), keys (default true: Esc skips, F shows the frame rate), freezeT, freezeAngle,
+//             cam ({eye, at}: replaces the idle camera; screenshots only, e.g. holo_demo.html?state=idle&cam=top).
 //       result(data): data = { predDense, predSparse, cyclesDense, cyclesSparse, badge: "board" | "fake" }; the 2:4 core's
 //       finish time in the replay comes from data's cycle counts (2:4 vs dense), so a real reply drives the replay.
 //   window.GKHOLO.demoPage()  -> wires holo_demo.html: drawing pad, fake board (no serial port), buttons.
@@ -62,9 +63,13 @@
   };
 
   // ------------------------------------------------------------------ the Basys 3, in dots and lines
-  // Board-local units: x right, z toward the viewer (front edge = switches), y up. 13 x 10 units.
-  // Positions follow the Digilent Basys 3 top view; see holo_demo.html notes for the ones that are a best guess.
-  const B = { W: 13, D: 10, fpga: [0.4, -0.7], usb: [-4.7, -5.0] };
+  // Board-local units: x right, z toward the viewer (front edge = switches), y up. 14 x 8.2 units (W : D = 1.7 : 1).
+  // Positions are fractions (u across from the left edge, v from the back edge to the front edge) read from photos
+  // of the real board: results/evidence/basys3_layout.md. Logos and text are left out.
+  const B = { W: 14, D: 8.2 };
+  const UV = (u, v) => [(u - 0.5) * B.W, (v - 0.5) * B.D];
+  B.fpga = UV(0.495, 0.44);                   // IC7, Artix-7
+  B.usb = UV(0.262, 0.03);                    // micro-USB PROG/UART (J4), back edge: the pixel data goes in here
   function buildBoard() {
     const r = rng(7), pts = [], lines = [];
     // group: 0 board, 1 FPGA lid (lifts when the FPGA opens)
@@ -80,66 +85,85 @@
     const edgeDots = (x0, z0, x1, z1, y, step, c, a, g = 0) => {
       for (let x = x0; x <= x1 + 1e-6; x += step) { dot(x, y, z0, c, a, g); dot(x, y, z1, c, a, g); }
       for (let z = z0 + step; z < z1 - 1e-6; z += step) { dot(x0, y, z, c, a, g); dot(x1, y, z, c, a, g); } };
+    const ring = (x, y, z, rad, n, c, a) => { for (let k = 0; k < n; k++) { const t = k / n * 6.2832; dot(x + rad * Math.cos(t), y, z + rad * Math.sin(t), c, a); } };
     const hw = B.W / 2, hd = B.D / 2;
-    // PCB: dim field of dots, bright rim, four mounting holes
-    fill(-hw, -hd, hw, hd, 0, 0.14, COL.mint, 0.16);
+    // PCB: dim field of dots, bright rim, four mounting holes (corner screws)
+    fill(-hw, -hd, hw, hd, 0, 0.135, COL.mint, 0.16);
     edgeDots(-hw, -hd, hw, hd, 0, 0.08, COL.mint, 0.55);
     box(-hw, -hd, hw, hd, -0.12, 0, COL.mint, 0.55);
-    for (const [x, z] of [[-hw + .45, -hd + .45], [hw - .45, -hd + .45], [-hw + .45, hd - .45], [hw - .45, hd - .45]])
-      for (let k = 0; k < 18; k++) { const t = k / 18 * 6.2832; dot(x + .2 * Math.cos(t), 0.01, z + .2 * Math.sin(t), COL.mint, .6); }
-    // FPGA (Artix-7) in the middle: raised square package, lid = group 1
-    { const [cx, cz] = B.fpga, s = 1.35;
+    for (const [x, z] of [[-hw + .42, -hd + .4], [hw - .42, -hd + .4], [-hw + .42, hd - .4], [hw - .42, hd - .4]]) ring(x, 0.01, z, .2, 18, COL.mint, .6);
+    // FPGA (IC7, Artix-7): square package just behind the centre, lid = group 1 (drawn a little larger than the real 0.093 W)
+    { const [cx, cz] = B.fpga, s = 0.8;
       box(cx - s, cz - s, cx + s, cz + s, 0, 0.32, COL.silk, 0.85, 0);
-      fill(cx - s, cz - s, cx + s, cz + s, 0.34, 0.085, COL.silk, 0.55, 1, 0.1);
-      edgeDots(cx - s, cz - s, cx + s, cz + s, 0.34, 0.06, COL.silk, 0.95, 1);
+      fill(cx - s, cz - s, cx + s, cz + s, 0.34, 0.06, COL.silk, 0.55, 1, 0.1);
+      edgeDots(cx - s, cz - s, cx + s, cz + s, 0.34, 0.05, COL.silk, 0.95, 1);
       rectLines(cx - s, cz - s, cx + s, cz + s, 0.34, COL.silk, 0.9, 1);
       for (let k = 0; k < 4; k++) { const sz = s * (0.25 + 0.17 * k); rectLines(cx - sz, cz - sz, cx + sz, cz + sz, 0.345, COL.silk, 0.22, 1); }
     }
-    // 4-digit 7-segment display, lower left of centre
-    { const x0 = -4.3, z0 = 1.55, dw = 0.82, h = 1.1;
-      box(x0 - .2, z0 - .2, x0 + 4 * dw + .05, z0 + h + .2, 0, 0.18, COL.silk, 0.55);
+    // two smaller chips: IC1 (FTDI USB-UART, behind the display) and IC2 (USB host controller, left of the USB-A port)
+    for (const [u, v, s] of [[0.257, 0.29, 0.45], [0.734, 0.35, 0.5]]) { const [x, z] = UV(u, v);
+      box(x - s, z - s, x + s, z + s, 0, 0.12, COL.silk, 0.45); fill(x - s, z - s, x + s, z + s, 0.13, 0.11, COL.silk, 0.35, 0, 0.1); }
+    // 4-digit 7-segment display: left half, just behind the LED row (u 0.126..0.40, v 0.59..0.73)
+    { const [xa, za] = UV(0.126, 0.59), [xb, zb] = UV(0.40, 0.73), dw = (xb - xa - .3) / 4, x0 = xa + .2, z0 = za + .13, h = zb - za - .26;
+      box(xa, za, xb, zb, 0, 0.18, COL.silk, 0.55);
       for (let d = 0; d < 4; d++) {
-        const ax = x0 + d * dw + .12, bx = ax + .48, t = z0 + .05, m = z0 + h / 2, b = z0 + h - .05;
+        const ax = x0 + d * dw + .12, bx = ax + dw * .58, t = z0 + .02, m = z0 + h / 2, b = z0 + h - .02;
         const seg = (p, q) => { for (let k = 0; k <= 7; k++) dot(lerp(p[0], q[0], k / 7), 0.2, lerp(p[1], q[1], k / 7), COL.silk, 0.85); };
         seg([ax, t], [bx, t]); seg([ax, m], [bx, m]); seg([ax, b], [bx, b]);
         seg([ax, t], [ax, m]); seg([bx, t], [bx, m]); seg([ax, m], [ax, b]); seg([bx, m], [bx, b]);
         dot(bx + .13, 0.2, b, COL.silk, .85);
       }
     }
-    // 16 LEDs (row) and 16 slide switches (front edge)
-    for (let i = 0; i < 16; i++) {
-      const x = -5.62 + i * 0.75;
-      for (let k = 0; k < 7; k++) { const t = k / 7 * 6.2832; dot(x + .07 * Math.cos(t), 0.06, 3.55 + .07 * Math.sin(t), COL.silk, .75); }
-      dot(x, 0.07, 3.55, COL.silk, 1);
-      box(x - .17, 4.05, x + .17, 4.75, 0, 0.16, COL.silk, 0.5);
-      fill(x - .1, 4.12, x + .1, 4.36, 0.2, 0.06, COL.silk, 0.85, 0, 0);
+    // 16 LEDs in a row (v 0.77, LD15 at u 0.11 .. LD0 at u 0.855) and 16 slide switches on the front edge
+    // (SW15 at u 0.056 .. SW0 at u 0.92, v 0.81..0.99, sliders at the front)
+    { const [, zl] = UV(0, 0.77), [, zs0] = UV(0, 0.81), [, zs1] = UV(0, 0.99);
+      for (let i = 0; i < 16; i++) {
+        const xl = UV(0.11 + i * (0.855 - 0.11) / 15, 0)[0], xs = UV(0.056 + i * (0.92 - 0.056) / 15, 0)[0];
+        ring(xl, 0.06, zl, .07, 7, COL.silk, .75); dot(xl, 0.07, zl, COL.silk, 1);
+        box(xs - .3, zs0, xs + .3, zs1, 0, 0.3, COL.silk, 0.5);
+        fill(xs - .14, zs1 - .62, xs + .14, zs1 - .1, 0.34, 0.065, COL.silk, 0.85, 0, 0);
+      }
     }
-    // 5 push buttons in a plus, lower right
-    for (const [dx, dz] of [[0, 0], [0, -.8], [0, .8], [-.8, 0], [.8, 0]]) {
-      const x = 3.85 + dx, z = 2.05 + dz;
-      box(x - .27, z - .27, x + .27, z + .27, 0, 0.14, COL.silk, 0.5);
-      for (let k = 0; k < 14; k++) { const t = k / 14 * 6.2832; dot(x + .17 * Math.cos(t), 0.2, z + .17 * Math.sin(t), COL.silk, .85); }
+    // 5 push buttons in a plus, right of centre: C (0.743, 0.603), U/D at v 0.50/0.70, L/R at u 0.668/0.818
+    for (const [u, v] of [[0.743, 0.603], [0.743, 0.50], [0.743, 0.70], [0.668, 0.603], [0.818, 0.603]]) {
+      const [x, z] = UV(u, v);
+      box(x - .3, z - .3, x + .3, z + .3, 0, 0.14, COL.silk, 0.5);
+      ring(x, 0.2, z, .17, 14, COL.silk, .85);
     }
-    // Pmod headers (2 x 6 pins): two on the right edge, two on the left edge
-    for (const [x, z] of [[5.95, -2.6], [5.95, 0.2], [-5.95, -2.6], [-5.95, 0.2]]) {
-      box(x - .3, z - 1.0, x + .3, z + 1.0, 0, 0.42, COL.silk, 0.55);
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) dot(x - .13 + j * .26, 0.44, z - .8 + i * .32, COL.silk, .95);
+    // Pmod headers (right-angle 2 x 6 sockets): JA, JXADC on the left edge, JB, JC on the right edge; the black housing
+    // hangs over the edge and its 12 holes face outward, the pins bend inward onto the board
+    for (const [side, v0, v1] of [[-1, 0.20, 0.425], [-1, 0.49, 0.73], [1, 0.155, 0.39], [1, 0.49, 0.73]]) {
+      const zc = UV(0, (v0 + v1) / 2)[1], hz = 0.95, xo = side * (hw + 0.35), xi = side * (hw - 0.3);
+      box(Math.min(xo, xi), zc - hz, Math.max(xo, xi), zc + hz, 0, 0.6, COL.silk, 0.55);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) dot(xo, 0.17 + j * .26, zc - .75 + i * .3, COL.silk, .95);
+      for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) dot(xi - side * (0.12 + k * .14), 0.06, zc - .75 + i * .3, COL.silk, .7);
     }
-    // VGA (DE-15) at the top edge, right of centre; 15 pins in rows of 5 / 5 / 5
-    { const x = 2.4, z = -4.55;
-      box(x - 1.15, z - .5, x + 1.15, z + .4, 0, 0.55, COL.silk, 0.6);
-      line([x - .75, .56, z - .25], [x + .75, .56, z - .25], COL.silk, .7); line([x + .75, .56, z - .25], [x + .55, .56, z + .2], COL.silk, .7);
-      line([x + .55, .56, z + .2], [x - .55, .56, z + .2], COL.silk, .7); line([x - .55, .56, z + .2], [x - .75, .56, z - .25], COL.silk, .7);
-      for (let row = 0; row < 3; row++) for (let i = 0; i < 5; i++) dot(x - .5 + i * .25 + row * .06, .57, z - .15 + row * .13, COL.silk, .9);
+    // VGA (DE-15) on the back edge, centre u 0.486: tall housing, the 15-pin face looks out of the back edge
+    { const [xa, za] = UV(0.346, 0.26), [xb] = UV(0.626, 0), x = (xa + xb) / 2, zf = -hd - 0.45, y0 = 0.12, y1 = 0.95;
+      box(xa + .35, zf, xb - .35, za, 0, 1.05, COL.silk, 0.6);
+      for (const sx of [xa + .2, xb - .2]) box(sx - .15, zf + .05, sx + .15, zf + .4, 0, 0.75, COL.silk, 0.5);   // screw posts
+      line([x - .75, y1, zf], [x + .75, y1, zf], COL.silk, .7); line([x + .75, y1, zf], [x + .55, y0, zf], COL.silk, .7);
+      line([x + .55, y0, zf], [x - .55, y0, zf], COL.silk, .7); line([x - .55, y0, zf], [x - .75, y1, zf], COL.silk, .7);
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 5; i++) dot(x - .5 + i * .25 + row * .06, y1 - .18 - row * .26, zf - .01, COL.silk, .9);
     }
-    // USB host (type A) at the top edge, right
-    box(4.6, -5.05, 5.8, -3.9, 0, 0.6, COL.silk, 0.6); fill(4.8, -4.95, 5.6, -4.1, 0.62, 0.1, COL.silk, 0.5, 0, 0);
-    // PROG/UART micro-USB at the top edge, left (the pixel data goes in here) + power switch next to it
+    // USB host (type A, J2) on the back edge, u 0.687..0.804, opening to the back
+    { const [xa, za] = UV(0.687, 0.22), [xb] = UV(0.804, 0), zf = -hd - 0.35;
+      box(xa, zf, xb, za, 0, 0.75, COL.silk, 0.6); fill(xa + .15, zf + .1, xb - .15, za - .1, 0.77, 0.12, COL.silk, 0.45, 0, 0);
+      rectLines(xa + .25, zf - .01, xb - .25, zf - .01, 0.35, COL.silk, 0.6, 0); }
+    // PROG/UART micro-USB (J4) on the back edge, u 0.262 (the pixel data goes in here)
     { const [x, z] = B.usb;
-      box(x - .42, z - .05, x + .42, z + .55, 0, 0.3, COL.silk, 0.85);
-      fill(x - .3, z, x + .3, z + .5, 0.32, 0.07, COL.silk, 0.8, 0, 0);
-      box(-6.1, -4.9, -5.55, -4.3, 0, 0.25, COL.silk, 0.5);
+      box(x - .38, -hd - .08, x + .38, z + .45, 0, 0.3, COL.silk, 0.85);
+      fill(x - .28, -hd, x + .28, z + .4, 0.32, 0.07, COL.silk, 0.8, 0, 0);
     }
+    // power switch (u 0.152, v 0.04..0.22) with JP2 (u 0.084) next to it; JP1 + red PROG button + DONE LED in the
+    // back-right corner; EXT power header J6 (UNSURE position, u 0.164 v 0.29)
+    { const [xa, za] = UV(0.135, 0.04), [xb, zb] = UV(0.17, 0.22);
+      box(xa, za, xb, zb, 0, 0.5, COL.silk, 0.55); fill(xa + .05, za + .1, xb - .05, za + .7, 0.52, 0.08, COL.silk, 0.7, 0, 0); }
+    for (const [u, v] of [[0.084, 0.13], [0.844, 0.10]]) { const [x, z] = UV(u, v);            // 3-pin jumpers with caps
+      box(x - .18, z - .3, x + .18, z + .3, 0, 0.45, COL.silk, 0.5); for (let k = 0; k < 3; k++) dot(x, 0.47, z - .2 + k * .2, COL.silk, .9); }
+    { const [x, z] = UV(0.893, 0.09); box(x - .25, z - .25, x + .25, z + .25, 0, 0.14, COL.silk, 0.5); ring(x, 0.2, z, .12, 12, COL.silk, .85); }
+    { const [x, z] = UV(0.916, 0.14); dot(x, 0.07, z, COL.silk, 1); }
+    { const [x, z] = UV(0.164, 0.29); for (let k = 0; k < 2; k++) { dot(x - .1 + k * .2, 0.3, z, COL.silk, .9); line([x - .1 + k * .2, 0, z], [x - .1 + k * .2, 0.3, z], COL.silk, .5); } }
     // shuffle so any prefix is an even subset (used when the dot count is reduced)
     for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = pts[i]; pts[i] = pts[j]; pts[j] = t; }
     return { pts, lines };
@@ -395,7 +419,7 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
     if (document.fonts && document.fonts.load) document.fonts.load('800 56px "Shoulders"').then(atlas, () => {});
 
     // ---------- scene layout (world units)
-    const CAM0 = { eye: [0, 13.5, 24.5], at: [0, 4.6, 0] };
+    const CAM0 = opts.cam || { eye: [0, 13.5, 24.5], at: [0, 4.6, 0] };
     const FPGA_W = [B.fpga[0], BOARD_Y + 0.34, B.fpga[1]];
     const CORE_Y = FPGA_W[1] + 1.55;
     const CORE_D = [FPGA_W[0] - CW / 2 - 0.3, CORE_Y, FPGA_W[2] + 0.9], CORE_S = [FPGA_W[0] + CW / 2 + 0.3, CORE_Y, FPGA_W[2] + 0.9];
@@ -558,7 +582,7 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
         resA = state === "failed" ? 0 : sm(5.6, T_ALL - 0.15, t);
         if (state === "upload" || state === "result") angle = up.a0 * (1 - ease(Math.min(1, t / 0.6)));
       } else if ((state === "idle" || state === "forming") && !reduce && freeze === null) angle += dt * 0.13;
-      if (freeze !== null && !up && opts.freezeAngle != null) angle = opts.freezeAngle;
+      if ((freeze !== null || opts.cam) && !up && opts.freezeAngle != null) angle = opts.freezeAngle;
       // reduced motion: cut between views, with a short fade around the cut
       let cutFade = 1;
       if (reduce && up) { const d = Math.min(Math.abs(t - (T_BITS + .4)), Math.abs(t - (T_END_D + .3))); cutFade = sm(0, 0.25, d); }
@@ -741,9 +765,10 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
     const $ = (s) => document.querySelector(s);
     const q = new URLSearchParams(location.search);
     const freezeT = q.has("t") ? Number(q.get("t")) : null;
-    const idleShot = q.get("state") === "idle";
+    const idleShot = q.get("state") === "idle", topShot = q.get("cam") === "top";   // top: straight-down view, for the photo compare
     const reduce = root.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const holo = create($("#holo"), { reduce, freezeT: freezeT !== null && isFinite(freezeT) ? freezeT : null, freezeAngle: idleShot ? -0.42 : null });
+    const holo = create($("#holo"), { reduce, freezeT: freezeT !== null && isFinite(freezeT) ? freezeT : null, freezeAngle: idleShot ? (topShot ? 0 : -0.42) : null,
+      cam: topShot ? { eye: [0, BOARD_Y + 25, 1.2], at: [0, BOARD_Y, 0] } : undefined });
     const status = $("#h-status");
     const say = (s, err) => { status.textContent = s; status.classList.toggle("err", !!err); };
     const btn = { connect: $("#b-connect"), upload: $("#b-upload"), clear: $("#b-clear"), skip: $("#b-skip"), drop: $("#b-drop"), norep: $("#b-norep") };
@@ -817,7 +842,7 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
     function connect(instant) {
       if (connected || pinging || !holo.ok) return;
       pinging = true; say("Pinging the fake board…"); refresh();
-      const go = () => { pinging = false; connected = true; holo.connect({ instant, angle: idleShot ? -0.42 : 0 }); say("Fake ping answered. The board appears…"); refresh(); };
+      const go = () => { pinging = false; connected = true; holo.connect({ instant, angle: idleShot && !topShot ? -0.42 : 0 }); say("Fake ping answered. The board appears…"); refresh(); };
       if (instant) go(); else later(go, 350);
     }
     function upload() {
