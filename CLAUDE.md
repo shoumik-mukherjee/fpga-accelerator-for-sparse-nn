@@ -23,8 +23,8 @@ unrouted out-of-context clock and are superseded by the ones above; they are kep
 Done (from commit history): Step 3b 4-design flow (pbase / pgated / s24base / s24gated);
 Step 5 real INT8 MNIST CNN, FC layer on hardware; Step 6 SDF sign-off; Step 7 Stage A/B Basys-3 demo
 + USB-UART; 20-class demo network; Stage C (whole CNN on chip, `docs/STAGE_C_PLAN.md` option C);
-dashboard v5 (Welcome / Guide / Demo / Hardware / How it works / Pipeline; whole-CNN figures only, clock-adjusted
-energy; Demo with v3 + v4 board link, hologram replay of the board run (real conv1 weights), `?fakeboard=4|3` test mode); board bring-up.
+dashboard v5 (Welcome / Guide / Demo / Hardware / How it works / Pipeline; whole-CNN figures only, matched-clock
+energy (-23.9%); Demo with v3 + v4 board link, hologram replay of the board run (real conv1 weights), `?fakeboard=4|3` test mode); board bring-up.
 
 FC layer, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` into `results/evidence/`):
 - VIVADO REPORT: energy/inference **-30.3%** (power from the glitch-aware SDF sign-off activity, mean of img0..4, vs fbase):
@@ -32,7 +32,7 @@ FC layer, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` i
 - VIVADO REPORT: LUTs **-3.3%** (88 vs 91, vs pbase): `results/evidence/power_cnn.log:2869` (same in `results/evidence/power_nn24.log:2332`)
   88 = Slice LUTs (physical sites, `results/evidence/s24base_util.rpt:35`; pbase 91 at `results/evidence/pbase_util.rpt:35`); 104 in `results/evidence/s24base_summary.txt` counts LUT primitives (16 dual-use sites).
 - SIMULATION: **bit-exact**, SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/signoff.log:292-298`
-- VIVADO REPORT: WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `results/evidence/s24base_timing.rpt:141,154`
+- VIVADO REPORT: WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `results/evidence/s24base_timing.rpt:141,154` (old unbuffered-clock build; matched-clock s24base WNS is +1.102 ns: `results/evidence/fc_power_mc/s24base_timing.rpt:141,154`)
 - VIVADO REPORT, finding: clock-enable gating saved nothing in Vivado's power model (pgated energy/job +2.3..+3.1% vs
   fbase; s24gated worse than s24base): `results/evidence/power_cnn.log:2806-2810`. Skipping work (2:4) saves energy.
 
@@ -50,7 +50,7 @@ Board bring-up: **DONE (2026-11-30)**, Basys 3, 20-class "mix20" network (MNIST 
 
 Dashboard v5 (2026-12-09): whole-CNN figures only, with matched-clock energy (-23.9%, `results/evidence/dash_matched_clock_check.log`; was clock-adjusted until then); Demo hologram replay of the board run; `?fakeboard=4|3` test mode. Checks are in `results/evidence/dash_final_check.log` (Node 45 PASS, selftest 64/64, regress -k nn 23/23, headless Demo 21 PASS, page passes at 5 sizes). Screenshots: `results/evidence/dash_final/`. Report: `results/evidence/dash_final_progress.md`.
 
-**Next:** final report, PPT, paper.
+**Next:** Phase 3 deliverables done (report, PPT, paper, poster, team docs; pushed 2026-12-09). Optional later: 'Behind the numbers' slide, simulation video, port to the EDGE Artix-7 board.
 
 ## 2. Repo map
 | Path | Contents |

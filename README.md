@@ -4,55 +4,47 @@
 
 This project is a low-power FPGA accelerator for sparse neural-network inference. It uses **2:4 structured
 sparsity**: in every group of 4 weights, 2 are kept and stored with a 2-bit position index, so the core streams half
-the weights and reads half the activations. The 2:4 core (`rtl_nn/accel24_top.v`) is compared against a dense
-always-on core (`rtl_nn/accel_top.v`) that uses the same PE array and controller. Both cores were signed off with
-Vivado (power, timing, utilization) and post-route SDF simulation. They run on a Digilent Basys 3 (Artix-7
-`xc7a35tcpg236-1`), where the whole 20-class CNN (MNIST digits plus 10 Quick, Draw! doodles) goes from 28×28 pixels
-to class scores on chip. The board's scores are bit-exact with the integer Python model (`python/cnn_24.py`).
+the weights and skips half the multiplies. The 2:4 core (`rtl_nn/accel24_top.v`) is compared against this project's own
+dense always-on core (`rtl_nn/accel_top.v`), which uses the same PE array and controller. The **whole 20-class CNN**
+(MNIST digits plus 10 Quick, Draw! doodles, "mix20") runs on a Digilent **Basys 3** (Artix-7 `xc7a35tcpg236-1`), from
+28×28 pixels to class scores, for both models side by side. You can **draw in the browser dashboard and send the drawing
+to the board over USB**; the board's scores are bit-exact with the integer model (`python/cnn_24.py`) and with the
+dashboard's JavaScript copy of it. Phase 3 is complete (branch `el-phase3`).
 
 ## Results
 
-Baseline: every comparison below is 2:4 vs this project's own dense design, built with the same scripts and run on the same inputs. Both sides of each comparison use the same FPGA part, `xc7a35tcpg236-1` (Artix-7, the Basys 3's device), and the same clock (DESIGN):
-- **FC layer:** implemented and SDF-simulated at 6.0 ns (166.667 MHz), with power reported at 100 MHz ([`synth_nn24.tcl:14,17`](scripts/synth_nn24.tcl#L14-L17), [`signoff_nn24.tcl:13-14,19,24`](scripts/signoff_nn24.tcl#L13-L24)).
-- **Whole CNN:** implemented and SDF-simulated at 10 ns (100 MHz) ([`power_stagec.tcl:24-25`](scripts/power_stagec.tcl#L24-L25), [`:108-109`](scripts/power_stagec.tcl#L108-L109)).
+Baseline: every comparison is 2:4 vs this project's own dense design, built with the same scripts, on the same FPGA
+part (`xc7a35tcpg236-1`) and the same inputs. The whole CNN is implemented and simulated at 10 ns (100 MHz); the FC
+layer alone at 6.0 ns (166.667 MHz), with its power reported at 100 MHz.
 
 Every number carries exactly one label:
 
 - **MEASURED ON THE BOARD**: seen on the Basys 3.
 - **VIVADO REPORT**: read from a Vivado report or log (power, energy, utilization, timing).
-- **SIMULATION**: from an xsim run; the accuracy row uses the bit-exact Python integer model (`python/cnn_24.py`).
+- **SIMULATION**: from an xsim run; the accuracy rows use the bit-exact Python integer model (`python/cnn_24.py`, not xsim).
 - **COMPUTED**: arithmetic on the above, with the formula given.
-- **DESIGN**: a constant in the source.
 
-The board has no power sensor, so all energy and power numbers are Vivado estimates (VIVADO REPORT); none of them
-were measured. Evidence files are committed copies of the original logs and reports in
-[`results/evidence/`](results/evidence/).
+Evidence files are committed copies of the original logs and reports in [`results/evidence/`](results/evidence/).
 
-### FC layer: 2:4 core vs dense core (INT8 MNIST CNN)
-
-| Number | Label | Evidence |
+| Result | Label | Evidence |
 |---|---|---|
-| Energy per inference **−30.3%** vs the dense baseline. Power comes from glitch-aware SDF sign-off activity; the figure is the mean of img0..4 | VIVADO REPORT | [`signoff.log:994`](results/evidence/signoff.log#L994) |
-| Slice LUTs **88 vs 91 (−3.3%)** | VIVADO REPORT | [`s24base_util.rpt:35`](results/evidence/s24base_util.rpt#L35), [`pbase_util.rpt:35`](results/evidence/pbase_util.rpt#L35), [`power_cnn.log:2869`](results/evidence/power_cnn.log#L2869) |
-| **Bit-exact** in post-route SDF simulation at 6.0 ns: img0..4 `PASS errs=0`, plus a 5.0 ns (200 MHz) margin run | SIMULATION | [`signoff.log:292-298`](results/evidence/signoff.log#L292-L298) |
-| WNS **+1.377 ns** at a 6.0 ns clock (166.667 MHz) | VIVADO REPORT | [`s24base_timing.rpt:141`](results/evidence/s24base_timing.rpt#L141), [`:154`](results/evidence/s24base_timing.rpt#L154) |
-| Clock-enable gating saved nothing in Vivado's power model. Gated dense used **+2.3% to +3.1%** energy per job vs the dense baseline, and gated 2:4 used more than ungated 2:4. Skipping work (2:4) is what saves energy | VIVADO REPORT | [`power_cnn.log:2806-2810`](results/evidence/power_cnn.log#L2806-L2810) |
+| **Whole-CNN dynamic energy per inference: 10,465.98 → 7,969.79 nJ, −23.9%** (2:4 vs dense) | VIVADO REPORT (energies), COMPUTED (%) | [`stagec_power_mc/summary.log:406`](results/evidence/stagec_power_mc/summary.log#L406) |
+| Whole CNN including static power: **−16.9%** (dynamic energy + Device Static power × cycles × 10 ns) | COMPUTED | [`stagec_power_matched_clock.md:59`](results/evidence/stagec_power_matched_clock.md?plain=1#L52-L59) |
+| Per layer: conv1 **+7.4%**, conv2 **−42.8%**, fc **−46.7%**. conv1 is not pruned; it runs while the 2:4 build's larger clock tree is clocked | VIVADO REPORT (energies), COMPUTED (%) | [`stagec_power_matched_clock.md:45-47`](results/evidence/stagec_power_matched_clock.md?plain=1#L43-L51) |
+| FC layer alone (SDF sign-off, mean of 5 test images): energy per inference **−30.8%** | VIVADO REPORT | [`fc_power_mc/signoff.log:995`](results/evidence/fc_power_mc/signoff.log#L995) |
+| Clock-enable gating, same weights: **+1.7% to +3.4%** more energy (gated vs ungated, both cores). Gating saves nothing; skipping work (2:4) does | COMPUTED from VIVADO REPORT energies | [`fc_power_matched_clock.md:67-68`](results/evidence/fc_power_matched_clock.md?plain=1#L67-L68) |
+| Board: **20/20** images sent as pixel frames over USB-UART, all 800 scores and predictions bit-exact (`score_errs=0 pred_errs=0`) | MEASURED ON THE BOARD | [`bringup_step18_uart_frames_rerun.log`](results/evidence/bringup_step18_uart_frames_rerun.log), line 26 (UTF-16 file) |
+| Board: **68,973 / 61,376** cycles until each model finishes (dense / 2:4, sharing the chip): **−11.0%** (61,376 / 68,973 − 1) | MEASURED ON THE BOARD (cycles), COMPUTED (%) | [`bringup_step18_uart_frames_rerun.log`](results/evidence/bringup_step18_uart_frames_rerun.log), line 4 (UTF-16 file) |
+| One model alone: **47,325 / 39,728** cycles (dense / 2:4): **−16.1%** (39,728 / 47,325 − 1) | SIMULATION (cycles), COMPUTED (%) | [`stagec_step6p_summary.log:345`](results/evidence/stagec_step6p_summary.log#L345) |
+| Board build at 100 MHz: WNS **+1.314 ns**, WHS **+0.036 ns** (0 failing of 6,715 endpoints) | VIVADO REPORT | [`stagec_step6_timing.rpt:141`](results/evidence/stagec_step6_timing.rpt#L141) |
+| Board build: **1,797** Slice LUTs, **1,939** flip-flops, **18 / 90** DSPs, **30.5 / 50** Block RAM tiles (both models, whole-CNN control, UART, display) | VIVADO REPORT | [`stagec_step6_util.rpt:35,40,106,121`](results/evidence/stagec_step6_util.rpt#L35) |
+| Test accuracy, integer model: mix20 dense **94.64%** → 2:4 **94.45%** (20,000 test images); MNIST dense **97.58%** → 2:4 **97.83%** | SIMULATION (Python model `cnn_24.py`, not xsim) | [`mix20_eval.log:10`](results/evidence/mix20_eval.log#L10), [`mnist_eval.log:10`](results/evidence/mnist_eval.log#L10) |
+| Multiplications: **37.6%** fewer in the network (196,064 → 122,368), **35.8%** fewer actually done on the chip (171,872 → 110,272; the hardware skips the conv2 positions the pool drops) | COMPUTED (from the layer shapes) | [`stagec_step7_dashboard.md:165-167`](results/evidence/stagec_step7_dashboard.md?plain=1#L163-L167), [`docs/STAGE_C_PLAN.md`](docs/STAGE_C_PLAN.md?plain=1#L24-L36) |
 
-### Whole 20-class CNN on the Basys 3
-
-| Number | Label | Evidence |
-|---|---|---|
-| FC-layer demo (`basys3_demo.bit`): **20/20** stored images correct on both cores; 7-segment cycle counts **1227 (dense) / 630 (2:4)** | MEASURED ON THE BOARD (observed by eye; recorded in the cited notes) | [`bringup_step3_bitstreams.md:193`](results/evidence/bringup_step3_bitstreams.md?plain=1#L193-L197) |
-| Whole CNN stand-alone (`basys3_stagec.bit`): image k → class k on both models for all **20** images, LD13 + LD14 lit; 7-segment **0689 / 0613 µs** (dense / 2:4) | MEASURED ON THE BOARD (observed by eye; recorded in the cited notes) | [`bringup_step16_stagec_hw.md:14-45`](results/evidence/bringup_step16_stagec_hw.md?plain=1#L14-L45) |
-| UART ping reply `5a 00 47 4b 04 14 aa` (design version 04, 20 classes) | MEASURED ON THE BOARD | [`bringup_step16_stagec_hw.md:36-45`](results/evidence/bringup_step16_stagec_hw.md?plain=1#L36-L45) |
-| Pixel frames over USB-UART: **20/20** images, **800/800** scores bit-exact (20 images × 40 scores), **68973 / 61376** cycles (dense / 2:4), bad-checksum frame rejected | MEASURED ON THE BOARD | [`bringup_step18_uart_frames_rerun.log`](results/evidence/bringup_step18_uart_frames_rerun.log), line 26 (per image: lines 4-23; UTF-16 file) |
-| Live drawing in the browser dashboard over Web Serial: a drawn "star", **40** scores bit-exact with the page's model | MEASURED ON THE BOARD (observed by eye; recorded in the cited notes) | [`stagec_step7_dashboard.md:92`](results/evidence/stagec_step7_dashboard.md?plain=1#L92-L101) |
-| `scripts/board_up.py` reprograms the board and pings it: End of startup HIGH, `BOARD READY (version 04, 20 classes)` | MEASURED ON THE BOARD | [`board_up_test.log:5`](results/evidence/board_up_test.log#L5), [`:22`](results/evidence/board_up_test.log#L22) |
-| The 2:4 model finishes **11.0%** sooner (time until each model finishes, both sharing the board): 61376 / 68973 − 1 = −11.0% | COMPUTED | inputs from the UART frame row above |
-| One model alone: **47,325 / 39,728** cycles (dense / 2:4) | SIMULATION | [`stagec_step6p_summary.log:345`](results/evidence/stagec_step6p_summary.log#L345) |
-| Whole-CNN dynamic energy per inference **−43.3%** raw, 2:4 vs dense (14563.38 → 8250.72 nJ) | VIVADO REPORT | [`stagec_step6p_summary.log:402`](results/evidence/stagec_step6p_summary.log#L402) |
-| **−25.6%** from sparsity alone: the −43.3% recomputed with each layer's clock power in the 2:4 run replaced by the dense design's (`scripts/export_dash.py`). Vivado reported lower clock power for the 2:4 run (img0: 6.2 / 6.1 mW vs 12.7 mW dense) even though that run uses more hardware (1274 vs 785 Slice LUTs, 25 vs 14.5 Block RAM Tiles); the cause is not proven, so this conservative figure removes that difference | COMPUTED | [`stagec_step7_dashboard.md:128`](results/evidence/stagec_step7_dashboard.md?plain=1#L128), from [`stagec_step6p_summary.log:402`](results/evidence/stagec_step6p_summary.log#L402); clock power [`stagec_step6p_summary.log:414-419`](results/evidence/stagec_step6p_summary.log#L414-L419); hardware [`stagec_step6p_m2_util.rpt:35,106`](results/evidence/stagec_step6p_m2_util.rpt#L35) vs [`stagec_step6p_m1_util.rpt:35,106`](results/evidence/stagec_step6p_m1_util.rpt#L35) |
-| Test accuracy of the integer model (20,000 test images): dense **94.64%**, 2:4 **94.45%** | SIMULATION (Python model `cnn_24.py`, not xsim) | [`mix20_eval.log:10`](results/evidence/mix20_eval.log#L10) |
+Power and energy are Vivado `report_power` estimates with matched clock modelling (one BUFG in every build, glitch-aware
+switching activity from post-route SDF simulation); timing, cycles and bit-exactness are measured or simulated as labelled.
+How the clock modelling was matched, and the earlier figures it replaced: [`stagec_power_matched_clock.md`](results/evidence/stagec_power_matched_clock.md),
+[`fc_power_matched_clock.md`](results/evidence/fc_power_matched_clock.md).
 
 ## How it works
 
@@ -74,7 +66,11 @@ were measured. Evidence files are committed copies of the original logs and repo
   - conv2 positions that the final pool drops are skipped.
 - **Board top** ([`board/rtl/basys3_stagec.v`](board/rtl/basys3_stagec.v)). It takes 28×28 pixels from a stored
   image (switches) or a USB-UART frame, then shows the class or time on the 7-segment display and returns both models'
-  scores and cycle counts over UART. The board clock is 100 MHz (DESIGN, [`board/basys3.xdc:6`](board/basys3.xdc#L6)).
+  scores and cycle counts over UART. The board clock is 100 MHz ([`board/basys3.xdc:6`](board/basys3.xdc#L6)).
+  The LEDs and switches are listed in [`led_map.md`](results/evidence/led_map.md).
+- **Dashboard** ([`dashboard/`](dashboard/)). Welcome, Guide, Demo, Hardware, How it works and Pipeline pages. On the
+  Demo page you draw a digit or doodle; the page sends the 784 pixels to the board and a hologram of the Basys 3 replays
+  the run (conv1 on the dense core, then conv2 and fc on each model's core) before both models' answers are shown.
 
 ## Related work
 
@@ -89,22 +85,22 @@ authors.
 | Lu et al. 2019 [[3]](#ref3) | Xilinx ZCU102, 200 MHz, ImageNet CNNs | Pruned weights; zero weights skipped with a sparse (COO) format and lookup tables | 2.4×–12.9× faster than dense FPGA accelerators, at 23.6 W | – | 92% of logic vs 45% of DSPs; the authors state performance is bounded by logic |
 | Xie et al. 2023 [[4]](#ref4) | Xilinx ZCU102 / VCU118, 200 MHz, ImageNet CNNs | Layer-wise N:M structured weight sparsity (M = 16) | Throughput and throughput per watt vs other FPGA accelerators; 15.0 W on ZCU102 | – | 84% of logic on ZCU102 |
 | Chen et al. 2017, Eyeriss [[5]](#ref5) | 65 nm custom chip | Zero-activation data gating (saves power, not cycles) | PE power −45%; AlexNet conv layers at 34.7 frames/s, 278 mW | Measured on the chip | – |
-| This work | Artix-7 (Basys 3) | 2:4 structured weight sparsity: half the multiplies skipped in the pruned layers (conv2, FC) | FC-layer energy per inference −30.3% (VIVADO REPORT, [`signoff.log:994`](results/evidence/signoff.log#L994)); whole CNN −25.6% from sparsity (COMPUTED, [`stagec_step7_dashboard.md:128`](results/evidence/stagec_step7_dashboard.md?plain=1#L128)); clock-enable gating saved nothing (VIVADO REPORT, [`power_cnn.log:2806-2810`](results/evidence/power_cnn.log#L2806-L2810)) | Vivado, switching activity from post-route SDF simulation (glitch-aware) | LUTs 88 vs 91 (VIVADO REPORT, [`s24base_util.rpt:35`](results/evidence/s24base_util.rpt#L35), [`pbase_util.rpt:35`](results/evidence/pbase_util.rpt#L35)) |
+| This work | Artix-7 (Basys 3) | 2:4 structured weight sparsity: half the multiplies skipped in the pruned layers (conv2, FC) | Whole-CNN dynamic energy per inference −23.9% (COMPUTED from VIVADO REPORT, [`stagec_power_mc/summary.log:406`](results/evidence/stagec_power_mc/summary.log#L406)); FC layer −30.8% (VIVADO REPORT, [`fc_power_mc/signoff.log:995`](results/evidence/fc_power_mc/signoff.log#L995)); clock-enable gating +1.7% to +3.4% (COMPUTED, [`fc_power_matched_clock.md:67-68`](results/evidence/fc_power_matched_clock.md?plain=1#L67-L68)) | Vivado, switching activity from post-route SDF simulation (glitch-aware), one BUFG in every build | FC layer: LUTs 88 vs 91 (VIVADO REPORT, [`fc_power_mc/s24base_util.rpt:35`](results/evidence/fc_power_mc/s24base_util.rpt#L35), [`fc_power_mc/pbase_util.rpt:35`](results/evidence/fc_power_mc/pbase_util.rpt#L35)) |
 
 ### What is different here
 
 - **Skipping work, not gating it.** In Vivado's power model, clock-enable gating saved nothing for this design
-  (+2.3% to +3.1% energy per job, VIVADO REPORT, [`power_cnn.log:2806-2810`](results/evidence/power_cnn.log#L2806-L2810)),
-  while 2:4 skipping saved energy. [[1]](#ref1) and [[2]](#ref2) report gating savings from Vivado estimates with
+  (+1.7% to +3.4% energy per job on the same weights, COMPUTED,
+  [`fc_power_matched_clock.md:67-68`](results/evidence/fc_power_matched_clock.md?plain=1#L67-L68)), while 2:4 skipping saved energy. [[1]](#ref1) and [[2]](#ref2) report gating savings from Vivado estimates with
   vectorless or unstated switching activity; [[5]](#ref5)'s 45% is on a custom chip.
 - **A small, fixed index.** 2:4 stores one 2-bit index per kept weight, and the 2:4 design used fewer LUTs than the
-  dense one (88 vs 91, VIVADO REPORT, [`s24base_util.rpt:35`](results/evidence/s24base_util.rpt#L35),
-  [`pbase_util.rpt:35`](results/evidence/pbase_util.rpt#L35)). The unstructured sparsity in [[3]](#ref3) ended
+  dense one in the FC layer (88 vs 91, VIVADO REPORT, [`fc_power_mc/s24base_util.rpt:35`](results/evidence/fc_power_mc/s24base_util.rpt#L35),
+  [`fc_power_mc/pbase_util.rpt:35`](results/evidence/fc_power_mc/pbase_util.rpt#L35)). The unstructured sparsity in [[3]](#ref3) ended
   logic-bound, and the zero-activation suppression in [[1]](#ref1) added 131.08% LUTs.
 - **The whole network on a small board.** [[4]](#ref4) applies N:M sparsity on large FPGAs and reports throughput.
   Here the whole 20-class CNN runs on a Basys 3, bit-exact with the integer model (MEASURED ON THE BOARD,
   [`bringup_step18_uart_frames_rerun.log`](results/evidence/bringup_step18_uart_frames_rerun.log), line 26). Energy
-  is a Vivado estimate from simulated switching activity; the board has no power sensor.
+  is a Vivado estimate from simulated switching activity.
 
 ### References
 
@@ -118,54 +114,43 @@ authors.
 
 <a id="ref5"></a>[5] Y.-H. Chen, T. Krishna, J. S. Emer, and V. Sze, "Eyeriss: An Energy-Efficient Reconfigurable Accelerator for Deep Convolutional Neural Networks," *IEEE J. Solid-State Circuits*, vol. 52, no. 1, pp. 127–138, Jan. 2017, doi: [10.1109/JSSC.2016.2616357](https://doi.org/10.1109/JSSC.2016.2616357).
 
+## Run the dashboard
+
+```powershell
+git clone https://github.com/shoumik-mukherjee/fpga-accelerator-for-sparse-nn.git
+cd fpga-accelerator-for-sparse-nn
+git checkout el-phase3
+```
+
+Open `dashboard/index.html` straight from the folder (no web server) in **Chrome, Edge or Brave**. These have Web
+Serial; Firefox and Safari can show the pages but cannot connect to the board.
+
+- **Without a board** the Demo runs in simulation mode: the same bit-exact integer model runs in the page.
+  `dashboard/selftest.html` checks the JavaScript model against the Python one.
+- **`index.html?fakeboard=4`** is a test mode for the hologram and the board link without hardware. Every screen in it is
+  marked "FAKE BOARD: TEST MODE, NOT HARDWARE"; its answers are not board results.
+- **With a Basys 3** running the whole-CNN bitstream: close the Vivado Hardware Manager (it holds the USB link), open the
+  Demo page, press **Connect** and pick the board's COM port, then draw and press OK.
+  If no COM port shows but Device Manager lists *USB Serial Converter A* and *B*: Device Manager → USB Serial Converter B
+  → Properties → Advanced → tick **Load VCP**, then unplug and replug the board.
+
+## Reproduce
+
+Toolchain, regression and board recovery are in [`CLAUDE.md`](CLAUDE.md): section 3 (toolchain: Vivado 2026.1 xsim,
+Python venv) and section 4 (how to run: `python scripts/regress.py`, synthesis / power / sign-off flows, board
+bitstream builds, `scripts/board_up.py` to program over JTAG and ping the board). Bitstreams are not committed.
+
 ## Repo map
+
+The full map is in [`CLAUDE.md`](CLAUDE.md), section 2. In short:
 
 | Path | Contents |
 |---|---|
-| `rtl_nn/` | Accelerator RTL: `accel24_top.v` (2:4 core), `accel_top.v` (dense core), `stream_rd_24.v`, `pe_array.v`, `sparse_mac.v`, `accel_ctrl.v`; Stage C `stagec_top.v`, `conv_runner.v`, `fc_runner.v`, `patch_gen.v`, `requant_pool.v` |
-| `tb/` | Self-checking testbenches: `tb_nn24.v`, `tb_nn.v`, Stage C `tb_stagec_*.v`, `tb_conv_runner.v`, `tb_patch_gen.v`, `tb_requant_pool.v` |
-| `board/` | Basys 3: `rtl/basys3_top.v` (FC-layer demo), `rtl/basys3_stagec.v` (whole CNN), UART / 7-seg, `basys3.xdc`, build scripts, `mem/` ROMs, board testbenches |
-| `python/` | `golden_model.py`, `gen_24.py` (2:4 pruning + golden vectors), `cnn_24.py` (CNN training, integer model, board / web export), `check_stagec.py` |
-| `scripts/` | `regress.py` (regression), Vivado flows (`synth_nn24.tcl`, `power_nn24.tcl`, `signoff_nn24.tcl`, `power_stagec.tcl`), board tools (`board_up.py`, `program_board.tcl`, `board_ping.py`, `board_frame.py`), `export_dash.py`, offline tests |
-| `dashboard/` | Browser dashboard: bit-exact integer CNN in JavaScript, Web Serial link to the board, hardware results |
+| `rtl_nn/` | Accelerator RTL: the 2:4 and dense cores, and the Stage C whole-CNN blocks (`stagec_top.v` and friends) |
+| `tb/` | Self-checking testbenches |
+| `board/` | Basys 3 top levels, UART / 7-segment, constraints, build scripts, ROMs |
+| `python/` | Golden models, 2:4 pruning, CNN training and integer model, board / web export |
+| `scripts/` | `regress.py`, Vivado flows (incl. the matched-clock `*_mc.tcl` copies), board tools, dashboard export and tests |
+| `dashboard/` | Browser dashboard: bit-exact integer CNN in JavaScript, Web Serial board link, hologram replay, results |
 | `docs/` | `STAGE_C_PLAN.md` (whole-CNN design choice) |
 | `results/evidence/` | Committed copies of the logs and reports every number above comes from |
-| `vivado_out/` | Phase-4 MAC-array power/timing/utilization reports |
-
-## How to run
-
-Requirements: Windows with PowerShell, Vivado 2026.1 (xsim), Python 3 with `python/requirements.txt`, and a Digilent
-Basys 3 for the board demo. Run everything from the repository root.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r python/requirements.txt
-```
-
-**Regression** (xsim; finds Vivado via `XILINX_VIVADO`, `--vivado <dir>`, or `D:\vivado\2026.1\Vivado`):
-
-```powershell
-python scripts/regress.py              # full run
-python scripts/regress.py --quick      # sparsity sweep only at 50 %
-python scripts/regress.py --list       # list tests
-python scripts/regress.py -k nn        # only tests whose name contains "nn"
-```
-
-**Board demo.** Bitstreams are not committed. Build one from the committed ROMs in `board/mem/`, then program the
-board over JTAG (SRAM only, never the flash) and ping it:
-
-```powershell
-vivado -mode batch -nojournal -log board/build_board_stagec.log -source board/build_board_stagec.tcl   # whole CNN -> board/out/stagec/basys3_stagec.bit
-python scripts/board_up.py                    # program + ping, ends with BOARD READY (version 04, 20 classes)
-python scripts/board_frame.py --port COMn     # COMn = the port board_up.py pinged; sends the 20 stored images as pixel frames, compares with golden scores
-```
-
-`board_up.py` finds the board's FTDI USB-UART by itself (`--port COMn` overrides it). Connect only one board, and
-close the dashboard and any Vivado Hardware Manager first. For the FC-layer demo, build with
-`board/build_board.tcl` and run `python scripts/board_up.py --bit board/out/basys3_demo.bit`.
-
-**Dashboard.** Open `dashboard/index.html` in a browser with Web Serial, such as Chrome or Edge (the board demo
-was run in Brave, opened straight from `file://` with no web server). Without a board it runs in simulation mode with the same bit-exact integer model. With the board
-connected, the Demo page sends your drawing to the FPGA. `dashboard/selftest.html` checks that the JavaScript model's
-scores and predictions are bit-exact with the Python model (`python/cnn_24.py --web`).

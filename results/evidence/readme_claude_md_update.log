@@ -1,0 +1,31 @@
+README.md + CLAUDE.md docs-only update, 2026-12-09 22:35. No RTL/TB/script/dashboard change; no Vivado run.
+
+=== 1. Stale items found in README.md (before the update)
+  l.35  FC energy -30.3% (signoff.log:994, unbuffered-clock build)           -> -30.8% matched clock
+  l.38  WNS +1.377 ns as an FC result (old build)                           -> dropped from README (CLAUDE.md keeps it with the +1.102 ns note)
+  l.39  gating +2.3% to +3.1% vs fbase (different weights)                  -> +1.7% to +3.4%, same weights
+  l.45  1227 / 630 cycles FC-only demo row as a result                      -> removed from the results table
+  l.53  whole CNN -43.3% raw, 14563.38 -> 8250.72 nJ                         -> 10,465.98 -> 7,969.79 nJ, -23.9%
+  l.54  -25.6% "from sparsity alone" (clock-adjusted method, clock-power argument) -> removed
+  l.92  related work, this work: -30.3%, -25.6%, gating via power_cnn.log    -> -23.9%, -30.8%, +1.7..+3.4%
+  l.97  "What is different": +2.3% to +3.1%                                 -> +1.7% to +3.4%
+  l.27, l.107  "no power sensor / none measured" wording                    -> removed (no board power wording)
+  l.168-171 dashboard: Chrome/Edge only, no Firefox/Safari note, no ?fakeboard, no Load VCP fix, no el-phase3 checkout
+  missing: matched-clock figures, per-layer %, incl.-static -16.9%, MNIST accuracy, board build util/timing, -16.1%,
+           multiplications 37.6% / 35.8%, hologram Demo, Phase 3 complete status
+  not found: "1.36x", "-23.0%", "-18.0%", "clock-adjusted" (as words)
+
+=== 2. CLAUDE.md: +1.102 ns source
+  results/evidence/fc_power_mc/s24base_timing.rpt:141 (WNS 1.102, WHS 0.089), :154 (clk 6.000 ns / 166.667 MHz)
+
+=== 3. git diff --stat (before adding this log)
+ CLAUDE.md |   8 ++--
+ README.md | 157 ++++++++++++++++++++++++++++----------------------------------
+ 2 files changed, 75 insertions(+), 90 deletions(-)
+
+=== 4. python scripts/regress.py -k nn (xsim)
+SUMMARY: 23/23 passed, 0 skipped, 0 failed in 236s
+
+=== 5. README link check (relative markdown links + backticked paths vs git ls-files; #L anchors within file length)
+markdown links checked: 35, problems: 0
+backticked paths checked: 10, missing: none
