@@ -259,18 +259,19 @@ def parse_stagec():
 
 # ---------------------------------------------------------------- earlier test of the FC cores alone: clock-enable gating
 def parse_gating():
+    # energy: matched-clock rerun, gating compared on the SAME weights (pgated vs pbase, s24gated vs s24base, img0..4),
+    # the bold "matched clock" column of fc_power_matched_clock.md section 3 (the old pgated-vs-fbase figure mixed weights)
+    md = EV + "/fc_power_matched_clock.md"
+    vals, srcs = [], []
+    for name in ("pgated vs pbase", "s24gated vs s24base"):
+        m, s = grab([md], r"^\|\s*\*\*%s\*\*.*\|\s*\*\*([-+\d.]+(?:\s*/\s*[-+\d.]+){4})%%\*\*\s*\|\s*$" % name)
+        vals += [float(x) for x in m.group(1).split("/")]; srcs.append(s)
     p = EV + "/power_cnn.log"
-    lines = read(os.path.join(ROOT, p)).splitlines()
-    start = next(i for i, l in enumerate(lines) if l.startswith("=== 2. Energy per job"))   # energy table, not the power one
-    rows = []
-    for k in range(5):
-        rx = re.compile(r"^\s*img%d \|(\s+[\d.]+){5}\s+[-+\d.]+%%\s+([-+\d.]+)%%" % k)
-        i = next(j for j in range(start, len(lines)) if rx.search(lines[j]))
-        rows.append((float(rx.search(lines[i]).group(2)), "%s:%d" % (p, i + 1)))
     m, s = grab([p], r"^pgated\s*\|\s*\d+\s+([-+\d.]+)%")
-    return {"energy_min_pct": min(r[0] for r in rows), "energy_max_pct": max(r[0] for r in rows),
-            "energy_src": "%s-%s" % (rows[0][1], rows[-1][1].split(":")[-1]), "lut_pct": float(m.group(1)), "lut_src": s,
-            "what": "pgated vs fbase energy per job (FC core alone, 5 test images); pgated vs pbase LUTs"}
+    return {"energy_min_pct": min(vals), "energy_max_pct": max(vals),
+            "energy_src": "%s, %s (gated / ungated - 1, same weights, img0..4, both builds with a BUFG)" % (srcs[0], srcs[1].split(":")[-1]),
+            "energy_doc": md, "lut_pct": float(m.group(1)), "lut_src": s,
+            "what": "gated vs ungated energy per job on the same weights (FC cores alone, 5 test images, matched clock); pgated vs pbase LUTs"}
 
 
 # ---------------------------------------------------------------- Pipeline tab: facts for the animated flow

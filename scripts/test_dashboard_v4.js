@@ -399,7 +399,7 @@ function wholeCnnTests() {
   const hits = Object.entries(views).map(([n, h]) => [n, staleIn(h)]).filter(([, x]) => x.length);
   report("no old FC-only figures", !hits.length, hits.length ? hits.map(([n, x]) => `${n}: ${x.join(", ")}`).join(" | ") : `${Object.keys(views).length} views clean of ${STALE.length} stale patterns`);
   // 12b. the current figures are there (text without tags, minus sign U+2212)
-  const txt = (h) => h.replace(/<[^>]*>/g, " ").replace(/&minus;/g, "−").replace(/&rarr;/g, "→").replace(/&#8209;/g, "-").replace(/\s+/g, " ");
+  const txt = (h) => h.replace(/<[^>]*>/g, " ").replace(/&minus;/g, "−").replace(/&rarr;/g, "→").replace(/&#8209;/g, "-").replace(/\s+/g, " ").replace(/ \)/g, ")");
   const want = {
     "hardware cnn": ["−23.9%", "−16.9%", "+7.4%", "−42.8%", "−46.7%", "10,466 vs 7,970 nJ", "3,981", "4,277", "6,088", "3,481", "396", "211",
                      "real clock buffer", "conv1 is not pruned", "larger clock tree runs during it", "4.10 mW dense, 5.65 mW 2:4", "out-of-context", "one per model", "not of the board bitstream"],
@@ -411,10 +411,10 @@ function wholeCnnTests() {
     "how it works": ["Every drawing takes a lot of multiply-adds", "171,872", "48,672", "115,200", "8,000", "Most of them are in the second filter layer, conv2.",
                      "conv2 and fc", "94.45%", "94.64%", "Fewer clock cycles", "47,325", "39,728", "−16.1%", "29.6% fewer cycles", "25,676 → 18,079",
                      "68,973", "61,376", "−11.0%", "×0.907", "×0.839", "×0.761", "−23.9% per drawing", "22.1 → 20.1 mW", "47,325 → 39,728 cycles", "real clock buffer", "draws less power", "finishes sooner",
-                     "an earlier test of the fc cores alone", "22% more logic", "2.3–3.1% more energy"],
+                     "an earlier test of the fc cores alone", "22% more logic", "1.7–3.4% more energy (same weights, results/evidence/fc_power_matched_clock.md)"],
     "welcome+guide (app.js source)": ["scripts/board_up.py", "BOARD READY (version 04, 20 classes)", "RACE = { d: 68973, s: 61376", "both models sharing the board", "mtag board"],
   };
-  const notWant = { "how it works": ["×1.36", "×0.51", "×0.70", "×0.886", "×0.744", "3.4%", "half the cycles", "same clock power"], "hardware title": ["same design that runs on the board"],
+  const notWant = { "how it works": ["×1.36", "×0.51", "×0.70", "×0.886", "×0.744", " 3.4%", "half the cycles", "same clock power"], "hardware title": ["same design that runs on the board"],
                     "hardware cnn": ["Phase I/II", "same design that runs on the board"], "hardware area": ["under 15%", "Stage B"], "hardware accuracy": ["No accuracy lost", "costs no accuracy"] };
   for (const [n, has] of Object.entries(want)) {
     const t = n.includes("source") ? views[n] : txt(views[n]);
@@ -438,8 +438,18 @@ function wholeCnnTests() {
              at(en.static.dense.src).includes("0.078") && at(en.static.s24.src).includes("0.079") && Math.abs(en.computed.with_static.d_pct + 16.94) < 0.01 && ratiosOk &&
              at(hw.accuracy.src.mix20).includes("dense 94.64%   2:4 94.45%") && at(hw.accuracy.src.mnist).includes("dense 97.58%   2:4 97.83%") &&
              at(hw.gating.lut_src).includes("+22.0%") && at(hw.stagec.board.timing_src).includes("1.314") && /\b6715\b/.test(at(hw.stagec.board.timing_src)) &&
-             at(hw.stagec.board.lut.src).includes("1797") && at(hw.stagec.pruned_cycles.src).includes("MODE=1: 21649") && hw.gating.energy_src === "results/evidence/power_cnn.log:2806-2810";
+             at(hw.stagec.board.lut.src).includes("1797") && at(hw.stagec.pruned_cycles.src).includes("MODE=1: 21649") && /^results\/evidence\/fc_power_matched_clock\.md:\d+, \d+ /.test(hw.gating.energy_src) &&
+             /\*\*pgated vs pbase\*\*.*\*\*\+2\.2 \/ \+2\.1 \/ \+1\.7 \/ \+2\.1 \/ \+2\.1%\*\*/.test(at(hw.gating.energy_src.split(",")[0])) &&
+             /\*\*s24gated vs s24base\*\*.*\*\*\+3\.1 \/ \+3\.1 \/ \+3\.4 \/ \+3\.1 \/ \+3\.1%\*\*/.test(line("results/evidence/fc_power_matched_clock.md", Number(hw.gating.energy_src.split(", ")[1].split(" ")[0]))) &&
+             hw.gating.energy_min_pct === 1.7 && hw.gating.energy_max_pct === 3.4;
   report("new figures cite evidence", ok, `energy ${en.total.src}, static ${en.static.dense.src}, ratios power ×${rt.power_x.toFixed(4)} time ×${rt.time_x.toFixed(4)} energy ×${rt.energy_x.toFixed(4)} (ok=${ratiosOk}), accuracy ${hw.accuracy.src.mix20} + ${hw.accuracy.src.mnist}, gating ${hw.gating.energy_src}`);
+  // 12d. How it works step 06 "What we tried and dropped": matched-clock same-weights gating figure, never the old 2.3-3.1%
+  const howTxt = txt(views["how it works"]), nm = howTxt.match(/What we tried and dropped.*?is what saves energy\./);
+  const note = nm ? nm[0] : "";
+  const noteOk = !!nm && !/2\.3/.test(note) && note.includes("22% more logic") &&
+                 note.includes("1.7–3.4% more energy (same weights, results/evidence/fc_power_matched_clock.md)");
+  report("gating note (how step 06)", noteOk, !nm ? "note not found" : /2\.3/.test(note) ? `old figure "2.3" in: ${note}` : noteOk ? `"${note.slice(0, 60)}...": 1.7–3.4%, same weights, 22% logic, no "2.3"` : `wrong text: ${note}`);
+  report("gating note check self-test", /2\.3/.test("used 2.3–3.1% more energy") && !/2\.3/.test(note), "flags the old 2.3–3.1%, passes the current note");
 }
 try { wholeCnnTests(); } catch (e) { fails++; console.log("FAIL  whole-CNN tests threw: " + e.stack); }
 

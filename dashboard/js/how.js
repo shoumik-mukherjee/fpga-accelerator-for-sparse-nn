@@ -123,7 +123,7 @@
     const g = n.gate;
     const gate = g
       ? `<aside class="how-aside"><b>What we tried and dropped</b> (an earlier test of the fc cores alone). Switching off idle multipliers with clock enables sounded good,
-         but it added ${g.lut_pct.toFixed(0)}% more logic ${tag("vivado", g.lut_src)} and used ${g.energy_min_pct.toFixed(1)}–${g.energy_max_pct.toFixed(1)}% more energy ${tag("vivado", g.energy_src)}.
+         but it added ${g.lut_pct.toFixed(0)}% more logic ${tag("vivado", g.lut_src)} and used ${g.energy_min_pct.toFixed(1)}–${g.energy_max_pct.toFixed(1)}% more energy (same weights, <code>${g.energy_doc}</code>) ${tag("computed", g.energy_src)}.
          Not doing the work at all, as 2:4 does, is what saves energy.</aside>` : "";
     const m = n.mac;
     const pr = n.pruned, prPct = pr ? 100 * (pr.s24 / pr.dense - 1) : null;
