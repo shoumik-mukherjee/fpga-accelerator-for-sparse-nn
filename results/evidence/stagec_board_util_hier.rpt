@@ -1,0 +1,49 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+-----------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date         : Wed Dec  9 23:00:59 2026
+| Host         : LAPTOP-VM089JVN running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file D:/Shoumik/wt-phase3/results/evidence/stagec_board_util_hier.rpt
+| Design       : basys3_stagec
+| Device       : xc7a35tcpg236-1
+| Speed File   : -1
+| Design State : Routed
+-----------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-------------------+-----------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+|      Instance     |               Module              | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++-------------------+-----------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+| basys3_stagec     |                             (top) |       1797 |       1725 |      58 |   14 | 1939 |     22 |     17 |         18 |
+|   (basys3_stagec) |                             (top) |        109 |        109 |       0 |    0 |  302 |      4 |      1 |          0 |
+|   u_bcd           |                       bin2bcd_seq |         56 |         56 |       0 |    0 |   43 |      0 |      0 |          0 |
+|   u_cnn           |                        stagec_top |       1514 |       1442 |      58 |   14 | 1513 |     18 |     16 |         18 |
+|     (u_cnn)       |                        stagec_top |        232 |        188 |      44 |    0 |   97 |      8 |      2 |          0 |
+|     u_dense       |                         accel_top |        221 |        221 |       0 |    0 |   64 |      8 |      0 |          8 |
+|       u_bram_w    | simple_dp_bram__parameterized2_21 |         71 |         71 |       0 |    0 |    0 |      4 |      0 |          0 |
+|       u_pe        |                       pe_array_22 |         97 |         97 |       0 |    0 |    4 |      0 |      0 |          8 |
+|     u_fD          |                         fc_runner |         78 |         78 |       0 |    0 |  131 |      0 |      0 |          0 |
+|     u_fS          |                       fc_runner_0 |         92 |         92 |       0 |    0 |  131 |      0 |      0 |          0 |
+|     u_rA          |                       conv_runner |        352 |        338 |       7 |    7 |  523 |      0 |      0 |          1 |
+|       (u_rA)      |                       conv_runner |         55 |         55 |       0 |    0 |  358 |      0 |      0 |          0 |
+|       u_pg        |                      patch_gen_19 |        111 |        111 |       0 |    0 |   91 |      0 |      0 |          0 |
+|       u_rq        |                   requant_pool_20 |        188 |        174 |       7 |    7 |   74 |      0 |      0 |          1 |
+|     u_rB          |                     conv_runner_3 |        311 |        297 |       7 |    7 |  499 |      0 |      0 |          1 |
+|       (u_rB)      |                     conv_runner_3 |         32 |         32 |       0 |    0 |  336 |      0 |      0 |          0 |
+|       u_pg        |                         patch_gen |        111 |        111 |       0 |    0 |   91 |      0 |      0 |          0 |
+|       u_rq        |                      requant_pool |        169 |        155 |       7 |    7 |   72 |      0 |      0 |          1 |
+|     u_s24         |                       accel24_top |        190 |        190 |       0 |    0 |   68 |      2 |      9 |          8 |
+|       u_pe        |                          pe_array |         97 |         97 |       0 |    0 |    4 |      0 |      0 |          8 |
+|   u_rx            |                           uart_rx |         70 |         70 |       0 |    0 |   26 |      0 |      0 |          0 |
++-------------------+-----------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+
