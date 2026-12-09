@@ -1,0 +1,997 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 01-oct-2027.
+#-----------------------------------------------------------
+# Vivado v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Wed Dec  9 09:57:02 2026
+# Process ID         : 11572
+# Current directory  : D:/Shoumik/wt-phase3
+# Command line       : vivado.exe -mode batch -nojournal -log build\clock_probe\probe.log -source scripts\clock_power_probe.tcl
+# Log file           : D:/Shoumik/wt-phase3/build/clock_probe/probe.log
+# Journal file       : 
+# Running On         : LAPTOP-VM089JVN
+# Platform           : Windows 11
+# Operating System   : 26300
+# Processor Detail   : Intel(R) Core(TM) Ultra 5 125H
+# CPU Frequency      : 2995 MHz
+# CPU Physical cores : 14
+# CPU Logical cores  : 18
+# Host memory        : 16766 MB
+# Swap memory        : 15569 MB
+# Total Virtual      : 32335 MB
+# Available Virtual  : 13756 MB
+#-----------------------------------------------------------
+source {scripts\clock_power_probe.tcl}
+# set part   xc7a35tcpg236-1
+# set ana_ns 0.5
+# set scale  0.05          
+# set root [file normalize [pwd]]
+# for {set i 0} {$i < 5 && ![file exists $root/rtl_nn/stagec_top.v]} {incr i} { set root [file dirname $root] }
+# cd $root
+# set IN  $root/build/power_stagec
+# set OUT $root/build/clock_probe
+# file mkdir $OUT
+# proc py_path {} {
+#     if {[info exists ::env(XILINX_VIVADO)]} { set p [file join $::env(XILINX_VIVADO) tps win64 python-3.13.0 python.exe]; if {[file exists $p]} { return $p } }
+#     return python
+# }
+# proc row {txt name} {
+#     if {[regexp "\\|\\s*$name\\s*\\|\\s*(<?)\\s*(\[0-9.\]+)" $txt -> lt v]} { return [expr {$lt eq "<" ? 0.0005 : $v}] }
+#     return -1
+# }
+# proc summ {tag txt} {
+#     global scale
+#     set o ""
+#     foreach {k r} {Dyn {Dynamic \(W\)} Clocks Clocks Logic {Slice Logic} Signals Signals BRAM {Block RAM} DSP DSPs} {
+#         append o [format " %s=%.3f" $k [expr {[row $txt $r] * 1000.0 * $scale}]]
+#     }
+#     puts "CPROBE_POWER: $tag (mW @100 MHz)$o"
+# }
+# foreach m {1 2} {
+#     puts "==================== MODE=$m"
+#     open_checkpoint $IN/impl_m$m.dcp
+#     # ---- A. structure
+#     set cnets [get_nets -of_objects [get_ports clk]]
+#     foreach x [get_nets -quiet -hier -filter {TYPE =~ *CLOCK*}] { set x [get_nets -quiet -top_net_of_hierarchical_group $x]; if {[lsearch $cnets $x] < 0} { lappend cnets $x } }
+#     puts "CPROBE_CLKNETS: mode=$m n=[llength $cnets] [join $cnets { }]"
+#     foreach n $cnets {
+#         set pins [get_pins -quiet -leaf -filter {DIRECTION == IN && IS_CLOCK} -of_objects [get_nets $n]]
+#         set by {}; foreach p $pins { dict incr by [get_property REF_NAME [get_cells -of_objects $p]] }
+#         set drv [get_pins -quiet -leaf -filter {DIRECTION == OUT} -of_objects [get_nets $n]]
+#         set drvc [expr {$drv eq "" ? "port" : [get_property REF_NAME [get_cells -of_objects $drv]]}]
+#         puts "CPROBE_NET: mode=$m net=$n driver=$drvc type=[get_property TYPE [get_nets $n]] route=[get_property -quiet ROUTE_STATUS [get_nets $n]] clock_loads=[llength $pins] by_type=$by"
+#         set regs {}
+#         foreach c [get_cells -quiet -of_objects $pins] { set s [get_property SITE $c]; if {$s ne ""} { dict incr regs [get_property CLOCK_REGION [get_sites $s]] } }
+#         puts "CPROBE_REGIONS: mode=$m net=$n $regs"
+#     }
+#     set cb [get_cells -quiet -hier -filter {PRIMITIVE_GROUP == CLOCK}]
+#     puts "CPROBE_BUFS: mode=$m clock primitives: [expr {[llength $cb] ? [lsort [get_property REF_NAME $cb]] : {none}}]"
+#     puts "CPROBE_PORTPROP: mode=$m HD.CLK_SRC=[get_property -quiet HD.CLK_SRC [get_ports clk]]"
+#     # clock enables: FFs whose CE is not tied to VCC, BRAM enables
+#     set ffs [get_cells -hier -filter {PRIMITIVE_GROUP == FLOP_LATCH}]
+#     set ce_tied 0; set ce_used 0; set cenets {}
+#     foreach f $ffs {
+#         set n [get_nets -quiet -of_objects [get_pins $f/CE]]
+#         if {$n eq "" || [get_property TYPE $n] eq "POWER" || [string match {*<const1>*} $n]} { incr ce_tied } else { incr ce_used; dict incr cenets $n }
+#     }
+#     puts "CPROBE_CE: mode=$m FFs=[llength $ffs] CE_tied_1=$ce_tied CE_used=$ce_used distinct_CE_nets=[dict size $cenets]"
+#     set brams [get_cells -quiet -hier -filter {PRIMITIVE_GROUP == BLOCKRAM}]
+#     set bt {}; foreach b $brams { dict incr bt [get_property REF_NAME $b] }
+#     puts "CPROBE_BRAM: mode=$m cells=[llength $brams] types=$bt"
+#     report_clock_utilization -file $OUT/m${m}_clock_util.rpt
+#     report_clock_networks    -file $OUT/m${m}_clock_networks.rpt
+#     report_utilization       -file $OUT/m${m}_util.rpt
+#     # ---- B. as step 6p
+#     create_clock -period $ana_ns -name clk [get_ports clk]
+#     catch {set_operating_conditions -junction_temp 40.0}
+#     set ps $OUT/m${m}_img0_conv2.saif
+#     exec [py_path] -I [file join $root scripts saif_prep.py] $IN/sim_m${m}_sdf/img0_conv2.saif $ps 20
+#     reset_switching_activity -all
+#     read_saif -strip_path tb_stagec_power/dut $ps
+#     set t [report_power -return_string -verbose]
+#     set fh [open $OUT/m${m}_B_saif_power.rpt w]; puts $fh $t; close $fh
+#     summ "mode=$m B saif img0 conv2" $t
+#     catch {report_power -xpe $OUT/m${m}_B_saif.xpe}
+#     # ---- D. same SAIF, every FF CE / BRAM enable forced to 1 (static probability 1, no toggles)
+#     set en {}
+#     foreach n [dict keys $cenets] { lappend en $n }
+#     foreach b $brams { foreach p {ENARDEN ENBWREN ENA ENB} { set n [get_nets -quiet -of_objects [get_pins -quiet $b/$p]]; if {$n ne "" && [get_property TYPE $n] ne "POWER" && [get_property TYPE $n] ne "GROUND"} { lappend en $n } } }
+#     set en [lsort -unique $en]
+#     if {[llength $en]} { set_switching_activity -static_probability 1.0 -toggle_rate 0 [get_nets $en] }
+#     set t [report_power -return_string]
+#     set fh [open $OUT/m${m}_D_enables1_power.rpt w]; puts $fh $t; close $fh
+#     summ "mode=$m D saif + [llength $en] enable nets forced to 1" $t
+#     # ---- C. vectorless
+#     reset_switching_activity -all
+#     set t [report_power -return_string]
+#     set fh [open $OUT/m${m}_C_vectorless_power.rpt w]; puts $fh $t; close $fh
+#     summ "mode=$m C vectorless" $t
+#     catch {report_power -xpe $OUT/m${m}_C_vectorless.xpe}
+#     file delete $ps
+#     close_design
+# }
+==================== MODE=1
+Command: open_checkpoint D:/Shoumik/wt-phase3/build/power_stagec/impl_m1.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.037 . Memory (MB): peak = 333.750 ; gain = 6.320
+INFO: [Device 21-403] Loading part xc7a35tcpg236-1
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 788.293 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 127 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+WARNING: [Netlist 29-101] Netlist 'stagec_top' is not ideal for floorplanning, since the cellview 'stagec_top' contains a large number of primitives.  Please consider enabling hierarchy in synthesis if you want to do floorplanning.
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.024 . Memory (MB): peak = 882.758 ; gain = 0.312
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1463.727 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1463.727 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1463.727 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.042 . Memory (MB): peak = 1474.566 ; gain = 10.840
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1474.566 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.041 . Memory (MB): peak = 1474.566 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.113 . Memory (MB): peak = 1474.566 ; gain = 10.840
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.165 . Memory (MB): peak = 1474.566 ; gain = 19.777
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1474.566 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 19 instances were transformed.
+  RAM16X1S => RAM32X1S (RAMS32): 7 instances
+  RAM32M => RAM32M (RAMD32(x6), RAMS32(x2)): 8 instances
+  RAM32X1D => RAM32X1D (RAMD32(x2)): 4 instances
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:14 ; elapsed = 00:00:24 . Memory (MB): peak = 1474.566 ; gain = 1156.012
+CPROBE_CLKNETS: mode=1 n=20 clk sc_d_reg_0_31_0_5/WCLK sc_d_reg_0_31_12_17/WCLK sc_d_reg_0_31_18_23/WCLK sc_d_reg_0_31_24_29/WCLK sc_d_reg_0_31_30_31/WCLK sc_d_reg_0_31_30_31__0/WCLK sc_d_reg_0_31_6_11/WCLK sc_s_reg_0_31_0_5/WCLK sc_s_reg_0_31_24_29/WCLK sc_s_reg_0_31_30_31/WCLK sc_s_reg_0_31_30_31__0/WCLK sc_s_reg_0_31_6_11/WCLK u_rA/u_rq/mx_reg_0_15_0_0/WCLK u_rA/u_rq/mx_reg_0_15_1_1/WCLK u_rA/u_rq/mx_reg_0_15_2_2/WCLK u_rA/u_rq/mx_reg_0_15_3_3/WCLK u_rA/u_rq/mx_reg_0_15_4_4/WCLK u_rA/u_rq/mx_reg_0_15_5_5/WCLK u_rA/u_rq/mx_reg_0_15_6_6/WCLK
+CPROBE_NET: mode=1 net=clk driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=clk X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_d_reg_0_31_0_5/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_d_reg_0_31_0_5/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_d_reg_0_31_12_17/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_d_reg_0_31_12_17/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_d_reg_0_31_18_23/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_d_reg_0_31_18_23/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_d_reg_0_31_24_29/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_d_reg_0_31_24_29/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_d_reg_0_31_30_31/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_d_reg_0_31_30_31/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_d_reg_0_31_30_31__0/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_d_reg_0_31_30_31__0/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_d_reg_0_31_6_11/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_d_reg_0_31_6_11/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_s_reg_0_31_0_5/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_s_reg_0_31_0_5/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_s_reg_0_31_24_29/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_s_reg_0_31_24_29/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_s_reg_0_31_30_31/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_s_reg_0_31_30_31/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_s_reg_0_31_30_31__0/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_s_reg_0_31_30_31__0/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=sc_s_reg_0_31_6_11/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=sc_s_reg_0_31_6_11/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=u_rA/u_rq/mx_reg_0_15_0_0/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=u_rA/u_rq/mx_reg_0_15_0_0/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=u_rA/u_rq/mx_reg_0_15_1_1/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=u_rA/u_rq/mx_reg_0_15_1_1/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=u_rA/u_rq/mx_reg_0_15_2_2/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=u_rA/u_rq/mx_reg_0_15_2_2/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=u_rA/u_rq/mx_reg_0_15_3_3/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=u_rA/u_rq/mx_reg_0_15_3_3/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=u_rA/u_rq/mx_reg_0_15_4_4/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=u_rA/u_rq/mx_reg_0_15_4_4/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=u_rA/u_rq/mx_reg_0_15_5_5/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=u_rA/u_rq/mx_reg_0_15_5_5/WCLK X1Y1 792 X1Y0 182
+CPROBE_NET: mode=1 net=u_rA/u_rq/mx_reg_0_15_6_6/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=986 by_type=FDRE 829 FDSE 28 FDCE 7 DSP48E1 9 SRL16E 6 RAMB36E1 22 RAMB18E1 6 RAMD32 56 RAMS32 23
+CPROBE_REGIONS: mode=1 net=u_rA/u_rq/mx_reg_0_15_6_6/WCLK X1Y1 792 X1Y0 182
+CPROBE_BUFS: mode=1 clock primitives: none
+CPROBE_PORTPROP: mode=1 HD.CLK_SRC=BUFGCTRL_X0Y0
+CPROBE_CE: mode=1 FFs=864 CE_tied_1=196 CE_used=668 distinct_CE_nets=31
+CPROBE_BRAM: mode=1 cells=0 types=
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase3/build/clock_probe/m1_img0_conv2.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase3/build/clock_probe/m1_img0_conv2.saif
+INFO: [Power 33-26] Design nets matched = 2753 of 2753
+Command: report_power -return_string -verbose
+3 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+CPROBE_POWER: mode=1 B saif img0 conv2 (mW @100 MHz) Dyn=34.200 Clocks=12.700 Logic=1.000 Signals=2.350 BRAM=16.350 DSP=1.750
+Command: report_power -xpe D:/Shoumik/wt-phase3/build/clock_probe/m1_B_saif.xpe
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+-------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version     : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date             : Wed Dec  9 09:57:54 2026
+| Host             : LAPTOP-VM089JVN running 64-bit major release  (build 9200)
+| Command          : report_power -xpe D:/Shoumik/wt-phase3/build/clock_probe/m1_B_saif.xpe
+| Design           : stagec_top
+| Device           : xc7a35tcpg236-1
+| Design State     : routed
+| Grade            : commercial
+| Process          : typical
+| Characterization : Production
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+Power Report
+
+Table of Contents
+-----------------
+1. Summary
+1.1 On-Chip Components
+1.2 Power Supply Summary
+1.3 Confidence Level
+2. Settings
+2.1 Environment
+2.2 Clock Constraints
+3. Detailed Reports
+3.1 By Hierarchy
+
+1. Summary
+----------
+
++--------------------------+-----------------------------------------------------------+
+| Total On-Chip Power (W)  | 0.762                                                     |
+| Design Power Budget (W)  | Unspecified*                                              |
+| Power Budget Margin (W)  | NA                                                        |
+| Dynamic (W)              | 0.684                                                     |
+| Device Static (W)        | 0.078                                                     |
+| Effective TJA (C/W)      | 5.0                                                       |
+| Max Ambient (C)          | 81.2                                                      |
+| Junction Temperature (C) | 40.0                                                      |
+| Confidence Level         | High                                                      |
+| Setting File             | ---                                                       |
+| Simulation Activity File | D:/Shoumik/wt-phase3/build/clock_probe/m1_img0_conv2.saif |
+| Design Nets Matched      | 100%   (2753/2753)                                        |
++--------------------------+-----------------------------------------------------------+
+* Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
+
+
+1.1 On-Chip Components
+----------------------
+
++--------------------------+-----------+----------+-----------+-----------------+
+| On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
++--------------------------+-----------+----------+-----------+-----------------+
+| Clocks                   |     0.254 |        3 |       --- |             --- |
+| Slice Logic              |     0.020 |     2009 |       --- |             --- |
+|   LUT as Logic           |     0.017 |      736 |     20800 |            3.54 |
+|   CARRY4                 |     0.002 |       69 |      8150 |            0.85 |
+|   Register               |    <0.001 |      864 |     41600 |            2.08 |
+|   F7/F8 Muxes            |    <0.001 |       14 |     32600 |            0.04 |
+|   LUT as Shift Register  |    <0.001 |        6 |      9600 |            0.06 |
+|   LUT as Distributed RAM |    <0.001 |       43 |      9600 |            0.45 |
+|   Others                 |     0.000 |        7 |       --- |             --- |
+| Signals                  |     0.047 |     2035 |       --- |             --- |
+| Block RAM                |     0.327 |     14.5 |        50 |           29.00 |
+| DSPs                     |     0.035 |        9 |        90 |           10.00 |
+| Static Power             |     0.078 |          |           |                 |
+| Total                    |     0.762 |          |           |                 |
++--------------------------+-----------+----------+-----------+-----------------+
+
+
+1.2 Power Supply Summary
+------------------------
+
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Vccint    |       1.000 |     0.677 |       0.659 |      0.017 |       NA    | Unspecified | NA         |
+| Vccaux    |       1.800 |     0.013 |       0.000 |      0.013 |       NA    | Unspecified | NA         |
+| Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco18    |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco135   |       1.350 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco12    |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccaux_io |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccbram   |       1.000 |     0.025 |       0.024 |      0.001 |       NA    | Unspecified | NA         |
+| MGTAVcc   |       1.000 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| MGTAVtt   |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccadc    |       1.800 |     0.020 |       0.000 |      0.020 |       NA    | Unspecified | NA         |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+
+
+1.3 Confidence Level
+--------------------
+
++-----------------------------+------------+------------------------------------------------+--------+
+| User Input Data             | Confidence | Details                                        | Action |
++-----------------------------+------------+------------------------------------------------+--------+
+| Design implementation state | High       | Design is routed                               |        |
+| Clock nodes activity        | High       | User specified more than 95% of clocks         |        |
+| I/O nodes activity          | High       | User specified more than 95% of inputs         |        |
+| Internal nodes activity     | High       | User specified more than 25% of internal nodes |        |
+| Device models               | High       | Device models are Production                   |        |
+|                             |            |                                                |        |
+| Overall confidence level    | High       |                                                |        |
++-----------------------------+------------+------------------------------------------------+--------+
+
+
+2. Settings
+-----------
+
+2.1 Environment
+---------------
+
++-----------------------+--------------------------+
+| Ambient Temp (C)      | 36.2                     |
+| ThetaJA (C/W)         | 5.0                      |
+| Airflow (LFM)         | 250                      |
+| Heat Sink             | medium (Medium Profile)  |
+| ThetaSA (C/W)         | 4.6                      |
+| Board Selection       | medium (10"x10")         |
+| # of Board Layers     | 12to15 (12 to 15 Layers) |
+| Board Temperature (C) | 25.0                     |
++-----------------------+--------------------------+
+
+
+2.2 Clock Constraints
+---------------------
+
++-------+--------+-----------------+
+| Clock | Domain | Constraint (ns) |
++-------+--------+-----------------+
+| clk   | clk    |             0.5 |
++-------+--------+-----------------+
+
+
+3. Detailed Reports
+-------------------
+
+3.1 By Hierarchy
+----------------
+
++-----------------------+-----------+
+| Name                  | Power (W) |
++-----------------------+-----------+
+| stagec_top            |     0.684 |
+|   sc_d_reg_0_31_0_5   |     0.002 |
+|   sc_d_reg_0_31_12_17 |     0.002 |
+|   sc_d_reg_0_31_18_23 |     0.002 |
+|   sc_d_reg_0_31_24_29 |     0.002 |
+|   sc_d_reg_0_31_6_11  |     0.002 |
+|   sc_s_reg_0_31_0_5   |     0.002 |
+|   sc_s_reg_0_31_24_29 |     0.002 |
+|   sc_s_reg_0_31_6_11  |     0.002 |
++-----------------------+-----------+
+
+
+WARNING: [Power 33-737] Your current license is 'Basic.' This license doesn't cover the 'report_power -xpe' feature you selected. See the Vivado Licensing page for what features are supported in each tier and how to get the right license based on your requirements.
+3 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+Command: report_power -return_string
+99% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+3 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+CPROBE_POWER: mode=1 D saif + 31 enable nets forced to 1 (mW @100 MHz) Dyn=37.450 Clocks=16.000 Logic=1.000 Signals=2.300 BRAM=16.350 DSP=1.750
+Command: report_power -return_string
+Running Vector-less Activity Propagation...
+
+Finished Running Vector-less Activity Propagation
+3 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+CPROBE_POWER: mode=1 C vectorless (mW @100 MHz) Dyn=64.050 Clocks=13.100 Logic=4.250 Signals=7.650 BRAM=30.100 DSP=8.950
+Command: report_power -xpe D:/Shoumik/wt-phase3/build/clock_probe/m1_C_vectorless.xpe
+Running Vector-less Activity Propagation...
+
+Finished Running Vector-less Activity Propagation
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+-------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version     : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date             : Wed Dec  9 09:57:58 2026
+| Host             : LAPTOP-VM089JVN running 64-bit major release  (build 9200)
+| Command          : report_power -xpe D:/Shoumik/wt-phase3/build/clock_probe/m1_C_vectorless.xpe
+| Design           : stagec_top
+| Device           : xc7a35tcpg236-1
+| Design State     : routed
+| Grade            : commercial
+| Process          : typical
+| Characterization : Production
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+Power Report
+
+Table of Contents
+-----------------
+1. Summary
+1.1 On-Chip Components
+1.2 Power Supply Summary
+1.3 Confidence Level
+2. Settings
+2.1 Environment
+2.2 Clock Constraints
+3. Detailed Reports
+3.1 By Hierarchy
+
+1. Summary
+----------
+
++--------------------------+--------------+
+| Total On-Chip Power (W)  | 1.359        |
+| Design Power Budget (W)  | Unspecified* |
+| Power Budget Margin (W)  | NA           |
+| Dynamic (W)              | 1.281        |
+| Device Static (W)        | 0.078        |
+| Effective TJA (C/W)      | 5.0          |
+| Max Ambient (C)          | 78.2         |
+| Junction Temperature (C) | 40.0         |
+| Confidence Level         | Medium       |
+| Setting File             | ---          |
+| Simulation Activity File | ---          |
+| Design Nets Matched      | NA           |
++--------------------------+--------------+
+* Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
+
+
+1.1 On-Chip Components
+----------------------
+
++--------------------------+-----------+----------+-----------+-----------------+
+| On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
++--------------------------+-----------+----------+-----------+-----------------+
+| Clocks                   |     0.262 |        3 |       --- |             --- |
+| Slice Logic              |     0.085 |     2009 |       --- |             --- |
+|   LUT as Logic           |     0.073 |      736 |     20800 |            3.54 |
+|   CARRY4                 |     0.005 |       69 |      8150 |            0.85 |
+|   LUT as Distributed RAM |     0.003 |       43 |      9600 |            0.45 |
+|   Register               |     0.003 |      864 |     41600 |            2.08 |
+|   LUT as Shift Register  |    <0.001 |        6 |      9600 |            0.06 |
+|   F7/F8 Muxes            |    <0.001 |       14 |     32600 |            0.04 |
+|   Others                 |     0.000 |        7 |       --- |             --- |
+| Signals                  |     0.153 |     2035 |       --- |             --- |
+| Block RAM                |     0.602 |     14.5 |        50 |           29.00 |
+| DSPs                     |     0.179 |        9 |        90 |           10.00 |
+| Static Power             |     0.078 |          |           |                 |
+| Total                    |     1.359 |          |           |                 |
++--------------------------+-----------+----------+-----------+-----------------+
+
+
+1.2 Power Supply Summary
+------------------------
+
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Vccint    |       1.000 |     1.255 |       1.237 |      0.017 |       NA    | Unspecified | NA         |
+| Vccaux    |       1.800 |     0.013 |       0.000 |      0.013 |       NA    | Unspecified | NA         |
+| Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco18    |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco135   |       1.350 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco12    |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccaux_io |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccbram   |       1.000 |     0.044 |       0.044 |      0.001 |       NA    | Unspecified | NA         |
+| MGTAVcc   |       1.000 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| MGTAVtt   |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccadc    |       1.800 |     0.020 |       0.000 |      0.020 |       NA    | Unspecified | NA         |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+
+
+1.3 Confidence Level
+--------------------
+
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| User Input Data             | Confidence | Details                                        | Action                                                                                                     |
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| Design implementation state | High       | Design is routed                               |                                                                                                            |
+| Clock nodes activity        | High       | User specified more than 95% of clocks         |                                                                                                            |
+| I/O nodes activity          | High       | User specified more than 95% of inputs         |                                                                                                            |
+| Internal nodes activity     | Medium     | User specified less than 25% of internal nodes | Provide missing internal nodes activity with simulation results or by editing the "By Resource Type" views |
+| Device models               | High       | Device models are Production                   |                                                                                                            |
+|                             |            |                                                |                                                                                                            |
+| Overall confidence level    | Medium     |                                                |                                                                                                            |
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+
+
+2. Settings
+-----------
+
+2.1 Environment
+---------------
+
++-----------------------+--------------------------+
+| Ambient Temp (C)      | 33.2                     |
+| ThetaJA (C/W)         | 5.0                      |
+| Airflow (LFM)         | 250                      |
+| Heat Sink             | medium (Medium Profile)  |
+| ThetaSA (C/W)         | 4.6                      |
+| Board Selection       | medium (10"x10")         |
+| # of Board Layers     | 12to15 (12 to 15 Layers) |
+| Board Temperature (C) | 25.0                     |
++-----------------------+--------------------------+
+
+
+2.2 Clock Constraints
+---------------------
+
++-------+--------+-----------------+
+| Clock | Domain | Constraint (ns) |
++-------+--------+-----------------+
+| clk   | clk    |             0.5 |
++-------+--------+-----------------+
+
+
+3. Detailed Reports
+-------------------
+
+3.1 By Hierarchy
+----------------
+
++-----------------------+-----------+
+| Name                  | Power (W) |
++-----------------------+-----------+
+| stagec_top            |     1.281 |
+|   sc_d_reg_0_31_0_5   |     0.003 |
+|   sc_d_reg_0_31_12_17 |     0.003 |
+|   sc_d_reg_0_31_18_23 |     0.003 |
+|   sc_d_reg_0_31_24_29 |     0.003 |
+|   sc_d_reg_0_31_6_11  |     0.003 |
+|   sc_s_reg_0_31_0_5   |     0.002 |
+|   sc_s_reg_0_31_24_29 |     0.002 |
+|   sc_s_reg_0_31_6_11  |     0.002 |
++-----------------------+-----------+
+
+
+WARNING: [Power 33-737] Your current license is 'Basic.' This license doesn't cover the 'report_power -xpe' feature you selected. See the Vivado Licensing page for what features are supported in each tier and how to get the right license based on your requirements.
+3 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+==================== MODE=2
+Command: open_checkpoint D:/Shoumik/wt-phase3/build/power_stagec/impl_m2.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1505.148 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1505.148 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 200 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+WARNING: [Netlist 29-101] Netlist 'stagec_top' is not ideal for floorplanning, since the cellview 'stagec_top' contains a large number of primitives.  Please consider enabling hierarchy in synthesis if you want to do floorplanning.
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.010 . Memory (MB): peak = 1505.148 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1506.391 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1506.391 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1506.391 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.076 . Memory (MB): peak = 1518.789 ; gain = 12.398
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1518.789 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.059 . Memory (MB): peak = 1518.789 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.163 . Memory (MB): peak = 1518.789 ; gain = 12.398
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.165 . Memory (MB): peak = 1518.789 ; gain = 12.398
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1518.789 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 28 instances were transformed.
+  RAM16X1S => RAM32X1S (RAMS32): 14 instances
+  RAM32M => RAM32M (RAMD32(x6), RAMS32(x2)): 10 instances
+  RAM32X1D => RAM32X1D (RAMD32(x2)): 4 instances
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:08 ; elapsed = 00:00:11 . Memory (MB): peak = 1518.789 ; gain = 13.641
+CPROBE_CLKNETS: mode=2 n=29 clk sc_d_reg_0_31_0_5/WCLK sc_d_reg_0_31_12_17/WCLK sc_d_reg_0_31_18_23/WCLK sc_d_reg_0_31_24_29/WCLK sc_d_reg_0_31_30_31/WCLK sc_d_reg_0_31_30_31__0/WCLK sc_d_reg_0_31_6_11/WCLK sc_s_reg_0_31_0_5/WCLK sc_s_reg_0_31_12_17/WCLK sc_s_reg_0_31_18_23/WCLK sc_s_reg_0_31_24_29/WCLK sc_s_reg_0_31_30_31/WCLK sc_s_reg_0_31_30_31__0/WCLK sc_s_reg_0_31_6_11/WCLK u_rA/u_rq/mx_reg_0_15_0_0/WCLK u_rA/u_rq/mx_reg_0_15_1_1/WCLK u_rA/u_rq/mx_reg_0_15_2_2/WCLK u_rA/u_rq/mx_reg_0_15_3_3/WCLK u_rA/u_rq/mx_reg_0_15_4_4/WCLK u_rA/u_rq/mx_reg_0_15_5_5/WCLK u_rA/u_rq/mx_reg_0_15_6_6/WCLK u_rB/u_rq/mx_reg_0_15_0_0/WCLK u_rB/u_rq/mx_reg_0_15_1_1/WCLK u_rB/u_rq/mx_reg_0_15_2_2/WCLK u_rB/u_rq/mx_reg_0_15_3_3/WCLK u_rB/u_rq/mx_reg_0_15_4_4/WCLK u_rB/u_rq/mx_reg_0_15_5_5/WCLK u_rB/u_rq/mx_reg_0_15_6_6/WCLK
+CPROBE_NET: mode=2 net=clk driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=clk X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_d_reg_0_31_0_5/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_d_reg_0_31_0_5/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_d_reg_0_31_12_17/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_d_reg_0_31_12_17/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_d_reg_0_31_18_23/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_d_reg_0_31_18_23/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_d_reg_0_31_24_29/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_d_reg_0_31_24_29/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_d_reg_0_31_30_31/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_d_reg_0_31_30_31/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_d_reg_0_31_30_31__0/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_d_reg_0_31_30_31__0/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_d_reg_0_31_6_11/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_d_reg_0_31_6_11/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_s_reg_0_31_0_5/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_s_reg_0_31_0_5/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_s_reg_0_31_12_17/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_s_reg_0_31_12_17/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_s_reg_0_31_18_23/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_s_reg_0_31_18_23/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_s_reg_0_31_24_29/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_s_reg_0_31_24_29/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_s_reg_0_31_30_31/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_s_reg_0_31_30_31/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_s_reg_0_31_30_31__0/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_s_reg_0_31_30_31__0/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=sc_s_reg_0_31_6_11/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=sc_s_reg_0_31_6_11/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rA/u_rq/mx_reg_0_15_0_0/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rA/u_rq/mx_reg_0_15_0_0/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rA/u_rq/mx_reg_0_15_1_1/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rA/u_rq/mx_reg_0_15_1_1/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rA/u_rq/mx_reg_0_15_2_2/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rA/u_rq/mx_reg_0_15_2_2/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rA/u_rq/mx_reg_0_15_3_3/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rA/u_rq/mx_reg_0_15_3_3/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rA/u_rq/mx_reg_0_15_4_4/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rA/u_rq/mx_reg_0_15_4_4/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rA/u_rq/mx_reg_0_15_5_5/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rA/u_rq/mx_reg_0_15_5_5/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rA/u_rq/mx_reg_0_15_6_6/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rA/u_rq/mx_reg_0_15_6_6/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rB/u_rq/mx_reg_0_15_0_0/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rB/u_rq/mx_reg_0_15_0_0/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rB/u_rq/mx_reg_0_15_1_1/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rB/u_rq/mx_reg_0_15_1_1/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rB/u_rq/mx_reg_0_15_2_2/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rB/u_rq/mx_reg_0_15_2_2/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rB/u_rq/mx_reg_0_15_3_3/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rB/u_rq/mx_reg_0_15_3_3/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rB/u_rq/mx_reg_0_15_4_4/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rB/u_rq/mx_reg_0_15_4_4/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rB/u_rq/mx_reg_0_15_5_5/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rB/u_rq/mx_reg_0_15_5_5/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_NET: mode=2 net=u_rB/u_rq/mx_reg_0_15_6_6/WCLK driver=port type=LOCAL_CLOCK route=HIERPORT clock_loads=1641 by_type=FDRE 1391 FDSE 52 FDCE 8 DSP48E1 18 SRL16E 14 RAMB18E1 26 RAMB36E1 30 RAMD32 68 RAMS32 34
+CPROBE_REGIONS: mode=2 net=u_rB/u_rq/mx_reg_0_15_6_6/WCLK X1Y1 1108 X1Y0 55 X0Y0 10 X0Y1 444
+CPROBE_BUFS: mode=2 clock primitives: none
+CPROBE_PORTPROP: mode=2 HD.CLK_SRC=BUFGCTRL_X0Y0
+CPROBE_CE: mode=2 FFs=1451 CE_tied_1=347 CE_used=1104 distinct_CE_nets=47
+CPROBE_BRAM: mode=2 cells=0 types=
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase3/build/clock_probe/m2_img0_conv2.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase3/build/clock_probe/m2_img0_conv2.saif
+INFO: [Power 33-26] Design nets matched = 4715 of 4715
+Command: report_power -return_string -verbose
+3 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+CPROBE_POWER: mode=2 B saif img0 conv2 (mW @100 MHz) Dyn=21.300 Clocks=6.200 Logic=1.100 Signals=2.400 BRAM=10.000 DSP=1.600
+Command: report_power -xpe D:/Shoumik/wt-phase3/build/clock_probe/m2_B_saif.xpe
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+-------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version     : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date             : Wed Dec  9 09:58:58 2026
+| Host             : LAPTOP-VM089JVN running 64-bit major release  (build 9200)
+| Command          : report_power -xpe D:/Shoumik/wt-phase3/build/clock_probe/m2_B_saif.xpe
+| Design           : stagec_top
+| Device           : xc7a35tcpg236-1
+| Design State     : routed
+| Grade            : commercial
+| Process          : typical
+| Characterization : Production
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+Power Report
+
+Table of Contents
+-----------------
+1. Summary
+1.1 On-Chip Components
+1.2 Power Supply Summary
+1.3 Confidence Level
+2. Settings
+2.1 Environment
+2.2 Clock Constraints
+3. Detailed Reports
+3.1 By Hierarchy
+
+1. Summary
+----------
+
++--------------------------+-----------------------------------------------------------+
+| Total On-Chip Power (W)  | 0.505                                                     |
+| Design Power Budget (W)  | Unspecified*                                              |
+| Power Budget Margin (W)  | NA                                                        |
+| Dynamic (W)              | 0.426                                                     |
+| Device Static (W)        | 0.079                                                     |
+| Effective TJA (C/W)      | 5.0                                                       |
+| Max Ambient (C)          | 82.5                                                      |
+| Junction Temperature (C) | 40.0                                                      |
+| Confidence Level         | High                                                      |
+| Setting File             | ---                                                       |
+| Simulation Activity File | D:/Shoumik/wt-phase3/build/clock_probe/m2_img0_conv2.saif |
+| Design Nets Matched      | 100%   (4715/4715)                                        |
++--------------------------+-----------------------------------------------------------+
+* Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
+
+
+1.1 On-Chip Components
+----------------------
+
++--------------------------+-----------+----------+-----------+-----------------+
+| On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
++--------------------------+-----------+----------+-----------+-----------------+
+| Clocks                   |     0.124 |        3 |       --- |             --- |
+| Slice Logic              |     0.022 |     3282 |       --- |             --- |
+|   LUT as Logic           |     0.019 |     1202 |     20800 |            5.78 |
+|   CARRY4                 |     0.002 |      108 |      8150 |            1.33 |
+|   Register               |    <0.001 |     1451 |     41600 |            3.49 |
+|   LUT as Shift Register  |    <0.001 |       14 |      9600 |            0.15 |
+|   LUT as Distributed RAM |    <0.001 |       58 |      9600 |            0.60 |
+|   F7/F8 Muxes            |    <0.001 |       14 |     32600 |            0.04 |
+|   Others                 |     0.000 |        7 |       --- |             --- |
+| Signals                  |     0.048 |     3688 |       --- |             --- |
+| Block RAM                |     0.200 |       25 |        50 |           50.00 |
+| DSPs                     |     0.032 |       18 |        90 |           20.00 |
+| Static Power             |     0.079 |          |           |                 |
+| Total                    |     0.505 |          |           |                 |
++--------------------------+-----------+----------+-----------+-----------------+
+
+
+1.2 Power Supply Summary
+------------------------
+
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Vccint    |       1.000 |     0.430 |       0.412 |      0.018 |       NA    | Unspecified | NA         |
+| Vccaux    |       1.800 |     0.013 |       0.000 |      0.013 |       NA    | Unspecified | NA         |
+| Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco18    |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco135   |       1.350 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco12    |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccaux_io |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccbram   |       1.000 |     0.015 |       0.014 |      0.001 |       NA    | Unspecified | NA         |
+| MGTAVcc   |       1.000 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| MGTAVtt   |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccadc    |       1.800 |     0.020 |       0.000 |      0.020 |       NA    | Unspecified | NA         |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+
+
+1.3 Confidence Level
+--------------------
+
++-----------------------------+------------+------------------------------------------------+--------+
+| User Input Data             | Confidence | Details                                        | Action |
++-----------------------------+------------+------------------------------------------------+--------+
+| Design implementation state | High       | Design is routed                               |        |
+| Clock nodes activity        | High       | User specified more than 95% of clocks         |        |
+| I/O nodes activity          | High       | User specified more than 95% of inputs         |        |
+| Internal nodes activity     | High       | User specified more than 25% of internal nodes |        |
+| Device models               | High       | Device models are Production                   |        |
+|                             |            |                                                |        |
+| Overall confidence level    | High       |                                                |        |
++-----------------------------+------------+------------------------------------------------+--------+
+
+
+2. Settings
+-----------
+
+2.1 Environment
+---------------
+
++-----------------------+--------------------------+
+| Ambient Temp (C)      | 37.5                     |
+| ThetaJA (C/W)         | 5.0                      |
+| Airflow (LFM)         | 250                      |
+| Heat Sink             | medium (Medium Profile)  |
+| ThetaSA (C/W)         | 4.6                      |
+| Board Selection       | medium (10"x10")         |
+| # of Board Layers     | 12to15 (12 to 15 Layers) |
+| Board Temperature (C) | 25.0                     |
++-----------------------+--------------------------+
+
+
+2.2 Clock Constraints
+---------------------
+
++-------+--------+-----------------+
+| Clock | Domain | Constraint (ns) |
++-------+--------+-----------------+
+| clk   | clk    |             0.5 |
++-------+--------+-----------------+
+
+
+3. Detailed Reports
+-------------------
+
+3.1 By Hierarchy
+----------------
+
++------------+-----------+
+| Name       | Power (W) |
++------------+-----------+
+| stagec_top |     0.426 |
++------------+-----------+
+
+
+WARNING: [Power 33-737] Your current license is 'Basic.' This license doesn't cover the 'report_power -xpe' feature you selected. See the Vivado Licensing page for what features are supported in each tier and how to get the right license based on your requirements.
+3 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+Command: report_power -return_string
+99.003% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+3 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+CPROBE_POWER: mode=2 D saif + 47 enable nets forced to 1 (mW @100 MHz) Dyn=27.050 Clocks=12.000 Logic=1.100 Signals=2.350 BRAM=10.000 DSP=1.600
+Command: report_power -return_string
+Running Vector-less Activity Propagation...
+
+Finished Running Vector-less Activity Propagation
+3 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+CPROBE_POWER: mode=2 C vectorless (mW @100 MHz) Dyn=95.800 Clocks=6.850 Logic=7.400 Signals=15.350 BRAM=48.050 DSP=18.150
+Command: report_power -xpe D:/Shoumik/wt-phase3/build/clock_probe/m2_C_vectorless.xpe
+Running Vector-less Activity Propagation...
+
+Finished Running Vector-less Activity Propagation
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+-------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version     : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date             : Wed Dec  9 09:59:03 2026
+| Host             : LAPTOP-VM089JVN running 64-bit major release  (build 9200)
+| Command          : report_power -xpe D:/Shoumik/wt-phase3/build/clock_probe/m2_C_vectorless.xpe
+| Design           : stagec_top
+| Device           : xc7a35tcpg236-1
+| Design State     : routed
+| Grade            : commercial
+| Process          : typical
+| Characterization : Production
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+Power Report
+
+Table of Contents
+-----------------
+1. Summary
+1.1 On-Chip Components
+1.2 Power Supply Summary
+1.3 Confidence Level
+2. Settings
+2.1 Environment
+2.2 Clock Constraints
+3. Detailed Reports
+3.1 By Hierarchy
+
+1. Summary
+----------
+
++--------------------------+--------------+
+| Total On-Chip Power (W)  | 1.994        |
+| Design Power Budget (W)  | Unspecified* |
+| Power Budget Margin (W)  | NA           |
+| Dynamic (W)              | 1.916        |
+| Device Static (W)        | 0.079        |
+| Effective TJA (C/W)      | 5.0          |
+| Max Ambient (C)          | 75.0         |
+| Junction Temperature (C) | 40.0         |
+| Confidence Level         | Medium       |
+| Setting File             | ---          |
+| Simulation Activity File | ---          |
+| Design Nets Matched      | NA           |
++--------------------------+--------------+
+* Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
+
+
+1.1 On-Chip Components
+----------------------
+
++--------------------------+-----------+----------+-----------+-----------------+
+| On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
++--------------------------+-----------+----------+-----------+-----------------+
+| Clocks                   |     0.137 |        3 |       --- |             --- |
+| Slice Logic              |     0.148 |     3282 |       --- |             --- |
+|   LUT as Logic           |     0.129 |     1202 |     20800 |            5.78 |
+|   CARRY4                 |     0.010 |      108 |      8150 |            1.33 |
+|   Register               |     0.005 |     1451 |     41600 |            3.49 |
+|   LUT as Distributed RAM |     0.005 |       58 |      9600 |            0.60 |
+|   LUT as Shift Register  |    <0.001 |       14 |      9600 |            0.15 |
+|   F7/F8 Muxes            |    <0.001 |       14 |     32600 |            0.04 |
+|   Others                 |     0.000 |        7 |       --- |             --- |
+| Signals                  |     0.307 |     3688 |       --- |             --- |
+| Block RAM                |     0.961 |       25 |        50 |           50.00 |
+| DSPs                     |     0.363 |       18 |        90 |           20.00 |
+| Static Power             |     0.079 |          |           |                 |
+| Total                    |     1.994 |          |           |                 |
++--------------------------+-----------+----------+-----------+-----------------+
+
+
+1.2 Power Supply Summary
+------------------------
+
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Vccint    |       1.000 |     1.863 |       1.845 |      0.018 |       NA    | Unspecified | NA         |
+| Vccaux    |       1.800 |     0.013 |       0.000 |      0.013 |       NA    | Unspecified | NA         |
+| Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco18    |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco135   |       1.350 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco12    |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccaux_io |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccbram   |       1.000 |     0.071 |       0.070 |      0.001 |       NA    | Unspecified | NA         |
+| MGTAVcc   |       1.000 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| MGTAVtt   |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccadc    |       1.800 |     0.020 |       0.000 |      0.020 |       NA    | Unspecified | NA         |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+
+
+1.3 Confidence Level
+--------------------
+
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| User Input Data             | Confidence | Details                                        | Action                                                                                                     |
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| Design implementation state | High       | Design is routed                               |                                                                                                            |
+| Clock nodes activity        | High       | User specified more than 95% of clocks         |                                                                                                            |
+| I/O nodes activity          | High       | User specified more than 95% of inputs         |                                                                                                            |
+| Internal nodes activity     | Medium     | User specified less than 25% of internal nodes | Provide missing internal nodes activity with simulation results or by editing the "By Resource Type" views |
+| Device models               | High       | Device models are Production                   |                                                                                                            |
+|                             |            |                                                |                                                                                                            |
+| Overall confidence level    | Medium     |                                                |                                                                                                            |
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+
+
+2. Settings
+-----------
+
+2.1 Environment
+---------------
+
++-----------------------+--------------------------+
+| Ambient Temp (C)      | 30.0                     |
+| ThetaJA (C/W)         | 5.0                      |
+| Airflow (LFM)         | 250                      |
+| Heat Sink             | medium (Medium Profile)  |
+| ThetaSA (C/W)         | 4.6                      |
+| Board Selection       | medium (10"x10")         |
+| # of Board Layers     | 12to15 (12 to 15 Layers) |
+| Board Temperature (C) | 25.0                     |
++-----------------------+--------------------------+
+
+
+2.2 Clock Constraints
+---------------------
+
++-------+--------+-----------------+
+| Clock | Domain | Constraint (ns) |
++-------+--------+-----------------+
+| clk   | clk    |             0.5 |
++-------+--------+-----------------+
+
+
+3. Detailed Reports
+-------------------
+
+3.1 By Hierarchy
+----------------
+
++-----------------------+-----------+
+| Name                  | Power (W) |
++-----------------------+-----------+
+| stagec_top            |     1.916 |
+|   sc_d_reg_0_31_0_5   |     0.001 |
+|   sc_d_reg_0_31_12_17 |     0.001 |
+|   sc_d_reg_0_31_18_23 |     0.001 |
+|   sc_d_reg_0_31_24_29 |     0.001 |
+|   sc_d_reg_0_31_6_11  |     0.001 |
+|   sc_s_reg_0_31_0_5   |     0.001 |
+|   sc_s_reg_0_31_12_17 |     0.001 |
+|   sc_s_reg_0_31_18_23 |     0.001 |
+|   sc_s_reg_0_31_24_29 |     0.001 |
+|   sc_s_reg_0_31_6_11  |     0.001 |
++-----------------------+-----------+
+
+
+WARNING: [Power 33-737] Your current license is 'Basic.' This license doesn't cover the 'report_power -xpe' feature you selected. See the Vivado Licensing page for what features are supported in each tier and how to get the right license based on your requirements.
+3 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+# puts "CPROBE_DONE"
+CPROBE_DONE
+INFO: [Common 17-206] Exiting Vivado at Wed Dec  9 09:59:03 2026...
