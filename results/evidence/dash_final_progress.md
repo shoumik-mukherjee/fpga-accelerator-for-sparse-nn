@@ -1,3 +1,36 @@
+# FINAL REPORT (unattended dashboard run, 2026-12-09)
+
+## 1. NUMBERS THAT DIFFER
+- fc clock-adjusted energy: the evidence gives **-46.5%** (COMPUTED by scripts/clock_adjusted_energy.py from the 2:4 fc Clocks rows 6.10..6.15 mW, mean 6.1075, VIVADO REPORT `results/evidence/stagec_step6p_summary.log:334`); the plan said -46.7% (that comes from the rounded 6.2 mW). The dashboard uses -46.5%. All other plan figures match: conv1 -0.5%, conv2 -42.2%, total dynamic -25.6%, incl. static -18.0% (`results/evidence/clock_adjusted_energy.md:28-32, :46-48`).
+
+## 2. Skipped / not working / not verified
+- Nothing was run on the real board (not allowed). The v4/v3 board paths were checked only with the fake board through the real board.js.
+- WebGL was checked only in headless Edge with SwiftShader (software). Not checked on the laptop GPU.
+- The final screenshots skip the hologram "answer" stage: the only way to show it without a board is the fake board, and it looks like a hardware result.
+- Screenshots are JPEG (quality 82, 6.8 MB) instead of PNG (30 MB).
+
+## 3. Decisions
+See "Decisions" below. Main ones: v4 failures never show an answer; the conv1 weights come from model.js (dense, then 2:4); there are three page passes with fixes (table and phone overflow, "Both models agree" in simulation, thousands separators); the browser scripts are now in scripts/.
+
+## 4. Commits and test counts
+- c523ed6 PART 1, 6a2d8c1 PART 2, 6c1fbee + 3bbd86e PART 3, 59f25e3 PART 4, and the PART 5 commit (this file).
+- Node `scripts/test_dashboard_v4.js`: 45 PASS, ALL PASS, selftest 64/64 (`results/evidence/dash_final_check.log:13,52`).
+- xsim `regress.py -k nn`: SIMULATION, 23/23 passed (`results/evidence/dash_final_check.log:81`).
+- Headless Demo tests `scripts/test_demo_fakeboard.js`: ALL PASS (21) (`results/evidence/dash_final_check.log:165`).
+- Page passes: 0 problems at 1280x800, 1366x768, 1920x1080, 390x844 and reduced motion (`results/evidence/dash_final_check.log`, section 4).
+- Verified modules: `git diff --stat dash-before-holo` is empty for rtl_nn, rtl, board, tb, python, cnn.js, board.js, model.js and selftest.js (section 3).
+
+## 5. What to test with the real board
+1. Run `scripts/board_up.py`, open the dashboard (no `?fakeboard`) and press Connect. The hologram should form only after the ping (v04, 20 classes).
+2. Draw and press OK. The replay plays for 6.5 s, then the answer appears, labelled MEASURED ON THE BOARD, with cycles 68,973 / 61,376 and the note "0.69 ms dense, 0.61 ms 2:4".
+3. Check that skip, Esc and a click all jump to the answer.
+4. Unplug the USB during a replay: the board should dissolve and no answer should be shown. Reconnect and draw again.
+5. Draw 10 times in a row, then leave the page during a replay and come back.
+6. Check frame rate and smoothness on the laptop GPU at 1280x800, with no scrolling.
+7. Load `basys3_demo.bit` (v3): the board forms with no replay, and the result is the same as before.
+
+---
+
 # Dashboard final pass: progress (unattended run, started 2026-12-09)
 
 ## Status checklist
@@ -6,7 +39,7 @@
 - [x] PART 2 whole-CNN figures only (tests 41 PASS: results/evidence/dash_part2_tests.log)
 - [x] PART 3 hologram in Demo (+ real conv1 weights during conv1). Node tests 45 PASS (dash_part3_tests.log), browser tests 21 PASS (dash_part3_demo_tests.log)
 - [x] PART 4 page passes (3 passes): 1280x800, 1366x768, 1920x1080, 390x844 and 1280x800 reduced motion with 0 layout problems and 0 console errors (scripts/dash_pages.js); Demo browser tests 21 PASS (dash_part4_demo_tests.log)
-- [ ] PART 5 final checks, CLAUDE.md, commit, open Edge
+- [x] PART 5 final checks (results/evidence/dash_final_check.log, results/evidence/dash_final/), CLAUDE.md, commit, open Edge
 
 ## Decisions
 - `dash-before-holo` tagged at f407212 (prototype committed, nothing of this run applied yet).
@@ -27,13 +60,14 @@
 - Hardware "See it in Vivado" drawer now opens the Stage C board checkpoint; FC core checkpoints no longer mentioned.
 
 ## Skipped / not verified
-- Arrow keys on Hardware checked in headless Edge (cnn -> area -> timing -> area); full page passes come in PART 4.
+- Arrow keys on Hardware checked in headless Edge (cnn -> area -> timing -> area).
+- No real-board run; WebGL only with SwiftShader; hologram answer stage not in the final screenshots (it needs the fake board).
 
 ## Numbers that differ
 - fc clock-adjusted: evidence gives **-46.5%**, message says -46.7%. The 2:4 fc windows have Clocks 6.10..6.15 mW (mean 6.1075, stagec_step6p_summary.log:334), not 6.2. With the rounded 6.2 mW the script reproduces -46.7%. conv1 -0.5, conv2 -42.2, total dyn -25.6, incl. static -18.0 all match. Dashboard uses -46.5%.
 
 ## Next step
-PART 5 final checks.
+Run done. Queued task (Parts A/B) next: results/evidence/clock_power_progress.md.
 
 ---
 ## The plan (user message, copied verbatim)

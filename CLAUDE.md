@@ -10,7 +10,8 @@ Branch `el-phase3`, worktree `D:\Shoumik\wt-phase3` (main checkout: `D:\Shoumik\
 Done (from commit history): Step 3b 4-design flow (pbase / pgated / s24base / s24gated);
 Step 5 real INT8 MNIST CNN, FC layer on hardware; Step 6 SDF sign-off; Step 7 Stage A/B Basys-3 demo
 + USB-UART; 20-class demo network; Stage C (whole CNN on chip, `docs/STAGE_C_PLAN.md` option C);
-dashboard (Welcome / Hardware / How it works / Pipeline / Demo with v3 + v4 board link); board bring-up.
+dashboard v5 (Welcome / Guide / Demo / Hardware / How it works / Pipeline; whole-CNN figures only, clock-adjusted
+energy; Demo with v3 + v4 board link, hologram replay of the board run (real conv1 weights), `?fakeboard=4|3` test mode); board bring-up.
 
 FC layer, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` into `results/evidence/`):
 - VIVADO REPORT: energy/inference **-30.3%** (power from the glitch-aware SDF sign-off activity, mean of img0..4, vs fbase):
@@ -47,11 +48,11 @@ Board bring-up: **DONE (2026-11-30)**, Basys 3, 20-class "mix20" network (MNIST 
 | `scripts/` Stage C | `power_stagec.tcl` (step 6p: whole-CNN energy, dense vs 2:4), `saif_prep.py` (fast SAIF pre-pass for it), `check_saif_prep.tcl` (proves saif_prep.py == the old Tcl steps), `time_saif_steps.tcl` (times the old steps), `synth_ooc.tcl` (OOC synthesis of one Stage C module, 10 ns) |
 | `scripts/` board | `board_up.py` (demo recovery: program over JTAG + ping, `BOARD READY` line; auto-detects the FTDI port), `program_board.tcl` (JTAG/SRAM programming of the single Digilent target, never flash), `board_ping.py` (A5 00 ping, decodes version / classes / checksum), `board_frame.py` (Stage C A5 02 pixel frames for the stored images vs golden scores + bad-checksum test) |
 | `scripts/` GUI | `make_project.tcl` (Vivado project `vivado_proj/sparse_nn_accel.xpr`), `sim_waves.tcl` + `sparse_nn_accel.wcfg` (sim_1 wave view), `demo_gui.tcl` (xsim GUI demo, dense vs 2:4 on mix20 conv2), `make_gui_project.tcl`, `wave_demo.tcl` (wave layout for tb_wave_demo) |
-| `scripts/` tests | `test_dashboard_v4.js` (Node: dashboard v4 frame/parser, fake board, wording, badges, selftest 64/64), `test_board_up.py` (board_up.py port picker, fake port lists), `test_program_board.tcl` (tclsh: program_board.tcl target choice with stubbed Vivado commands) |
+| `scripts/` tests | `test_dashboard_v4.js` (Node: dashboard v4 frame/parser, fake board + `fakeboard.js` through `board.js`, wording, badges, whole-CNN figures, selftest 64/64), `dash_pages.js` (headless Edge page pass: every page/tab/step at one size, layout + console checks, shots; env W/H/RED/DIR) with `dash_cdp.js`, `dash_holo_shots.js` (hologram replay stages from `holo_demo.html`), `test_demo_fakeboard.js` (headless Edge over CDP: Demo hologram with `?fakeboard=`, skip/Esc/click, no reply, bad reply, different answers, USB drop, 10 drawings), `test_board_up.py` (board_up.py port picker, fake port lists), `test_program_board.tcl` (tclsh: program_board.tcl target choice with stubbed Vivado commands) |
 | `constrs/` | `accel_ooc.xdc` (out-of-context constraints) |
 | `docs/` | `STAGE_C_PLAN.md` (Stage C plan, option C, MAC table) |
 | `constraints/`, `mem/` | Empty (`.gitkeep` only) |
-| `dashboard/` | Browser dashboard: `index.html`, `selftest.html`, `js/` (`cnn.js` = bit-exact IntNet, `board.js` = Web Serial link v3 + v4, `demo.js`, `hardware.js`, `pipeline.js`, `how.js`, `app.js`, `icons.js`), `data/hw.js` (from `export_dash.py`), `data/model.js` + `selftest.js` (from `cnn_24.py --web`) |
+| `dashboard/` | Browser dashboard: `index.html`, `selftest.html`, `js/` (`cnn.js` = bit-exact IntNet, `board.js` = Web Serial link v3 + v4, `demo.js`, `holo.js` (WebGL hologram replay in the Demo), `fakeboard.js` (test-only fake Web Serial board, inert without `?fakeboard=`), `hardware.js`, `pipeline.js`, `how.js`, `app.js`, `icons.js`), `css/holo.css`, `holo_demo.html` (stand-alone hologram prototype), `data/hw.js` (from `export_dash.py`), `data/model.js` + `selftest.js` (from `cnn_24.py --web`) |
 | `results/evidence/` | Committed copies of the logs and reports every cited number comes from (Vivado, xsim, board runs) |
 | `vivado_out/` | Committed Phase-4 reports (power/timing/util, baseline vs gated) |
 | `vivado_nn24/`, `vivado_nn/`, `build/`, `data/`, `ref/` | Generated outputs (git-ignored) |
