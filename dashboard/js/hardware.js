@@ -39,7 +39,7 @@
     const sc = f.sc;
     if (!sc || !sc.energy) return missing("whole-CNN", "results/evidence/stagec_step*");
     const en = sc.energy, c = en.computed, bx = sc.bitexact, lat = sc.latency, b = sc.board;
-    const adj = en.adjusted, eq = adj.total_dyn.d_pct;
+    const eq = en.total.d_pct, rt = c.ratio;
     const max = Math.max(...en.layers.map(r => Math.max(r.dense.nj, r.s24.nj)));
     const lname = { conv1: ["conv1", "8 filters, 3×3"], conv2: ["conv2", "16 filters, 3×3×8"], fc: ["fc", "400 → 20 scores"] };
     const pipe = sc.layers.map((L, i) => `${i ? `<i class="cnn-arrow" aria-hidden="true">→</i>` : ""}<span class="cnn-step">${L}</span>`).join("");
@@ -57,15 +57,14 @@
     return `
       <div class="hw-hero">
         <p class="hw-big" data-count="${eq}" data-dec="1"><span class="n">${sgn(eq, 1)}</span><small>%</small></p>
-        <p class="hw-what">dynamic energy per inference for the whole CNN, 2:4 vs dense, same clock power for both ${tag("computed", adj.how + "; " + adj.total_dyn.src)}
+        <p class="hw-what">dynamic energy per inference for the whole CNN, 2:4 vs dense, both builds with a real clock buffer ${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)}
           — from a Vivado power estimate from simulated activity, not measured on the board</p>
         <p class="hw-badges">${badge(bx.pass && bx.errs === 0, `Bit-exact in simulation: ${bx.images}/${bx.images} images, ${bx.scores} scores + ${bx.preds} predictions, errs = ${bx.errs}`)} ${tag("sim", bx.src)}</p>
         <p class="hw-badges">${badge(true, `Verified on the Basys 3: ${ONBOARD.images}/${ONBOARD.images} stored images, ${ONBOARD.scores} scores bit-exact over UART, plus a live drawing`)} ${boardTag(ONBOARD.src + "; live drawing: " + ONBOARD.live_src)}</p>
         <ul class="cnn-list">
-          <li><b>${sgn(c.raw_d_pct, 1)}%</b> raw Vivado dynamic energy estimate (${int(en.total.dense)} vs ${int(en.total.s24)} nJ) ${tag("vivado", en.total.src)}</li>
-          <li><b>${sgn(adj.with_static.d_pct, 1)}%</b> total energy including static power (${en.static.dense.mw.toFixed(0)} / ${en.static.s24.mw.toFixed(0)} mW), same clock power for both ${tag("computed", adj.how + "; " + adj.with_static.src + "; static: " + en.static.dense.src + ", " + en.static.s24.src)}</li>
-          <li class="cnn-caveat">Clock-tree power differs between the two builds (${en.clock_caveat.dense_mw.toFixed(1)} vs ${en.clock_caveat.s24_mw.toFixed(1)} mW), so the raw figure
-              overstates the gain; the headline gives the 2:4 design the dense clock power. ${tag("vivado", en.clock_caveat.src)}</li>
+          <li><b>${int(en.total.dense)} vs ${int(en.total.s24)} nJ</b> Vivado dynamic energy estimate per inference, dense vs 2:4 ${tag("vivado", en.total.src)}</li>
+          <li><b>${sgn(c.with_static.d_pct, 1)}%</b> total energy including static power (${en.static.dense.mw.toFixed(0)} / ${en.static.s24.mw.toFixed(0)} mW) ${tag("computed", c.with_static.how + "; static: " + en.static.dense.src + ", " + en.static.s24.src)}</li>
+          <li class="cnn-caveat">Clock-tree power: ${en.clocks.dense_mw.toFixed(2)} mW dense, ${en.clocks.s24_mw.toFixed(2)} mW 2:4 (the 2:4 build has more clocked logic). ${tag("vivado", en.clocks.src)}</li>
         </ul>
       </div>
       <div class="hw-chart">
@@ -74,7 +73,7 @@
         <p class="ch-note">Both models (dense and 2:4) run every layer in hardware: the dense core does both conv1s, each model's core
           its conv2 and fc. ${tag("sim", bx.src)} On the board: ${ONBOARD.images}/${ONBOARD.images} stored images and
           ${ONBOARD.scores} scores bit-exact over UART, and a live drawing read correctly by both models ${boardTag(ONBOARD.src + "; live drawing: " + ONBOARD.live_src)}.</p>
-        <h3 class="ch-title">Dynamic energy per layer, raw Vivado estimate, nanojoules <span>(lower is better)</span></h3>
+        <h3 class="ch-title">Dynamic energy per layer, Vivado estimate, nanojoules <span>(lower is better)</span></h3>
         <div class="legend" aria-hidden="true"><span><i class="sw std"></i>Dense</span><span><i class="sw ours"></i>2:4</span></div>
         <div class="bars" role="img" aria-label="Dynamic energy per layer, dense versus 2:4">
           ${en.layers.map(r => `
@@ -82,18 +81,19 @@
               <span class="bar-name">${lname[r.name][0]}<small>${lname[r.name][1]}</small></span>
               <div class="bar-pair">
                 <i class="hb std" style="--w:${(100 * r.dense.nj / max).toFixed(1)}%" data-tip="${r.name}, dense: ${r.dense.p_mw.toFixed(3)} mW × ${int(r.dense.cycles)} cycles = ${r.dense.nj.toFixed(2)} nJ (Vivado report, ${r.dense.src})"><em>${int(r.dense.nj)}</em></i>
-                <i class="hb ours" style="--w:${(100 * r.s24.nj / max).toFixed(1)}%" data-tip="${r.name}, 2:4: ${r.s24.p_mw.toFixed(3)} mW × ${int(r.s24.cycles)} cycles = ${r.s24.nj.toFixed(2)} nJ, ${sgn(r.d_pct, 1)}% raw (Vivado report, ${r.s24.src})"><em>${int(r.s24.nj)} · ${sgn(r.d_pct, 1)}% raw</em></i>
+                <i class="hb ours" style="--w:${(100 * r.s24.nj / max).toFixed(1)}%" data-tip="${r.name}, 2:4: ${r.s24.p_mw.toFixed(3)} mW × ${int(r.s24.cycles)} cycles = ${r.s24.nj.toFixed(2)} nJ, ${sgn(r.d_pct, 1)}% (Vivado report, ${r.s24.src})"><em>${int(r.s24.nj)} · ${sgn(r.d_pct, 1)}%</em></i>
               </div>
             </div>`).join("")}
         </div>
+        <p class="ch-note cnn-c1">conv1 is not pruned (same ${int(en.layers[0].s24.cycles)} cycles in both), but the 2:4 build's larger clock tree runs during it, so it costs ${sgn(en.layers[0].d_pct, 1)}% there. ${tag("vivado", en.layers[0].table_src)}</p>
         <table class="cnn-tab">
-          <thead><tr><th scope="col">2:4 vs dense</th><th scope="col">Raw</th><th scope="col"></th><th scope="col">Same clock</th><th scope="col"></th></tr></thead>
-          <tbody>${en.layers.map(r => { const a = adj.layers[r.name]; return `<tr><th scope="row">${r.name}</th><td>${sgn(r.d_pct, 1)}%</td><td>${tag("vivado", r.table_src)}</td><td><b>${sgn(a.d_pct, 1)}%</b></td><td>${tag("computed", a.src)}</td></tr>`; }).join("")}
-            <tr><th scope="row">Whole CNN</th><td>${sgn(en.total.d_pct, 1)}%</td><td>${tag("vivado", en.total.src)}</td><td><b>${sgn(adj.total_dyn.d_pct, 1)}%</b></td><td>${tag("computed", adj.total_dyn.src)}</td></tr></tbody>
+          <thead><tr><th scope="col">2:4 vs dense</th><th scope="col">Dynamic energy</th><th scope="col"></th></tr></thead>
+          <tbody>${en.layers.map(r => `<tr><th scope="row">${r.name}</th><td><b>${sgn(r.d_pct, 1)}%</b></td><td>${tag("computed", "2:4 / dense - 1 on the Vivado layer energies; " + r.table_src)}</td></tr>`).join("")}
+            <tr><th scope="row">Whole CNN</th><td><b>${sgn(en.total.d_pct, 1)}%</b></td><td>${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)}</td></tr></tbody>
         </table>
         <p class="ch-note">Total: dense ${en.total.dense.toFixed(2)} nJ, 2:4 ${en.total.s24.toFixed(2)} nJ ${tag("vivado", en.total.src)}.
-          Vivado power estimate from a timing simulation (wire delays, glitches included) of routed out-of-context builds of the same CNN RTL,
-          one per model, not of the board bitstream; mean over 20 images, 100 MHz. "Same clock power" gives the 2:4 build the dense build's clock-tree power.
+          Vivado power estimate from a timing simulation (wire delays, glitches included) of ${en.build},
+          not of the board bitstream; mean over 20 images, 100 MHz.
           The Basys&#8209;3 has no power sensor, so none of these energy numbers is measured on the board.</p>
         <table class="cnn-tab">
           <thead><tr><th scope="col"></th><th scope="col">Dense</th><th scope="col">2:4</th><th scope="col"></th></tr></thead>
@@ -237,7 +237,7 @@
 
   // ---------------------------------------------------------------- "See it in Vivado" drawer
   function vivadoSteps(hw) {
-    const src = [hw.stagec && "results/evidence/stagec_step*", hw.stagec && "results/evidence/clock_adjusted_energy.md"].filter(Boolean);
+    const src = [hw.stagec && "results/evidence/stagec_step*", hw.stagec && "results/evidence/stagec_power_mc/", hw.stagec && "results/evidence/stagec_power_matched_clock.md"].filter(Boolean);
     return `
       <div class="viv" id="viv" hidden>
         <div class="viv-card" role="dialog" aria-modal="true" aria-labelledby="viv-t">
@@ -251,10 +251,9 @@
             <li><span><b>Reports \u2192 Timing \u2192 Report Timing Summary</b>: the worst slack matches the Timing tab.
                 <b>Reports \u2192 Report Utilization</b>: the counts match the Area tab. <b>Window \u2192 Device</b> shows where it sits on the chip.</span></li>
             <li><span>Whole CNN: every number on the Whole CNN tab names its log line (hover the badge: measured on the board, Vivado report, simulation or computed); the copies are in <code>results/evidence/</code>.</span></li>
-            <li><span>Energy: the Vivado power reports of the routed out-of-context builds, one per model, are in
-                <code>results/evidence/stagec_step6p_power_m1</code> (dense) and <code>_m2</code> (2:4); the summary is
-                <code>results/evidence/stagec_step6p_summary.log</code> and the same-clock-power calculation
-                <code>results/evidence/clock_adjusted_energy.md</code>.</span></li>
+            <li><span>Energy: the routed out-of-context builds, one per model, each with one global clock buffer (BUFG). Their logs,
+                clock reports and a sample power report per model are in <code>results/evidence/stagec_power_mc/</code>
+                (summary: <code>summary.log</code>); the write-up is <code>results/evidence/stagec_power_matched_clock.md</code>.</span></li>
           </ol>
           <p class="viv-src">This page was built from ${src.map(s => `<code>${s}</code>`).join(", ") || "the Vivado logs"} on ${hw.generated}.
              After a new Vivado run, update it with <code>python scripts/export_dash.py</code>.</p>
@@ -278,9 +277,9 @@
       }
       F = facts(hw);
       if (!TABS.some(t => t[0] === tab)) tab = "cnn";
-      const adj = F.sc && F.sc.energy && F.sc.energy.adjusted, ce = adj ? adj.total_dyn.d_pct : null;
+      const en0 = F.sc && F.sc.energy, ce = en0 ? en0.total.d_pct : null;
       const head = ce != null
-        ? `Whole CNN verified on the Basys 3, bit-exact.<br><span>${(-ce).toFixed(1)}% less energy from sparsity.</span>`
+        ? `Whole CNN verified on the Basys 3, bit-exact.<br><span>${(-ce).toFixed(1)}% less energy per inference.</span>`
         : `Whole CNN on the Basys 3.`;
       return `
       <section class="page hw" aria-labelledby="hw-title">
@@ -288,7 +287,7 @@
           <div>
             <p class="kicker">Whole CNN \u00b7 after place and route \u00b7 ${hw.device} \u00b7 every number marked: measured on the board, Vivado report, simulation, computed or design</p>
             <h1 class="hw-title" id="hw-title">${head}</h1>
-            ${ce != null ? `<p class="hw-lead">${(-ce).toFixed(1)}% ${tag("computed", adj.how + "; " + adj.total_dyn.src)} is computed from the Vivado power estimate with the same clock power for both (raw ${sgn(F.sc.energy.computed.raw_d_pct, 1)}% ${tag("vivado", F.sc.energy.total.src)}), not measured on the board.</p>` : ""}
+            ${ce != null ? `<p class="hw-lead">${(-ce).toFixed(1)}% ${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + en0.total.src)} is computed from the Vivado power estimate (${int(en0.total.dense)} vs ${int(en0.total.s24)} nJ ${tag("vivado", en0.total.src)}), both builds with a real clock buffer, not measured on the board; ${sgn(en0.computed.with_static.d_pct, 1)}% including static power.</p>` : ""}
           </div>
           <button class="btn btn-ghost btn-sm" id="hw-viv" type="button">See it in Vivado<span class="pulse"></span></button>
         </div>

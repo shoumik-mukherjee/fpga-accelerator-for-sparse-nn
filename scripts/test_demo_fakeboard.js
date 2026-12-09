@@ -13,6 +13,7 @@ const cp = require("child_process"), fs = require("fs"), path = require("path"),
 const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const URL0 = "file:///" + path.resolve(__dirname, "..", "dashboard", "index.html").replace(/\\/g, "/");
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const SLOW = Number(process.env.SLOW || 1);
 let fails = 0, passes = 0;
 const report = (name, ok, info) => { ok ? passes++ : fails++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${info}`); };
 
@@ -41,7 +42,7 @@ async function launch({ w = 1280, h = 800, reduce = false } = {}) {
   if (reduce) await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   const b = {
     logs,
-    async go(url, wait = 2500) { await send("Page.navigate", { url }); await sleep(wait); },
+    async go(url, wait = 2500) { await send("Page.navigate", { url }); await sleep(wait * SLOW); },   // $env:SLOW stretches page loads on a busy machine
     async eval(expr) { const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error("eval: " + (r.exceptionDetails.exception || {}).description); return r.result.value; },
     async key(key) { for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode: key === "Escape" ? 27 : 13 }); },

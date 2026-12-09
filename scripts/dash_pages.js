@@ -1,5 +1,6 @@
 // Dashboard page pass in headless Edge: every page / tab / step at one size; screenshots + layout checks + console errors.
-// Usage (PowerShell): $env:W=1280; $env:H=800; node scripts/dash_pages.js   ($env:RED=1 for reduced motion, $env:DIR for the shot folder)
+// Usage (PowerShell): $env:W=1280; $env:H=800; node scripts/dash_pages.js   ($env:RED=1 for reduced motion, $env:DIR for the shot folder,
+//   $env:SLOW=2 doubles every wait on a busy machine)
 // Prints {"tag", "problems": []}; exit code 1 if any problem.
 const { launch } = require("./dash_cdp.js");
 const path = require("path");
@@ -26,6 +27,9 @@ const CHECK = `(() => { const out = [], vw = innerWidth;
 async function check(b, name) { const p = await b.eval(CHECK); p.forEach(x => problems.push(`${TAG} ${name}: ${x}`)); }
 (async () => {
   const b = await launch({ w: W, h: H, flags: FL });
+  // $env:SLOW=<factor> stretches every wait (busy machine: page transitions slower than the default waits)
+  const SLOW = Number(process.env.SLOW || 1);
+  if (SLOW !== 1) { const s0 = b.sleep, g0 = b.go; b.sleep = (ms) => s0(ms * SLOW); b.go = (u, w = 500) => g0(u, w * SLOW); }
   if (RED) await b.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   const shot = async (n) => b.shot(`${DIR}/${TAG}_${n}.png`);
   // welcome

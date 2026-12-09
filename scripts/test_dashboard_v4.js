@@ -10,12 +10,14 @@
 //              reply and a corrupted-checksum reply are rejected
 // 5. selftest: GKCNN.selfTest(GK_MODEL, GK_SELFTEST) must be 64/64 (same call as dashboard/selftest.html)
 // 7. wording : demo.js reveal ("Same answer." only when pred_d == pred_s; "The simulation read" for sim results) and
-//              hardware.js labels (computed 25.6 % as a Vivado estimate, board verification tagged, no stale Stage-B note)
+//              hardware.js labels (computed 23.9 % matched-clock figure as a Vivado estimate, board verification tagged, no stale Stage-B note)
 // 6. browser path with a mocked Web Serial port (fake board): connect() by version (3, 4, 5), classifyPixels() on all 20
 //    stored images through the real expect()/marker/checksum code, a dropped-byte reply, and protocol mismatches
 // 12. whole-CNN only: every page shown on screen (Guide/Welcome source, Demo render + simulation and v4 reveals, Hardware
 //     title + every tab, How it works, Pipeline) has the current whole-CNN figures and none of the old FC-only / core-only
-//     ones (1227, 630 cycles, 48.7%, 30.3%, 1.377, 88 vs 91, 23.0%, "No accuracy lost", basys3_demo.bit). v3 reveals exempt.
+//     ones (1227, 630 cycles, 48.7%, 30.3%, 1.377, 88 vs 91, 23.0%, "No accuracy lost", basys3_demo.bit), and none of the
+//     superseded unmatched-clock / clock-adjusted energy figures (43.3%, 25.6%, 18.0%, -0.5/-42.2/-46.5%, 14,563, 8,251,
+//     "same clock power", "clock-adjusted", x0.886 / x0.744). v3 reveals exempt.
 // 11. how step 01: "How it works" step 01 says "784 pixels" and none of the v3 phrases ("comes in Phase 3", "in this
 //     browser", "400 numbers over USB"); HOW_JS=<path> checks another how.js
 "use strict";
@@ -231,7 +233,7 @@ function wordingTests() {
   }
   const head = ctx.GKHWPAGE.render().replace(/\s+/g, " "), panel = ctx.GKHWPAGE.cnnPanelHTML().replace(/\s+/g, " ");
   const hwWant = [
-    ["headline", head, ["Whole CNN verified on the Basys 3, bit-exact.", "25.6% less energy from sparsity", "is computed from the Vivado power estimate", "not measured on the board", "every energy figure is a Vivado power estimate"], ["energy is measured in Vivado", "Basys 3, same answer", "37.6%"]],
+    ["headline", head, ["Whole CNN verified on the Basys 3, bit-exact.", "23.9% less energy per inference.", "real clock buffer", "is computed from the Vivado power estimate", "not measured on the board", "every energy figure is a Vivado power estimate"], ["energy is measured in Vivado", "Basys 3, same answer", "37.6%"]],
     ["cnn tab", panel, ["a Vivado power estimate from simulated activity, not measured on the board", "Bit-exact in simulation", "Verified on the Basys 3: 20/20 stored images, 800 scores bit-exact over UART", "measured on the board", "bringup_step18_uart_frames_rerun.log", "Latency, one model alone", "68,973 cycles", "61,376 cycles", "detects the bitstream"], ["still runs the Stage B bitstream", "Latency, one inference"]],
   ];
   for (const [name, h, has, not] of hwWant) {
@@ -365,12 +367,17 @@ try { step01Tests(); } catch (e) { fails++; console.log("FAIL  step 01 tests thr
 const STALE = [[/\b1,?227\b/, "1227"], [/\b630\b/, "630 (cycles)"], [/48\.7\s*%/, "48.7%"], [/30\.3\s*%/, "30.3%"], [/\b1\.377\b/, "1.377"],
                [/88 vs 91/, "88 vs 91"], [/23\.0\s*%/, "23.0%"], [/No accuracy lost/i, "No accuracy lost"], [/costs no accuracy/i, "costs no accuracy"],
                [/basys3_demo\.bit/, "basys3_demo.bit"], [/×1\.36|×0\.51|×0\.70\b/, "old FC power/time/energy ratios"], [/FC layer \(Phase I\/II\)/, "FC tab"],
-               [/167 MHz|Stage B board/, "core-only timing / Stage B rows"]];
+               [/167 MHz|Stage B board/, "core-only timing / Stage B rows"],
+               // superseded step-6p energy (unbuffered, unrouted clock; hand clock adjustment): stagec_power_matched_clock.md replaces it
+               [/43\.3\s*%/, "43.3%"], [/25\.6\s*%/, "25.6%"], [/18\.0\s*%/, "18.0%"], [/[−-]0\.5\s*%/, "-0.5%"], [/42\.2\s*%/, "42.2%"],
+               [/46\.5\s*%/, "46.5%"], [/\b14,?563\b/, "14,563"], [/\b8,?251\b|\b8,?250\.7/, "8,251"], [/same clock power/i, "same clock power"],
+               [/clock[- ]adjusted/i, "clock-adjusted"], [/×0\.886|×0\.744/, "old clock-adjusted ratios"], [/equal clock power/i, "equal clock power"]];
 const staleIn = (html) => { const t = html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;/g, " "); return STALE.filter(([rx]) => rx.test(t)).map(x => x[1]); };
 function wholeCnnTests() {
   // 12a. the check itself
   report("stale check self-test", staleIn("<p>1227 vs 630 cycles</p>").join() === "1227,630 (cycles)" && staleIn("<p>68,973 cycles, 30.5 of 50</p>").length === 0 &&
-         staleIn("<p>−30.3%</p>").length === 1, "flags 1227/630/30.3%, ignores 68,973 and 30.5");
+         staleIn("<p>−30.3%</p>").length === 1 && staleIn("<p>−25.6% same clock power, 14,563 nJ</p>").length === 3 &&
+         staleIn("<p>−23.9%, −16.9%, 10,466 vs 7,970 nJ</p>").length === 0, "flags 1227/630/30.3% and 25.6%/same clock power/14,563, ignores 68,973, 30.5, 23.9%");
   const ctx = { matchMedia: () => ({ matches: true }), sessionStorage: { getItem: () => null, setItem() {} },
                 GKICONS: { icon: (n) => n }, GKCNN: CNN, GKBOARD: null };
   ctx.window = ctx; vm.createContext(ctx);
@@ -394,18 +401,20 @@ function wholeCnnTests() {
   // 12b. the current figures are there (text without tags, minus sign U+2212)
   const txt = (h) => h.replace(/<[^>]*>/g, " ").replace(/&minus;/g, "−").replace(/&rarr;/g, "→").replace(/&#8209;/g, "-").replace(/\s+/g, " ");
   const want = {
-    "hardware cnn": ["−25.6", "−18.0%", "−24.5% raw", "−55.8% raw", "−59.5% raw", "−0.5%", "−42.2%", "−46.5%", "−43.3%", "out-of-context", "one per model", "not of the board bitstream"],
+    "hardware cnn": ["−23.9%", "−16.9%", "+7.4%", "−42.8%", "−46.7%", "10,466 vs 7,970 nJ", "3,981", "4,277", "6,088", "3,481", "396", "211",
+                     "real clock buffer", "conv1 is not pruned", "larger clock tree runs during it", "4.10 mW dense, 5.65 mW 2:4", "out-of-context", "one per model", "not of the board bitstream"],
     "hardware area": ["8.6", "1,797 of 20,800", "1,939 of 41,600", "18 of 90", "30.5 of 50", "both models"],
     "hardware timing": ["+1.314", "+0.036 ns", "0 of 6,715", "100 MHz"],
     "hardware accuracy": ["94.45", "94.64%", "Only 0.19 points lower", "97.83%", "97.58%", "separate network, not on the board"],
-    "hardware title": ["25.6% less energy", "same clock power", "out-of-context builds of the same CNN RTL, one per model"],
+    "hardware title": ["23.9% less energy per inference.", "real clock buffer", "−16.9% including static power", "out-of-context builds of the same CNN RTL, one per model"],
+    "pipeline step 8": ["3,981 vs 4,277 nJ", "−23.9%", "−16.9%", "real clock buffer"],
     "how it works": ["Every drawing takes a lot of multiply-adds", "171,872", "48,672", "115,200", "8,000", "Most of them are in the second filter layer, conv2.",
                      "conv2 and fc", "94.45%", "94.64%", "Fewer clock cycles", "47,325", "39,728", "−16.1%", "29.6% fewer cycles", "25,676 → 18,079",
-                     "68,973", "61,376", "−11.0%", "×0.886", "×0.839", "×0.744", "−25.6% per drawing", "draws less power", "finishes sooner",
+                     "68,973", "61,376", "−11.0%", "×0.907", "×0.839", "×0.761", "−23.9% per drawing", "22.1 → 20.1 mW", "47,325 → 39,728 cycles", "real clock buffer", "draws less power", "finishes sooner",
                      "an earlier test of the fc cores alone", "22% more logic", "2.3–3.1% more energy"],
     "welcome+guide (app.js source)": ["scripts/board_up.py", "BOARD READY (version 04, 20 classes)", "RACE = { d: 68973, s: 61376", "both models sharing the board", "mtag board"],
   };
-  const notWant = { "how it works": ["×1.36", "×0.51", "×0.70", "3.4%", "half the cycles"], "hardware title": ["same design that runs on the board"],
+  const notWant = { "how it works": ["×1.36", "×0.51", "×0.70", "×0.886", "×0.744", "3.4%", "half the cycles", "same clock power"], "hardware title": ["same design that runs on the board"],
                     "hardware cnn": ["Phase I/II", "same design that runs on the board"], "hardware area": ["under 15%", "Stage B"], "hardware accuracy": ["No accuracy lost", "costs no accuracy"] };
   for (const [n, has] of Object.entries(want)) {
     const t = n.includes("source") ? views[n] : txt(views[n]);
@@ -413,15 +422,24 @@ function wholeCnnTests() {
     report("current figures " + n, !miss.length && !extra.length, miss.length || extra.length ? `missing ${JSON.stringify(miss)} unexpected ${JSON.stringify(extra)}` : `has ${has.length}, none of ${(notWant[n] || []).length} old`);
   }
   // 12c. every new figure is backed by evidence lines
-  const hw = ctx.GK_HW, adj = hw.stagec.energy.adjusted;
+  const hw = ctx.GK_HW, en = hw.stagec.energy, rt = en.computed.ratio;
   const line = (f, n) => fs.readFileSync(P(...f.split("/")), "utf8").split(/\r?\n/)[n - 1] || "";
   const at = (src) => { const m = src.match(/^(.*):(\d+)$/); return m ? line(m[1], Number(m[2])) : ""; };
-  const ok = at(adj.total_dyn.src).includes("**-25.6%**") && at(adj.with_static.src).includes("**-18.0%**") && at(adj.layers.fc.src).includes("**-46.5%**") &&
-             at(adj.power_src).includes("x0.886") && at(adj.time_src).includes("x0.839") && at(adj.energy_src).includes("x0.744") &&
+  // step 06 ratios recomputed here from the evidence lines: power = (E / cycles) ratio, time = cycles ratio, energy = E ratio
+  const eL = en.layers.map(r => ["dense", "s24"].map(k => at(r[k].src).match(/x\s+(\d+) cycles\s+->\s+E\s+([\d.]+) nJ/)));
+  const sum = (j, g) => eL.reduce((a, r) => a + Number(r[j][g]), 0);
+  const cD = sum(0, 1), cS = sum(1, 1), eD = sum(0, 2), eS = sum(1, 2);
+  const near = (a, b) => Math.abs(a - b) < 1e-4, nearNJ = (a, b) => Math.abs(a - b) < 0.02;   // layer nJ are rounded to 0.01
+  const ratiosOk = cD === 47325 && cS === 39728 && nearNJ(eD, en.total.dense) && nearNJ(eS, en.total.s24) &&
+                   near(rt.time_x, cS / cD) && near(rt.energy_x, eS / eD) && near(rt.power_x, (eS / cS) / (eD / cD)) &&
+                   Math.abs(rt.power_x * rt.time_x - rt.energy_x) < 1e-9 && rt.power_x < 1 && rt.time_x < 1;
+  const ok = en.total.src.startsWith("results/evidence/stagec_power_mc/") && /TOTAL\s+dense 10465\.98\s+2:4\s+7969\.79\s+-23\.9%/.test(at(en.total.src)) &&
+             /fc\s+dense\s+396\.42\s+2:4\s+211\.23\s+-46\.7%/.test(at(en.layers[2].table_src)) && /conv1\s+dense\s+3981\.25\s+2:4\s+4277\.30\s+\+7\.4%/.test(at(en.layers[0].table_src)) &&
+             at(en.static.dense.src).includes("0.078") && at(en.static.s24.src).includes("0.079") && Math.abs(en.computed.with_static.d_pct + 16.94) < 0.01 && ratiosOk &&
              at(hw.accuracy.src.mix20).includes("dense 94.64%   2:4 94.45%") && at(hw.accuracy.src.mnist).includes("dense 97.58%   2:4 97.83%") &&
              at(hw.gating.lut_src).includes("+22.0%") && at(hw.stagec.board.timing_src).includes("1.314") && /\b6715\b/.test(at(hw.stagec.board.timing_src)) &&
              at(hw.stagec.board.lut.src).includes("1797") && at(hw.stagec.pruned_cycles.src).includes("MODE=1: 21649") && hw.gating.energy_src === "results/evidence/power_cnn.log:2806-2810";
-  report("new figures cite evidence", ok, `adjusted ${adj.total_dyn.src}, static ${adj.with_static.src}, accuracy ${hw.accuracy.src.mix20} + ${hw.accuracy.src.mnist}, gating ${hw.gating.energy_src}`);
+  report("new figures cite evidence", ok, `energy ${en.total.src}, static ${en.static.dense.src}, ratios power ×${rt.power_x.toFixed(4)} time ×${rt.time_x.toFixed(4)} energy ×${rt.energy_x.toFixed(4)} (ok=${ratiosOk}), accuracy ${hw.accuracy.src.mix20} + ${hw.accuracy.src.mnist}, gating ${hw.gating.energy_src}`);
 }
 try { wholeCnnTests(); } catch (e) { fails++; console.log("FAIL  whole-CNN tests threw: " + e.stack); }
 

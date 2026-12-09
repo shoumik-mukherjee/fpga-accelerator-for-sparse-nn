@@ -243,9 +243,9 @@
        from ${brd(int(br.cyc_d) + " / " + int(br.cyc_s) + " cycles", "results/evidence/bringup_step18_uart_frames_rerun.log:4 (img0 over UART: pred 0/0, cyc 68973/61376; UTF-16); same in simulation " + br.src)} on the board, which include one more conv1
        (${cp("+" + int(br.extra), "board cycles " + br.cyc_d + " − one-model latency " + sc.latency.dense.cycles + " (" + sc.latency.dense.src + ")")}) because the dense core runs conv1 for both models.`,
       `Dynamic energy per inference (Vivado power estimate) ${tag("vivado", L[0].table_src + ".." + L[2].table_src)}: conv1 ${int(L[0].dense.nj)} vs ${int(L[0].s24.nj)} nJ,
-       conv2 ${int(L[1].dense.nj)} vs ${int(L[1].s24.nj)}, fc ${int(L[2].dense.nj)} vs ${int(L[2].s24.nj)}; raw total ${viv(sgnPct(c.raw_d_pct), en.total.src)}.
-       From sparsity alone, with equal clock power: about ${cp(sgnPct(c.equal_clock.d_pct), c.equal_clock.how)};
-       including static power, same clock power for both ${cp(sgnPct(en.adjusted.with_static.d_pct), en.adjusted.how + "; " + en.adjusted.with_static.src)}.`
+       conv2 ${int(L[1].dense.nj)} vs ${int(L[1].s24.nj)}, fc ${int(L[2].dense.nj)} vs ${int(L[2].s24.nj)}; both builds with a real clock buffer.
+       Whole CNN ${cp(sgnPct(en.total.d_pct), "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)};
+       including static power ${cp(sgnPct(c.with_static.d_pct), c.with_static.how + "; static: " + en.static.dense.src + ", " + en.static.s24.src)}.`
     ][i];
   }
 
@@ -467,10 +467,9 @@
       });
       const tg = sub(p, .72, .8), hg = sub(p, .82, .9), en = D.sc.energy, c = en.computed;
       E.tot.style.opacity = tg; E.head.style.opacity = hg;
-      E.tot.innerHTML = `Total: dense <b>${int(en.total.dense)}</b> nJ, 2:4 <b>${int(en.total.s24)}</b> nJ · raw ${sgnPct(c.raw_d_pct)} ${tag("vivado", en.total.src)}`;
-      E.head.innerHTML = `<b>${sgnPct(c.equal_clock.d_pct)}</b><span>from sparsity alone (equal clock power) ${tag("computed", c.equal_clock.how)}<br>
-        <small>Clock-tree power differs per build: ${en.clock_caveat.dense_mw.toFixed(1)} vs ${en.clock_caveat.s24_mw.toFixed(1)} mW ${tag("vivado", en.clock_caveat.src)};
-        incl. static power, same clock power ${sgnPct(en.adjusted.with_static.d_pct)} ${tag("computed", en.adjusted.how + "; " + en.adjusted.with_static.src)}</small></span>`;
+      E.tot.innerHTML = `Total: dense <b>${int(en.total.dense)}</b> nJ, 2:4 <b>${int(en.total.s24)}</b> nJ ${tag("vivado", en.total.src)}`;
+      E.head.innerHTML = `<b>${sgnPct(en.total.d_pct)}</b><span>dynamic energy per inference, 2:4 vs dense ${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)}<br>
+        <small>Both builds with a real clock buffer; including static power ${sgnPct(c.with_static.d_pct)} ${tag("computed", c.with_static.how + "; static: " + en.static.dense.src + ", " + en.static.s24.src)}</small></span>`;
     }
   };
   // energy particles: dots flowing into the growing bars (positions are a pure function of the phase)

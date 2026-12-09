@@ -36,7 +36,7 @@
       n.lat = sc.latency; n.pruned = sc.pruned_cycles;
       CYC = { dense: sc.latency.dense.cycles, sparse: sc.latency.s24.cycles };
     }
-    if (sc && sc.energy && sc.energy.adjusted) n.adj = sc.energy.adjusted;
+    if (sc && sc.energy && sc.energy.computed && sc.energy.computed.ratio) n.en = sc.energy;
     if (hw.gating) n.gate = hw.gating;
     if (hw.accuracy) n.acc = hw.accuracy;
     return n;
@@ -104,16 +104,17 @@
       </div>`;
     },
     energy(n) {
-      if (!n.adj) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the Vivado energy estimate here.</p>`;
-      const a = n.adj;
+      if (!n.en) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the Vivado energy estimate here.</p>`;
+      const a = n.en.computed.ratio, t = n.en.total;
       return `<div class="eq how-eq">
         <div class="eq-t"><span>Power</span><b>×${a.power_x.toFixed(3)}</b><small>draws less</small></div>
         <div class="eq-op" aria-hidden="true">×</div>
         <div class="eq-t"><span>Time</span><b>×${a.time_x.toFixed(3)}</b><small>finishes sooner</small></div>
         <div class="eq-op" aria-hidden="true">=</div>
-        <div class="eq-t gold"><span>Energy</span><b>×${a.energy_x.toFixed(3)}</b><small>${sgn(a.total_dyn.d_pct, 1)}% per drawing</small></div>
+        <div class="eq-t gold"><span>Energy</span><b>×${a.energy_x.toFixed(3)}</b><small>${sgn(t.d_pct, 1)}% per drawing</small></div>
       </div>
-      <p class="grp-cap">Whole CNN, one model alone, same clock power for both designs ${tag("computed", a.how + "; " + a.power_src + ", " + a.time_src + ", " + a.energy_src)}</p>`;
+      <p class="grp-cap">Whole CNN, one model alone, both builds with a real clock buffer: ${a.p_dense_mw.toFixed(1)} → ${a.p_s24_mw.toFixed(1)} mW average dynamic power,
+        ${int(a.cycles.dense)} → ${int(a.cycles.s24)} cycles ${tag("computed", a.how + "; " + t.src + "; " + n.en.layers.map(r => r.dense.src + ", " + r.s24.src).join(", "))}</p>`;
     }
   };
 
@@ -145,8 +146,8 @@
         ${(-prPct).toFixed(1)}% fewer cycles (${int(pr.dense)} → ${int(pr.s24)} ${tag("computed", pr.how + "; " + pr.src)}).` : ""}`],
       ["energy", "Less energy for every drawing",
        `Energy is power times time. The 2:4 design draws less power while it runs and also finishes sooner, so each drawing
-        costs less energy. Computed from Vivado's power estimate after place and route, with real wire delays and the same clock power
-        for both designs; the board has no power sensor.`, gate]
+        costs less energy. Computed from Vivado's power estimate after place and route, with real wire delays and a real clock
+        buffer in both designs; the board has no power sensor.`, gate]
     ];
   }
 

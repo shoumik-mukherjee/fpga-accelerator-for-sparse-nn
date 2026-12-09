@@ -201,66 +201,53 @@ def parse_stagec():
     m, s = grab([EV + "/stagec_step6_timing.rpt"], r"^\s*([-\d.]+)\s+([-\d.]+)\s+(\d+)\s+(\d+)\s+([-\d.]+)\s+([-\d.]+)\s+(\d+)\s+(\d+)")
     b["wns"], b["whs"], b["failing"], b["endpoints"], b["timing_src"] = float(m.group(1)), float(m.group(5)), int(m.group(3)), int(m.group(4)), s
     sc["board"] = b
-    # 4. dynamic energy per layer (SDF timing simulation, glitches included, mean over 20 images)
-    sm = EV + "/stagec_step6p_summary.log"
+    # 4. dynamic energy per layer, matched-clock rerun of step 6p (both builds with one BUFG, scripts/power_stagec_mc.tcl;
+    # SDF timing simulation, glitches included, mean over 20 images); see results/evidence/stagec_power_matched_clock.md
+    MC = EV + "/stagec_power_mc"
+    sm = MC + "/summary.log"
     layers = []
     for L in ("conv1", "conv2", "fc"):
         row = {"name": L}
         for mode, key in ((1, "dense"), (2, "s24")):
             m, s = grab([sm], r"MODE=%d %s\s+P\s+([\d.]+) mW\s+x\s+(\d+) cycles\s+->\s+E\s+([\d.]+) nJ" % (mode, L))
-            m2, s2 = grab([sm], r"^\s*MODE=%d %s\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*$" % (mode, L))
+            m2, s2 = grab([sm], r"^\s*MODE=%d %s\s+([\d.]+)\s+\(\s*([\d.]+)\)\s*$" % (mode, L))   # C5: mean Clocks row
             row[key] = {"p_mw": float(m.group(1)), "cycles": int(m.group(2)), "nj": float(m.group(3)), "src": s,
-                        "clocks_mw": float(m2.group(2)), "clocks_src": s2}
+                        "clocks_mw": float(m2.group(1)), "clocks_src": s2}
         m, s = grab([sm], r"^\s*%s\s+dense\s+([\d.]+)\s+2:4\s+([\d.]+)\s+([-+\d.]+)%%" % L)
         row["d_pct"], row["table_src"] = float(m.group(3)), s
         layers.append(row)
     m, s = grab([sm], r"TOTAL\s+dense\s+([\d.]+)\s+2:4\s+([\d.]+)\s+([-+\d.]+)%")
-    en = {"layers": layers, "total": {"dense": float(m.group(1)), "s24": float(m.group(2)), "d_pct": float(m.group(3)), "src": s}}
-    # static power from the Vivado power reports (img0 conv1 of each model; same value in every report of a model)
+    en = {"layers": layers, "total": {"dense": float(m.group(1)), "s24": float(m.group(2)), "d_pct": float(m.group(3)), "src": s},
+          "doc": "results/evidence/stagec_power_matched_clock.md",
+          "build": "routed out-of-context builds of the same CNN RTL, one per model, each with one global clock buffer (BUFG)"}
+    # static power from the Vivado power reports (img0 conv2 of each model; same value in all 60 SDF reports of a model)
     st = {}
     for mode, key in ((1, "dense"), (2, "s24")):
-        m, s = grab([EV + "/stagec_step6p_power_m%d/m%d_sdf_img0_conv1_power.rpt" % (mode, mode)], r"Device Static \(W\)\s*\|\s*([\d.]+)")
+        m, s = grab([MC + "/m%d_sdf_img0_conv2_power.rpt" % mode], r"Device Static \(W\)\s*\|\s*([\d.]+)")
         st[key] = {"mw": 1000.0 * float(m.group(1)), "src": s}
     en["static"] = st
-    # computed (from the values above): (a) equal clock power: give every 2:4 layer the dense design's clock-tree
-    # power (the 2:4 build's clock tree draws less, which is a build difference, not sparsity); (b) total incl. static
+    # cycles per model = sum of the three layer windows (SIMULATION, same windows as the energy lines)
+    cyc = {k: sum(r[k]["cycles"] for r in layers) for k in ("dense", "s24")}
     T = sc["clock_ns"] * 1e-3                                       # mW x cycles x ns = pJ; x1e-3 -> nJ
-    e2_eq = sum((r["s24"]["p_mw"] + r["dense"]["clocks_mw"] - r["s24"]["clocks_mw"]) * r["s24"]["cycles"] * T for r in layers)
     e1, e2 = en["total"]["dense"], en["total"]["s24"]
-    t1 = e1 + st["dense"]["mw"] * lat["dense"]["cycles"] * T
-    t2 = e2 + st["s24"]["mw"] * lat["s24"]["cycles"] * T
+    t1 = e1 + st["dense"]["mw"] * cyc["dense"] * T
+    t2 = e2 + st["s24"]["mw"] * cyc["s24"] * T
+    p1, p2 = e1 / (cyc["dense"] * T), e2 / (cyc["s24"] * T)         # average dynamic power, mW = nJ / (cycles x 10 ns)
     en["computed"] = {
-        "equal_clock": {"s24_nj": e2_eq, "d_pct": 100.0 * (e2_eq - e1) / e1,
-                        "how": "2:4 dynamic energy with each layer's clock power replaced by the dense design's (C4, img0), vs dense"},
         "with_static": {"dense_nj": t1, "s24_nj": t2, "d_pct": 100.0 * (t2 - t1) / t1,
-                        "how": "dynamic energy + device static power x latency, 2:4 vs dense"},
-        "raw_d_pct": 100.0 * (e2 - e1) / e1}
-    en["clock_caveat"] = {"dense_mw": layers[0]["dense"]["clocks_mw"], "s24_mw": layers[0]["s24"]["clocks_mw"],
-                          "src": layers[0]["dense"]["clocks_src"] + ", " + layers[0]["s24"]["clocks_src"]}
+                        "how": "dynamic energy + Device Static power x cycles x 10 ns, 2:4 vs dense (%.1f vs %.1f nJ)" % (t2, t1)},
+        "ratio": {"p_dense_mw": p1, "p_s24_mw": p2, "power_x": p2 / p1, "time_x": cyc["s24"] / cyc["dense"],
+                  "energy_x": e2 / e1, "cycles": cyc,
+                  "how": "power = energy / time (%.2f nJ / %d cycles = %.3f mW; %.2f nJ / %d cycles = %.3f mW); "
+                         "time = %d / %d cycles; energy = %.2f / %.2f nJ; power x time = energy"
+                         % (e1, cyc["dense"], p1, e2, cyc["s24"], p2, cyc["s24"], cyc["dense"], e2, e1)}}
+    assert abs(en["computed"]["ratio"]["power_x"] * en["computed"]["ratio"]["time_x"] - en["computed"]["ratio"]["energy_x"]) < 1e-9
+    en["clocks"] = {"dense_mw": layers[0]["dense"]["clocks_mw"], "s24_mw": layers[0]["s24"]["clocks_mw"],
+                    "src": layers[0]["dense"]["clocks_src"] + ", " + layers[0]["s24"]["clocks_src"]}
     sc["energy"] = en
     # Phase I/II result (FC layer only), kept as a separate line
     m, s = grab([EV + "/signoff.log", "vivado_nn24/signoff.log"], r"mean energy saving s24base vs fbase \(with glitches\):\s*([-+\d.]+)%")
     sc["fc_result"] = {"d_pct": float(m.group(1)), "src": s}
-    # clock-adjusted energy (scripts/clock_adjusted_energy.py): the 2:4 build is charged the dense build's clock power
-    # per layer (mean Clocks row over the 20 SDF images); the dashboard shows these, with the raw values beside them
-    ca = EV + "/clock_adjusted_energy.md"
-    adj = {"layers": {}}
-    for L in ("conv1", "conv2", "fc"):
-        m, s = grab([ca], r"^\|\s*%s\s*\|\s*[\d.]+\s*\|\s*[\d.]+\s*\|\s*([-+\d.]+)%%\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*\*\*([-+\d.]+)%%\*\*" % L)
-        adj["layers"][L] = {"raw_pct": float(m.group(1)), "p_adj_mw": float(m.group(2)), "nj": float(m.group(3)),
-                            "d_pct": float(m.group(4)), "src": s}
-    m, s = grab([ca], r"^\|\s*total dynamic\s*\|.*\*\*([-+\d.]+)%\*\*")
-    adj["total_dyn"] = {"d_pct": float(m.group(1)), "src": s}
-    m, s = grab([ca], r"^\|\s*total incl\. static\s*\|.*\|\s*([-+\d.]+)%\s*\|.*\*\*([-+\d.]+)%\*\*")
-    adj["with_static"] = {"raw_pct": float(m.group(1)), "d_pct": float(m.group(2)), "src": s}
-    m, s = grab([ca], r"power x([\d.]+)")
-    adj["power_x"], adj["power_src"] = float(m.group(1)), s
-    m, s = grab([ca], r"^- time: .* x([\d.]+)")
-    adj["time_x"], adj["time_src"] = float(m.group(1)), s
-    m, s = grab([ca], r"^- energy: x([\d.]+)")
-    adj["energy_x"], adj["energy_src"] = float(m.group(1)), s
-    adj["how"] = "2:4 build charged the dense build's clock power per layer (scripts/clock_adjusted_energy.py)"
-    en["adjusted"] = adj
     # cycles of the pruned layers (conv2 + fc) = latency - conv1 window (SIMULATION windows, step-6p summary)
     m, s = grab([sm], r"layer windows \(cycles, c1 c2 fc done\):.*MODE=1: (\d+) \d+ \d+ (\d+) \| MODE=2: (\d+) \d+ \d+ (\d+)")
     sc["pruned_cycles"] = {"dense": int(m.group(2)) - int(m.group(1)), "s24": int(m.group(4)) - int(m.group(3)),
@@ -421,9 +408,10 @@ def main():
               % (lat["dense"]["cycles"], lat["dense"]["ms"], lat["s24"]["cycles"], lat["s24"]["ms"]))
         for r in en["layers"]:
             print("  energy %-5s dense %8.2f nJ  2:4 %8.2f nJ  %+.1f%%" % (r["name"], r["dense"]["nj"], r["s24"]["nj"], r["d_pct"]))
-        print("  energy TOTAL dense %8.2f nJ  2:4 %8.2f nJ  %+.1f%% raw (%s)" % (en["total"]["dense"], en["total"]["s24"], en["total"]["d_pct"], en["total"]["src"]))
-        print("  computed: equal clock power %+.1f%%, total incl. static (%.0f/%.0f mW) %+.1f%%"
-              % (en["computed"]["equal_clock"]["d_pct"], en["static"]["dense"]["mw"], en["static"]["s24"]["mw"], en["computed"]["with_static"]["d_pct"]))
+        print("  energy TOTAL dense %8.2f nJ  2:4 %8.2f nJ  %+.1f%% matched clock (%s)" % (en["total"]["dense"], en["total"]["s24"], en["total"]["d_pct"], en["total"]["src"]))
+        r = en["computed"]["ratio"]
+        print("  computed: power x%.3f, time x%.3f, energy x%.3f; total incl. static (%.0f/%.0f mW) %+.1f%%"
+              % (r["power_x"], r["time_x"], r["energy_x"], en["static"]["dense"]["mw"], en["static"]["s24"]["mw"], en["computed"]["with_static"]["d_pct"]))
         print("  board design: %d LUTs, %d FFs, %d DSPs, %.1f BRAM, WNS %+.3f / WHS %+.3f ns"
               % (b["lut"]["used"], b["ff"]["used"], b["dsp"]["used"], b["bram"]["used"], b["wns"], b["whs"]))
     bt = hw.get("board_timing", {})
