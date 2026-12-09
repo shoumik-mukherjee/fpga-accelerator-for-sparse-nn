@@ -7,6 +7,19 @@ always-on design (`rtl_nn/accel_top.v`, with/without Phase-2 zero gating).
 Branch `el-phase3`, worktree `D:\Shoumik\wt-phase3` (main checkout: `D:\Shoumik\fpga-accelerator-for-sparse-nn`).
 
 ### Status and results
+**PHASE 3 COMPLETE (2026-12-09)**, pushed to origin `el-phase3`. Final energy figures, all with matched clock modelling
+(one BUFG in every out-of-context build; bit-exact simulation before every power number; VIVADO REPORT power, COMPUTED %):
+- Whole CNN (Stage C), 2:4 vs dense: dynamic energy per inference **-23.9%** (10465.98 vs 7969.79 nJ,
+  `results/evidence/stagec_power_mc/summary.log:406`), incl. static **-16.9%** (`results/evidence/stagec_power_matched_clock.md`).
+- FC layer, s24base vs fbase (SDF sign-off, mean of img0..4): **-30.8%** (`results/evidence/fc_power_mc/signoff.log:995`).
+- Clock-enable gating, same weights: **+1.7..+3.4%** more energy (pgated vs pbase, s24gated vs s24base,
+  `results/evidence/fc_power_matched_clock.md:67-68`): gating saves nothing, skipping work (2:4) does.
+- Dashboard v5 with the hologram replay of the board run (Demo), matched-clock figures only. Final check:
+  `results/evidence/final_check_phase3.log` (Node ALL PASS + selftest 64/64, Demo browser 21 PASS, regress -k nn 23/23,
+  verified modules unchanged since `dash-before-holo`).
+The older figures below (-30.3% FC, +2.3..+3.1% gating, -43.3% / -25.6% / -18.0% whole CNN) were made with an unbuffered,
+unrouted out-of-context clock and are superseded by the ones above; they are kept for the record.
+
 Done (from commit history): Step 3b 4-design flow (pbase / pgated / s24base / s24gated);
 Step 5 real INT8 MNIST CNN, FC layer on hardware; Step 6 SDF sign-off; Step 7 Stage A/B Basys-3 demo
 + USB-UART; 20-class demo network; Stage C (whole CNN on chip, `docs/STAGE_C_PLAN.md` option C);
