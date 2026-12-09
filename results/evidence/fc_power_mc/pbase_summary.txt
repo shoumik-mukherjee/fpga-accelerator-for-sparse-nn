@@ -1,0 +1,1 @@
+pbase accel_top GATE_EN=0 ADDR_W=10 LUT=108 FF=350 DSP=8 BRAM=4 WNS=1.202 WHS=0.081 period=6.0

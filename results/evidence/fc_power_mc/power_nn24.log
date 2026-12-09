@@ -1,0 +1,2313 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 01-oct-2027.
+#-----------------------------------------------------------
+# Vivado v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Wed Dec  9 20:23:44 2026
+# Process ID         : 18240
+# Current directory  : D:/Shoumik/wt-phase3
+# Command line       : vivado.exe -mode batch -nojournal -log build\fc_mc\power_nn24.log -source scripts\power_nn24_mc.tcl
+# Log file           : D:/Shoumik/wt-phase3/build/fc_mc/power_nn24.log
+# Journal file       : 
+# Running On         : LAPTOP-VM089JVN
+# Platform           : Windows 11
+# Operating System   : 26300
+# Processor Detail   : Intel(R) Core(TM) Ultra 5 125H
+# CPU Frequency      : 2995 MHz
+# CPU Physical cores : 14
+# CPU Logical cores  : 18
+# Host memory        : 16766 MB
+# Swap memory        : 15569 MB
+# Total Virtual      : 32335 MB
+# Available Virtual  : 13336 MB
+#-----------------------------------------------------------
+source {scripts\power_nn24_mc.tcl}
+# set out_dir build/fc_mc
+# set cnn_mode 0
+# if {[info exists argv]} { foreach a $argv { if {$a eq "cnn"} { set cnn_mode 1 } } }
+# source $out_dir/[expr {$cnn_mode ? "flow_nn24_cnn.cfg" : "flow_nn24.cfg"}]   
+## set period_ns 0.6
+## set impl_period_ns 6.0
+## set ref_ns 10.0
+## set scale 0.060000
+## set sparsities {0 25 50 75 90}
+## set len 512
+## set variants {pbase pgated s24base s24gated}
+## set impl_of {pbase pbase pgated pgated s24base s24base s24gated s24gated}
+# set strips   {tb_nn/dut tb_nn24/dut tb_nn tb_nn24 dut ""}
+# set min_match 90.0
+# set tj_c 40.0
+# set focus 50
+# set quant $scale
+# set eps 1e-6
+# set lowmatch 0
+# if {[info exists argv]} { foreach a $argv { if {$a eq "lowmatch"} { set lowmatch 1 } } }
+# array set ROW {Dyn {Dynamic (W)} Static {Device Static (W)} Clocks Clocks Logic {Slice Logic}
+#                Signals Signals BRAM {Block RAM} DSP DSPs}
+# proc parse_power {txt} {
+#     set d [dict create]
+#     foreach line [split $txt "\n"] {
+#         if {[regexp {^\|\s*([^|]+?)\s*\|\s*(<?)\s*([0-9]*\.?[0-9]+)\s*\|} $line -> n lt v]} {
+#             if {![dict exists $d $n]} { dict set d $n [list $v [expr {$lt eq "<"}]] }
+#         }
+#     }
+#     return $d
+# }
+# proc match_pct {txt} {
+#     if {[regexp {Design Nets Matched\s*\|\s*([0-9.]+)%} $txt -> p]} { return $p }
+#     return -1
+# }
+# proc apply_saif {saif strip} {
+#     reset_switching_activity -all
+#     if {$strip eq ""} { return [catch {read_saif $saif}] }
+#     return [catch {read_saif -strip_path $strip $saif}]
+# }
+# proc best_saif {saif strips} {
+#     set best -1.0; set bs ""
+#     foreach s $strips {
+#         if {[apply_saif $saif $s]} continue
+#         set p [match_pct [report_power -return_string]]
+#         puts "     strip '$s' -> $p%"
+#         if {$p > $best} { set best $p; set bs $s }
+#     }
+#     apply_saif $saif $bs
+#     return [list $best $bs]
+# }
+# proc dump_unannotated {tag} {
+#     global out_dir
+#     set f $out_dir/unannotated_${tag}.rpt
+#     if {[catch {report_switching_activity -list_not_annotated -file $f} e]} {
+#         puts "   note: report_switching_activity -list_not_annotated failed: $e  (see: report_switching_activity -help)"
+#         return
+#     }
+#     set fh [open $f r]; set t [read $fh]; close $fh
+#     puts "   unannotated nets listed in $f; first lines:"
+#     puts [join [lrange [split $t "\n"] 0 40] "\n"]
+# }
+# proc read_txt {f} { if {![file exists $f]} { return "" }; set fh [open $f r]; set t [read $fh]; close $fh; return $t }
+# puts "METHODOLOGY: ${period_ns} ns zero-delay sim of each routed netlist, dynamic x$scale -> [expr {1000.0/$ref_ns}] MHz, static not scaled; quantum $quant mW; SAIF over the compute window only"
+METHODOLOGY: 0.6 ns zero-delay sim of each routed netlist, dynamic x0.060000 -> 100.0 MHz, static not scaled; quantum 0.060000 mW; SAIF over the compute window only
+# puts "             energy/job = dynamic power x window_cycles x $ref_ns ns. pbase/pgated/s24* run the SAME 2:4-pruned network[expr {$cnn_mode ? {; fbase runs the unpruned one} : {}}]."
+             energy/job = dynamic power x window_cycles x 10.0 ns. pbase/pgated/s24* run the SAME 2:4-pruned network.
+# array set R {}
+# array set LB {}
+# array set CYC {}
+# set prelim 0
+# set dumped 0
+# foreach v $variants {
+#     foreach sp $sparsities {
+#         set iv $v
+#         if {[info exists impl_of] && [dict exists $impl_of $v]} { set iv [dict get $impl_of $v] }
+#         set dcp  $out_dir/impl_${iv}.dcp
+#         set saif $out_dir/${v}_s${sp}.saif
+#         foreach f [list $dcp $saif] { if {![file exists $f]} { error "missing $f (run scripts/synth_nn24.tcl)" } }
+#         set ct [read_txt $out_dir/${v}_a${sp}_cycles.txt]
+#         if {![regexp {window_cycles=(\d+)} $ct -> wc]} { error "missing window_cycles for $v a$sp ($out_dir/${v}_a${sp}_cycles.txt)" }
+#         set CYC($v,$sp) $wc
+#         puts "== power: $v  activation sparsity ${sp}%  (window $wc cycles)"
+#         open_checkpoint $dcp
+#         create_clock -period $period_ns -name clk [get_ports clk]
+#         catch {set_operating_conditions -junction_temp $tj_c}
+#         lassign [best_saif $saif $strips] pct bs
+#         puts "   strip '$bs' matched ${pct}%"
+#         if {$pct < $min_match} {
+#             if {!$dumped} { dump_unannotated ${v}_s${sp}; set dumped 1 }
+#             if {!$lowmatch} { error "$v a$sp: only ${pct}% nets annotated" }
+#             set prelim 1
+#         }
+#         set txt [report_power -return_string]
+#         set fh [open $out_dir/${v}_s${sp}_power.rpt w]; puts $fh $txt; close $fh
+#         set p [parse_power $txt]
+#         foreach k {Dyn Static Clocks Logic Signals BRAM DSP} {
+#             set w 0.0; set lb 0
+#             if {[dict exists $p $ROW($k)]} { lassign [dict get $p $ROW($k)] w lb; if {$lb} { set w 0.0005 } }
+#             if {$k eq "Static"} { set R($v,$sp,$k) [expr {$w*1000.0}] } else { set R($v,$sp,$k) [expr {$w*1000.0*$scale}] }
+#             set LB($v,$sp,$k) $lb
+#         }
+#         # energy per job in nJ: mW x cycles x ref_ns ns = pJ
+#         set R($v,$sp,E) [expr {$R($v,$sp,Dyn) * $wc * $ref_ns / 1000.0}]
+#         set LB($v,$sp,E) 0
+#         set R($v,$sp,match) $pct
+#         close_design
+#     }
+# }
+== power: pbase  activation sparsity 0%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.139 . Memory (MB): peak = 327.559 ; gain = 0.992
+INFO: [Device 21-403] Loading part xc7a35tcpg236-1
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 791.598 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.011 . Memory (MB): peak = 906.855 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1456.547 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1456.547 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1456.547 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.037 . Memory (MB): peak = 1467.324 ; gain = 10.777
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1467.324 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.025 . Memory (MB): peak = 1467.324 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.101 . Memory (MB): peak = 1467.324 ; gain = 10.777
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.212 . Memory (MB): peak = 1467.324 ; gain = 17.844
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1467.324 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:34 ; elapsed = 00:00:49 . Memory (MB): peak = 1467.324 ; gain = 1147.648
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+15 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+18 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s0.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+21 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+24 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+27 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+30 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s0.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+33 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pbase  activation sparsity 25%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1480.625 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1480.625 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1480.625 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1480.625 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1480.625 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1480.625 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.036 . Memory (MB): peak = 1483.930 ; gain = 3.305
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1483.930 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.021 . Memory (MB): peak = 1483.930 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.097 . Memory (MB): peak = 1483.930 ; gain = 3.305
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.098 . Memory (MB): peak = 1483.930 ; gain = 3.305
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1483.930 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:14 ; elapsed = 00:00:19 . Memory (MB): peak = 1483.930 ; gain = 3.305
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s25.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s25.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pbase  activation sparsity 50%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1484.133 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1484.133 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.026 . Memory (MB): peak = 1484.133 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1484.133 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.012 . Memory (MB): peak = 1484.133 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1484.133 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.033 . Memory (MB): peak = 1494.496 ; gain = 10.363
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1494.496 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.022 . Memory (MB): peak = 1494.496 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.094 . Memory (MB): peak = 1494.496 ; gain = 10.363
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.097 . Memory (MB): peak = 1494.496 ; gain = 10.363
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1494.496 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:12 ; elapsed = 00:00:23 . Memory (MB): peak = 1494.496 ; gain = 10.363
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s50.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s50.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pbase  activation sparsity 75%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1494.496 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1494.496 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1494.496 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1494.496 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1494.496 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1494.496 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.035 . Memory (MB): peak = 1504.586 ; gain = 10.090
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1504.586 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.028 . Memory (MB): peak = 1504.586 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.109 . Memory (MB): peak = 1504.586 ; gain = 10.090
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.113 . Memory (MB): peak = 1504.586 ; gain = 10.090
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1504.586 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:12 ; elapsed = 00:00:22 . Memory (MB): peak = 1504.586 ; gain = 10.090
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s75.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s75.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pbase  activation sparsity 90%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pbase.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1504.676 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1504.676 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1504.676 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1508.344 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.011 . Memory (MB): peak = 1508.344 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1508.344 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.036 . Memory (MB): peak = 1520.582 ; gain = 12.238
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1520.582 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.031 . Memory (MB): peak = 1520.582 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.108 . Memory (MB): peak = 1520.582 ; gain = 12.238
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.110 . Memory (MB): peak = 1520.582 ; gain = 12.238
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1520.582 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:29 . Memory (MB): peak = 1520.582 ; gain = 15.906
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s90.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1338
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pbase_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pbase_s90.saif
+INFO: [Power 33-26] Design nets matched = 1338 of 1338
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 0%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1521.676 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1521.676 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.054 . Memory (MB): peak = 1521.676 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1521.676 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.020 . Memory (MB): peak = 1521.676 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1521.676 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.046 . Memory (MB): peak = 1526.113 ; gain = 4.438
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1526.113 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.040 . Memory (MB): peak = 1526.113 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.133 . Memory (MB): peak = 1526.113 ; gain = 4.438
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.137 . Memory (MB): peak = 1526.113 ; gain = 4.438
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1526.113 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:14 ; elapsed = 00:00:31 . Memory (MB): peak = 1526.113 ; gain = 4.438
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s0.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 25%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1527.465 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1527.465 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.011 . Memory (MB): peak = 1527.465 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1527.465 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.018 . Memory (MB): peak = 1527.465 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1527.465 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.042 . Memory (MB): peak = 1534.805 ; gain = 7.340
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1534.805 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.039 . Memory (MB): peak = 1534.805 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.130 . Memory (MB): peak = 1534.805 ; gain = 7.340
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.137 . Memory (MB): peak = 1534.805 ; gain = 7.340
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1534.805 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:14 ; elapsed = 00:00:28 . Memory (MB): peak = 1534.805 ; gain = 7.340
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s25.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 50%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1535.461 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1535.461 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1535.461 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1535.461 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.018 . Memory (MB): peak = 1535.461 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1535.461 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.041 . Memory (MB): peak = 1542.637 ; gain = 7.176
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1542.637 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.032 . Memory (MB): peak = 1542.637 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.118 . Memory (MB): peak = 1542.637 ; gain = 7.176
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.120 . Memory (MB): peak = 1542.637 ; gain = 7.176
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1542.637 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:18 . Memory (MB): peak = 1542.637 ; gain = 7.176
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s50.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 75%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1544.098 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1544.098 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1544.098 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1544.098 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1544.098 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1544.098 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.043 . Memory (MB): peak = 1551.984 ; gain = 7.887
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1551.984 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.030 . Memory (MB): peak = 1551.984 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.116 . Memory (MB): peak = 1551.984 ; gain = 7.887
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.118 . Memory (MB): peak = 1551.984 ; gain = 7.887
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1551.984 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:17 . Memory (MB): peak = 1551.984 ; gain = 7.887
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s75.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: pgated  activation sparsity 90%  (window 521 cycles)
+Command: open_checkpoint build/fc_mc/impl_pgated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1552.879 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1552.879 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 76 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1552.879 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1562.734 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1562.734 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1562.734 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.037 . Memory (MB): peak = 1575.285 ; gain = 12.551
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1575.285 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.024 . Memory (MB): peak = 1575.285 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.099 . Memory (MB): peak = 1575.285 ; gain = 12.551
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.102 . Memory (MB): peak = 1575.285 ; gain = 12.551
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1575.285 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:17 . Memory (MB): peak = 1575.285 ; gain = 22.406
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s90.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn24" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1369
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/pgated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/pgated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1369 of 1369
+   strip 'tb_nn/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 0%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1575.285 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1575.285 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.010 . Memory (MB): peak = 1575.285 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1575.285 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.017 . Memory (MB): peak = 1575.285 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1575.285 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.053 . Memory (MB): peak = 1580.137 ; gain = 4.852
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1580.137 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.037 . Memory (MB): peak = 1580.137 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.135 . Memory (MB): peak = 1580.137 ; gain = 4.852
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.137 . Memory (MB): peak = 1580.137 ; gain = 4.852
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1580.137 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:23 . Memory (MB): peak = 1580.137 ; gain = 4.852
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+report_power: Time (s): cpu = 00:00:01 ; elapsed = 00:00:06 . Memory (MB): peak = 1580.137 ; gain = 0.000
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s0.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s0.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 25%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1580.137 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1580.137 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.010 . Memory (MB): peak = 1580.137 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1580.137 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.020 . Memory (MB): peak = 1580.137 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1580.137 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.053 . Memory (MB): peak = 1588.008 ; gain = 7.871
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1588.008 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.050 . Memory (MB): peak = 1588.008 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.158 . Memory (MB): peak = 1588.008 ; gain = 7.871
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.161 . Memory (MB): peak = 1588.008 ; gain = 7.871
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1588.008 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:23 . Memory (MB): peak = 1588.008 ; gain = 7.871
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s25.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s25.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 50%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1588.465 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1588.465 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1588.465 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1588.465 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1588.465 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1588.465 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.043 . Memory (MB): peak = 1600.668 ; gain = 12.203
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.038 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.126 . Memory (MB): peak = 1600.668 ; gain = 12.203
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.131 . Memory (MB): peak = 1600.668 ; gain = 12.203
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1600.668 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:14 ; elapsed = 00:00:28 . Memory (MB): peak = 1600.668 ; gain = 12.203
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s50.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s50.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 75%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.012 . Memory (MB): peak = 1600.668 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.012 . Memory (MB): peak = 1600.668 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.285 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.054 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.437 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.443 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1600.668 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:14 ; elapsed = 00:00:31 . Memory (MB): peak = 1600.668 ; gain = 0.000
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s75.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s75.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24base  activation sparsity 90%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.018 . Memory (MB): peak = 1600.668 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.017 . Memory (MB): peak = 1600.668 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.039 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.031 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.118 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.121 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1600.668 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:14 ; elapsed = 00:00:34 . Memory (MB): peak = 1600.668 ; gain = 0.000
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s90.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1429
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24base_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24base_s90.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 0%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1600.668 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1600.668 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1600.668 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.044 . Memory (MB): peak = 1609.773 ; gain = 9.105
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1609.773 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.031 . Memory (MB): peak = 1609.773 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.118 . Memory (MB): peak = 1609.773 ; gain = 9.105
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.121 . Memory (MB): peak = 1609.773 ; gain = 9.105
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1609.773 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:18 . Memory (MB): peak = 1609.773 ; gain = 9.105
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s0.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s0.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s0.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 25%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1609.773 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1609.773 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.010 . Memory (MB): peak = 1609.773 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1619.449 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.013 . Memory (MB): peak = 1619.449 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1619.449 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.042 . Memory (MB): peak = 1631.723 ; gain = 12.273
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1631.723 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.027 . Memory (MB): peak = 1631.723 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.108 . Memory (MB): peak = 1631.723 ; gain = 12.273
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.112 . Memory (MB): peak = 1631.723 ; gain = 12.273
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1631.723 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:14 ; elapsed = 00:00:18 . Memory (MB): peak = 1631.723 ; gain = 21.949
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s25.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s25.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s25.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s25.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 50%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1631.984 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1631.984 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.010 . Memory (MB): peak = 1631.984 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1631.984 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.022 . Memory (MB): peak = 1631.984 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1631.984 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.076 . Memory (MB): peak = 1634.848 ; gain = 2.863
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1634.848 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.045 . Memory (MB): peak = 1634.848 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.193 . Memory (MB): peak = 1634.848 ; gain = 2.863
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.194 . Memory (MB): peak = 1634.848 ; gain = 2.863
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1634.848 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:20 . Memory (MB): peak = 1634.848 ; gain = 2.863
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s50.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s50.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s50.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s50.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 75%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1635.273 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1635.273 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.149 . Memory (MB): peak = 1635.273 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1635.273 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1635.273 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1635.273 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.038 . Memory (MB): peak = 1639.805 ; gain = 4.531
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1639.805 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.026 . Memory (MB): peak = 1639.805 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.108 . Memory (MB): peak = 1639.805 ; gain = 4.531
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.109 . Memory (MB): peak = 1639.805 ; gain = 4.531
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1639.805 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:22 . Memory (MB): peak = 1639.805 ; gain = 4.531
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s75.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s75.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s75.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s75.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power: s24gated  activation sparsity 90%  (window 266 cycles)
+Command: open_checkpoint build/fc_mc/impl_s24gated.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1639.988 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1639.988 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.010 . Memory (MB): peak = 1639.988 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1641.703 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.022 . Memory (MB): peak = 1641.703 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1641.703 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.068 . Memory (MB): peak = 1655.039 ; gain = 13.336
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1655.039 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.649 . Memory (MB): peak = 1655.039 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.953 . Memory (MB): peak = 1655.039 ; gain = 13.336
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.955 . Memory (MB): peak = 1655.039 ; gain = 13.336
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1655.039 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:34 . Memory (MB): peak = 1655.039 ; gain = 15.051
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn/dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn/dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+17 Infos, 3 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24/dut' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "tb_nn" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+20 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s90.saif
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+23 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'tb_nn24' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s90.saif
+WARNING: [Power 33-395] Could not find -strip_path argument "dut" in net(s).
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 2 of 1460
+Command: report_power -return_string
+0% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+26 Infos, 5 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip 'dut' -> 0%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+Command: report_power -return_string
+29 Infos, 6 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+     strip '' -> 100%
+INFO: [Power 33-167] Parsing SAIF file build/fc_mc/s24gated_s90.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file build/fc_mc/s24gated_s90.saif
+INFO: [Power 33-26] Design nets matched = 1460 of 1460
+   strip 'tb_nn24/dut' matched 100%
+Command: report_power -return_string
+32 Infos, 7 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+# proc f2 {v sp k} { global R LB quant; if {$LB($v,$sp,$k)} { return "<[format %.2f $quant]" }; return [format %.2f $R($v,$sp,$k)] }
+# proc pct {ref x} { if {$ref <= 0} { return "?" }; return [format "%+.1f%" [expr {100.0*($x-$ref)/$ref}]] }
+# set ref [expr {[lsearch -exact $variants fbase] >= 0 ? "fbase" : "pbase"}]
+# set others [lsearch -all -inline -not -exact $variants $ref]
+# puts ""
+
+# puts "=== 1. Dynamic power at the same clock (mW @ [expr {1000.0/$ref_ns}] MHz); change vs $ref (negative = saving)[expr {$prelim ? {  ** PRELIMINARY **} : {}}] ==="
+=== 1. Dynamic power at the same clock (mW @ 100.0 MHz); change vs pbase (negative = saving) ===
+# set hdr [format "%5s |" [expr {$cnn_mode ? "image" : "act%"}]]
+# foreach v $variants { append hdr [format " %9s" $v] }
+# foreach v $others { append hdr [format " %9s" "d_$v"] }
+# puts $hdr
+ act% |     pbase    pgated   s24base  s24gated  d_pgated d_s24base d_s24gated
+# puts [string repeat - [string length $hdr]]
+------------------------------------------------------------------------------
+# foreach sp $sparsities {
+#     set l [format "%5s |" [expr {$cnn_mode ? "img[string range $sp 1 end]" : "$sp%"}]]
+#     foreach v $variants { append l [format " %9s" [f2 $v $sp Dyn]] }
+#     foreach v $others { append l [format " %9s" [pct $R($ref,$sp,Dyn) $R($v,$sp,Dyn)]] }
+#     puts $l
+# }
+   0% |     15.24     15.72     21.60     22.14     +3.1%    +41.7%    +45.3%
+  25% |     14.88     15.36     21.30     22.02     +3.2%    +43.1%    +48.0%
+  50% |     14.28     14.70     20.34     21.06     +2.9%    +42.4%    +47.5%
+  75% |     13.56     13.80     19.20     19.86     +1.8%    +41.6%    +46.5%
+  90% |     12.72     12.84     18.06     18.66     +0.9%    +42.0%    +46.7%
+# puts ""
+
+# puts "=== 2. Energy per job (nJ) = dynamic power x compute time; change vs $ref ==="
+=== 2. Energy per job (nJ) = dynamic power x compute time; change vs pbase ===
+# puts "    (equals the dynamic-power change at EQUAL THROUGHPUT, i.e. each design clocked just fast enough for the same jobs/s)"
+    (equals the dynamic-power change at EQUAL THROUGHPUT, i.e. each design clocked just fast enough for the same jobs/s)
+# set hdr [format "%5s |" [expr {$cnn_mode ? "image" : "act%"}]]
+# foreach v $variants { append hdr [format " %9s" $v] }
+# foreach v $others { append hdr [format " %9s" "d_$v"] }
+# puts $hdr
+ act% |     pbase    pgated   s24base  s24gated  d_pgated d_s24base d_s24gated
+# puts [string repeat - [string length $hdr]]
+------------------------------------------------------------------------------
+# foreach sp $sparsities {
+#     set l [format "%5s |" [expr {$cnn_mode ? "img[string range $sp 1 end]" : "$sp%"}]]
+#     foreach v $variants { append l [format " %9.2f" $R($v,$sp,E)] }
+#     foreach v $others { append l [format " %9s" [pct $R($ref,$sp,E) $R($v,$sp,E)]] }
+#     puts $l
+# }
+   0% |     79.40     81.90     57.46     58.89     +3.1%    -27.6%    -25.8%
+  25% |     77.52     80.03     56.66     58.57     +3.2%    -26.9%    -24.4%
+  50% |     74.40     76.59     54.10     56.02     +2.9%    -27.3%    -24.7%
+  75% |     70.65     71.90     51.07     52.83     +1.8%    -27.7%    -25.2%
+  90% |     66.27     66.90     48.04     49.64     +0.9%    -27.5%    -25.1%
+# set l [format "%5s |" "cyc"]
+# foreach v $variants { append l [format " %9s" $CYC($v,[lindex $sparsities 0])] }
+# puts $l
+  cyc |       521       521       266       266
+# set fd [expr {[lsearch -exact $sparsities $focus] >= 0 ? $focus : [lindex $sparsities 0]}]
+# puts ""
+
+# puts "=== 3. Dynamic breakdown at point $fd (mW, same clock) ==="
+=== 3. Dynamic breakdown at point 50 (mW, same clock) ===
+# set hdr [format "%-8s |" Comp]
+# foreach v $variants { append hdr [format " %9s" $v] }
+# puts $hdr
+Comp     |     pbase    pgated   s24base  s24gated
+# foreach k {Dyn DSP BRAM Logic Signals Clocks} {
+#     set l [format "%-8s |" [expr {$k eq "Dyn" ? "Total" : $k}]]
+#     foreach v $variants { append l [format " %9s" [f2 $v $fd $k]] }
+#     puts $l
+# }
+Total    |     14.28     14.70     20.34     21.06
+DSP      |      1.20      1.20      2.34      2.34
+BRAM     |      8.10      8.10     12.00     12.00
+Logic    |      0.72      0.84      0.72      0.84
+Signals  |      2.16      2.40      2.76      3.12
+Clocks   |      2.28      2.28      2.58      2.88
+# set l [format "%-8s |" Static]
+# foreach v $variants { append l [format " %9s" [f2 $v $fd Static]] }
+# puts $l
+Static   |     77.00     77.00     78.00     78.00
+# puts ""
+
+# puts "=== 4. Area (routed, from <variant>_util.rpt); overhead vs $ref ==="
+=== 4. Area (routed, from <variant>_util.rpt); overhead vs pbase ===
+# proc util {v name} {
+#     global out_dir
+#     set t [read_txt $out_dir/${v}_util.rpt]
+#     if {$t eq ""} { global impl_of; if {[info exists impl_of] && [dict exists $impl_of $v]} { set t [read_txt $out_dir/[dict get $impl_of $v]_util.rpt] } }
+#     if {[regexp "\\|\\s*$name\\s*\\|\\s*(\[0-9.\]+)\\s*\\|" $t -> n]} { return $n }
+#     return "?"
+# }
+# proc wns {v} {
+#     global out_dir impl_of
+#     set t [read_txt $out_dir/${v}_summary.txt]
+#     if {$t eq "" && [info exists impl_of] && [dict exists $impl_of $v]} { set t [read_txt $out_dir/[dict get $impl_of $v]_summary.txt] }
+#     if {[regexp {WNS=(-?[0-9.]+)} $t -> w]} { return $w }; return "?"
+# }
+# puts [format "%-9s | %6s %8s | %6s %8s | %4s | %8s | %7s" design LUT "d_LUT" FF "d_FF" DSP "BRAMtile" WNS]
+design    |    LUT    d_LUT |     FF     d_FF |  DSP | BRAMtile |     WNS
+# set rl [util $ref {Slice LUTs}]
+# set rf [util $ref {Slice Registers}]
+# foreach v $variants {
+#     set lu [util $v {Slice LUTs}]; set ff [util $v {Slice Registers}]
+#     set dl [expr {[string is double -strict $lu] && [string is double -strict $rl] ? [pct $rl $lu] : "?"}]
+#     set df [expr {[string is double -strict $ff] && [string is double -strict $rf] ? [pct $rf $ff] : "?"}]
+#     puts [format "%-9s | %6s %8s | %6s %8s | %4s | %8s | %7s" $v $lu $dl $ff $df [util $v DSPs] [util $v {Block RAM Tile}] [wns $v]]
+# }
+pbase     |     91    +0.0% |    350    +0.0% |    8 |        4 |   1.202
+pgated    |    111   +22.0% |    357    +2.0% |    8 |        4 |   0.507
+s24base   |     88    -3.3% |    417   +19.1% |    8 |      5.5 |   1.102
+s24gated  |    109   +19.8% |    424   +21.1% |    8 |      5.5 |   0.540
+# puts ""
+
+# if {$cnn_mode} { puts "Reference fbase = unpruned INT8 network on the dense always-on design; pbase = same hardware, 2:4-pruned weights stored dense." }
+# puts "Targets (Phase-1 slide 12): dynamic power -25..-35% at 25-50% sparsity; LUT overhead < +15%."
+Targets (Phase-1 slide 12): dynamic power -25..-35% at 25-50% sparsity; LUT overhead < +15%.
+# puts "Per-run reports: $out_dir/<variant>_s<sp>_power.rpt"
+Per-run reports: build/fc_mc/<variant>_s<sp>_power.rpt
+INFO: [Common 17-206] Exiting Vivado at Wed Dec  9 20:34:46 2026...

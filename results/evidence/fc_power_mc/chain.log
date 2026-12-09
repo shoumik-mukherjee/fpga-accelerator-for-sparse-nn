@@ -1,0 +1,11 @@
+2026-12-09 18:38:36 start synth_cnn (synth_nn24_mc.tcl cnn)
+2026-12-09 19:09:23 end synth_cnn exit= ok=True
+2026-12-09 19:09:23 start power_cnn (power_nn24_mc.tcl cnn)
+2026-12-09 19:28:05 end power_cnn exit= ok=True
+2026-12-09 19:28:05 start signoff (signoff_nn24_mc.tcl )
+2026-12-09 20:01:35 end signoff exit= ok=True
+2026-12-09 20:01:35 start synth_sweep (synth_nn24_mc.tcl )
+2026-12-09 20:23:38 end synth_sweep exit= ok=True
+2026-12-09 20:23:40 start power_nn24 (power_nn24_mc.tcl )
+2026-12-09 20:34:54 end power_nn24 exit= ok=True
+2026-12-09 20:34:54 DONE

@@ -1,0 +1,1 @@
+s24gated accel24_top GATE_EN=1 ADDR_W=9 LUT=128 FF=424 DSP=8 BRAM=10 WNS=0.540 WHS=0.099 period=6.0

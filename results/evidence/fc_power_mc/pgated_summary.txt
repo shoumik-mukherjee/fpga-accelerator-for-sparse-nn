@@ -1,0 +1,1 @@
+pgated accel_top GATE_EN=1 ADDR_W=10 LUT=132 FF=357 DSP=8 BRAM=4 WNS=0.507 WHS=0.072 period=6.0
