@@ -42,3 +42,7 @@ board/out/
 # Archived evidence for cited results (tracked on purpose)
 !results/evidence/
 !results/evidence/**
+
+# local handoff / photo archives (not part of the repo)
+/handoff_docs.zip
+/WhatsApp *.zip
