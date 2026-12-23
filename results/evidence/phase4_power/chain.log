@@ -1,0 +1,6 @@
+MODE 1 start 23:09:26
+MODE 1 rc=0 2260s end 23:47:06
+MODE 2 start 23:47:06
+MODE 2 rc=0 3156s end 00:39:42
+SUMMARY rc=0
+POWER_EXIT

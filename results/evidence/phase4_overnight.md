@@ -15,3 +15,8 @@
   times (`phase4_step1_mutation_row2047.log`). In step 1 this monitor had only been seen at 0.
 - 23:09 **Stage C: PASS.** Board testbenches bit-exact, bitstream built in 127 s, timing met (`phase4_stagec_board.md`). Not programmed.
 - 23:09 Stage D started: MODE 1, then MODE 2, detached.
+- 00:40 **Stage D: PASS.** SDF simulation bit-exact 20/20 in both modes. Dynamic energy 10064.52 (dense) vs 7204.44 nJ (2:4), -28.4%
+  (Phase 3: -23.9%); including static -25.0% (Phase 3: -16.9%). `phase4_power.md`.
+- 00:45 **Stage E: PASS (trial).** Timing met at 9.0 ns (WNS +0.587) and 8.5 ns (WNS +0.602). `phase4_clock_trial.md`.
+- 00:46 Decision: one plain `python scripts/regress.py` run, because the 40/40 of step 1 came from a parallel front end around the
+  same tests. Not required by a stage (it was part of stage B), but there is time.
