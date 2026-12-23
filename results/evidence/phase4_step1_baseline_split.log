@@ -1,0 +1,91 @@
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/accel24_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/accel_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/accel_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/fc_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module fc_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/pe_array.v" into library work
+INFO: [VRFC 10-311] analyzing module pe_array
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/simple_dp_bram.v" into library work
+INFO: [VRFC 10-311] analyzing module simple_dp_bram
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/sparse_mac.v" into library work
+INFO: [VRFC 10-311] analyzing module sparse_mac
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/stream_rd_24.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/old/rtl_nn/stream_rd_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/probe/tb_conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_conv_runner
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -debug off --timescale 1ns/1ps tb_conv_runner -s snap 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.patch_gen
+Compiling module work.requant_pool
+Compiling module work.conv_runner
+Compiling module work.accel_ctrl(ADDR_W=11)
+Compiling module work.stream_rd_ctrl(ADDR_W=11)
+Compiling module work.simple_dp_bram(ADDR_W=11)
+Compiling module work.sparse_mac(GATE_EN=0)
+Compiling module work.pe_array(GATE_EN=0)
+Compiling module work.accel_top(ADDR_W=11,GATE_EN=0)
+Compiling module work.accel_ctrl(ADDR_W=10)
+Compiling module work.stream_rd_24(ADDR_W=10)
+Compiling module work.simple_dp_bram
+Compiling module work.simple_dp_bram(DATA_W=16)
+Compiling module work.simple_dp_bram(ADDR_W=11,DATA_W=...
+Compiling module work.accel24_top(ADDR_W=10,GATE_EN=0)
+Compiling module work.tb_conv_runner
+Built simulation snapshot snap
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Wed Dec 23 20:55:51 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+WARNING: Too many words specified in data file q0.mem
+WARNING: Too many words specified in data file q1_d.mem
+WARNING: Too many words specified in data file q1_s.mem
+WARNING: Too many words specified in data file q2_d.mem
+WARNING: Too many words specified in data file q2_s.mem
+SPLIT R1: positions=676 load(S_STEP..S_LOAD) min 13 max 13 | jobs=676 job(S_GO..S_WAIT) min 19 max 19 | period min 32 max 32
+SPLIT R2: positions=676 load(S_STEP..S_LOAD) min 13 max 13 | jobs=676 job(S_GO..S_WAIT) min 19 max 19 | period min 32 max 32
+SPLIT R3: positions=100 load(S_STEP..S_LOAD) min 76 max 76 | jobs=200 job(S_GO..S_WAIT) min 82 max 82 | period min 240 max 240
+SPLIT R4: positions=100 load(S_STEP..S_LOAD) min 76 max 76 | jobs=200 job(S_GO..S_WAIT) min 47 max 47 | period min 170 max 170
+CR: img 0 done, layer errors R1 0 R2 0 R3 0 R4 0 (t=864180000)
+CR_LAYERS: conv1_dense=0 conv1_s24=0 conv2_dense=0 conv2_s24=0 errors (each over 1 images)
+CR_RULES: weight_rows_changed=0 (dense rows 0..2046 + 2:4 rows/idx 0..1023) act_loads_not_row2047=0 step_while_busy=0 capture_while_serializing=0 bad_or_dup_writes=0
+CR_CYCLES (start..done, image 0): conv1_dense=21648 conv1_s24=21648 conv2_dense=24016 conv2_s24=17016
+CR_RESULT: runs=4 values=3504 errs=0 PASS
+$finish called at time : 864180 ns : File "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/probe/tb_conv_runner.v" Line 202
+exit 0
+INFO: [Common 17-206] Exiting xsim at Wed Dec 23 20:55:57 2026...
+
+real	1m11.745s
+user	0m0.596s
+sys	0m0.658s

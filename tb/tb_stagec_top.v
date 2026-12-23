@@ -7,10 +7,15 @@
 // init (and == the ROM files); every post-init activation load into accel_top uses weight row 2047; neither
 // patch_gen ever gets step while busy; no runner captures while serializing. The design's feature maps are
 // simple_dp_bram (registered read).
+// Phase 4 step 1: act_bank_mon (one per core, on the core pins) counts any unsafe load / read / job start as an error,
+// in the conv phase (two activation banks) and in the FC phase (rows 0..399, base 0).
+// MODE (default 0 = both models) is passed to stagec_top; MODE 1 / 2 check only the maps, scores and prediction of the
+// dense / 2:4 model, which is the only one that runs.
 // Output: TOP_RESULT: ... errs=0 PASS
 `timescale 1ns/1ps
 module tb_stagec_top;
-    parameter NIMG = 20, NCLS = 20;
+    parameter NIMG = 20, NCLS = 20, MODE = 0;
+    localparam CKD = (MODE != 2), CKS = (MODE != 1);    // which models run
     localparam DAW = 11, SAW = 10;
     reg clk = 1'b0;
     always #5 clk = ~clk;                     // 100 MHz
@@ -38,7 +43,7 @@ module tb_stagec_top;
     wire [4:0] pred_d, pred_s;
     wire [19:0] cyc_d, cyc_s;
     wire [31:0] sc_val;
-    stagec_top #(.NCLS(NCLS)) u (.clk(clk), .rst(rst), .px_we(px_we), .px_addr(px_addr), .px_data(px_data), .run(run),
+    stagec_top #(.NCLS(NCLS), .MODE(MODE)) u (.clk(clk), .rst(rst), .px_we(px_we), .px_addr(px_addr), .px_data(px_data), .run(run),
         .init_done(init_done), .busy(busy), .done(done), .pred_d(pred_d), .pred_s(pred_s), .cyc_d(cyc_d), .cyc_s(cyc_s),
         .sc_model(sc_model), .sc_idx(sc_idx), .sc_val(sc_val));
 
@@ -48,6 +53,26 @@ module tb_stagec_top;
         if ((u.u_rA.pg_step && u.u_rA.pg_busy) || (u.u_rB.pg_step && u.u_rB.pg_busy)) v_step = v_step + 1;
         if ((u.u_rA.st == 3'd4 && u.u_rA.c_done && u.u_rA.ser_on) || (u.u_rB.st == 3'd4 && u.u_rB.c_done && u.u_rB.ser_on)) v_ser = v_ser + 1;
         if (init_done && u.u_dense.ld_we && u.u_dense.ld_addr_w != {DAW{1'b1}}) v_wrow = v_wrow + 1;
+    end
+
+    act_bank_mon #(.NL(1), .AW(DAW), .HAS_W2047(1)) mon_d (.clk(clk), .en(!rst && init_done), .layer_start(u.rA_start),
+        .fc(u.d_fc), .rows(u.d_fc ? 9'd400 : u.ph == 2'd2 ? 9'd72 : 9'd9), .npass(u.ph == 2'd2 ? 2'd2 : 2'd1),
+        .go(u.u_dense.go), .base_row(u.u_dense.base_d), .len_rows(u.u_dense.length), .done(u.u_dense.done),
+        .ld_we(u.u_dense.ld_we), .ld_row(u.u_dense.ld_addr_d), .rd_en(u.u_dense.rd_en), .rd_row(u.u_dense.rd_addr_d),
+        .w_rd_en(u.u_dense.rd_en), .w_rd_row(u.u_dense.rd_addr_w));
+    act_bank_mon #(.NL(8), .AW(SAW+1), .HAS_W2047(0)) mon_s (.clk(clk), .en(!rst && init_done), .layer_start(u.rB_start),
+        .fc(u.s_fc), .rows(u.s_fc ? 9'd400 : 9'd72), .npass(2'd2),
+        .go(u.u_s24.go), .base_row({u.u_s24.base_g[SAW-2:0], 2'b00}), .len_rows({u.u_s24.length, 1'b0}), .done(u.u_s24.done),
+        .ld_we(u.u_s24.ld_we_a), .ld_row(u.u_s24.ld_addr_a), .rd_en(u.u_s24.rd_en_a), .rd_row(u.u_s24.rd_addr_a),
+        .w_rd_en(1'b0), .w_rd_row(11'd0));
+    // conv layer lengths of the last image, runner start pulse -> done pulse
+    integer t = 0, t_a = 0, t_b = 0, l_c1d = 0, l_c1s = 0, l_c2d = 0, l_c2s = 0;
+    always @(negedge clk) begin
+        t = t + 1;
+        if (u.rA_done) case (u.ph) 2'd0: l_c1d = t - t_a; 2'd1: l_c1s = t - t_a; default: l_c2d = t - t_a; endcase
+        if (u.rB_done) l_c2s = t - t_b;
+        if (u.rA_start) t_a = t;
+        if (u.rB_start) t_b = t;
     end
 
     reg [63:0] snap_dw [0:(1<<DAW)-2];
@@ -79,7 +104,7 @@ module tb_stagec_top;
             while (!done) @(negedge clk);
             @(negedge clk);
             // scores and predictions
-            for (i = 0; i < 2*NCLS; i = i + 1) begin
+            for (i = (CKD ? 0 : NCLS); i < (CKS ? 2*NCLS : NCLS); i = i + 1) begin
                 sc_model = (i >= NCLS); sc_idx = i % NCLS; #1;
                 n_sc = n_sc + 1;
                 if (sc_val !== scores[k*2*NCLS + i]) begin
@@ -88,18 +113,18 @@ module tb_stagec_top;
                                             sc_idx, $signed(sc_val), $signed(scores[k*2*NCLS + i]));
                 end
             end
-            n_pred = n_pred + 2;
-            if (pred_d !== exp_m[k][15:8] || pred_s !== exp_m[k][7:0]) begin
+            n_pred = n_pred + CKD + CKS;
+            if ((CKD && pred_d !== exp_m[k][15:8]) || (CKS && pred_s !== exp_m[k][7:0])) begin
                 e_pred = e_pred + 1; $display("PRED MISMATCH img %0d: dense %0d 2:4 %0d expected %0d %0d", k, pred_d, pred_s, exp_m[k][15:8], exp_m[k][7:0]);
             end
             if (pred_d == exp_m[k][23:16]) ok_d = ok_d + 1;
             if (pred_s == exp_m[k][23:16]) ok_s = ok_s + 1;
             // intermediate maps
             for (i = 0; i < 784; i = i + 1)  if (u.u_q0.mem[i]  !== g_q0[k*784 + i])   e_q0 = e_q0 + 1;
-            for (i = 0; i < 1352; i = i + 1) if (u.u_q1d.mem[i] !== g_q1d[k*1352 + i]) e_q1d = e_q1d + 1;
-            for (i = 0; i < 1352; i = i + 1) if (u.u_q1s.mem[i] !== g_q1s[k*1352 + i]) e_q1s = e_q1s + 1;
-            for (i = 0; i < 400; i = i + 1)  if (u.u_q2d.mem[i] !== g_q2d[k*400 + i])  e_q2d = e_q2d + 1;
-            for (i = 0; i < 400; i = i + 1)  if (u.u_q2s.mem[i] !== g_q2s[k*400 + i])  e_q2s = e_q2s + 1;
+            if (CKD) for (i = 0; i < 1352; i = i + 1) if (u.u_q1d.mem[i] !== g_q1d[k*1352 + i]) e_q1d = e_q1d + 1;
+            if (CKS) for (i = 0; i < 1352; i = i + 1) if (u.u_q1s.mem[i] !== g_q1s[k*1352 + i]) e_q1s = e_q1s + 1;
+            if (CKD) for (i = 0; i < 400; i = i + 1)  if (u.u_q2d.mem[i] !== g_q2d[k*400 + i])  e_q2d = e_q2d + 1;
+            if (CKS) for (i = 0; i < 400; i = i + 1)  if (u.u_q2s.mem[i] !== g_q2s[k*400 + i])  e_q2s = e_q2s + 1;
             if (k == 0) begin cdmin = cyc_d; cdmax = cyc_d; csmin = cyc_s; csmax = cyc_s; cd0 = cyc_d; cs0 = cyc_s; end
             if (cyc_d < cdmin) cdmin = cyc_d; if (cyc_d > cdmax) cdmax = cyc_d;
             if (cyc_s < csmin) csmin = cyc_s; if (cyc_s > csmax) csmax = cyc_s;
@@ -110,17 +135,23 @@ module tb_stagec_top;
         for (r = 0; r < (1<<DAW) - 1; r = r + 1) if (u.u_dense.u_bram_w.mem[r] !== snap_dw[r]) w_changed = w_changed + 1;
         for (r = 0; r < (1<<SAW); r = r + 1)
             if (u.u_s24.u_bram_w.mem[r] !== snap_sw[r] || u.u_s24.u_bram_idx.mem[r] !== snap_si[r]) w_changed = w_changed + 1;
-        errs = e_sc + e_pred + e_q0 + e_q1d + e_q1s + e_q2d + e_q2s + e_rom + w_changed + v_step + v_ser + v_wrow;
+        errs = e_sc + e_pred + e_q0 + e_q1d + e_q1s + e_q2d + e_q2s + e_rom + w_changed + v_step + v_ser + v_wrow
+             + mon_d.errs + mon_s.errs + (mon_d.n_ov == 0) + (CKS && mon_s.n_ov == 0);
         $display("TOP_LAYERS: q0=%0d q1_dense=%0d q1_s24=%0d q2_dense=%0d q2_s24=%0d mismatching bytes over %0d images",
                  e_q0, e_q1d, e_q1s, e_q2d, e_q2s, NIMG);
         $display("TOP_SCORES: scores_checked=%0d score_errs=%0d preds_checked=%0d pred_errs=%0d | correct vs label: dense %0d/%0d 2:4 %0d/%0d",
                  n_sc, e_sc, n_pred, e_pred, ok_d, NIMG, ok_s, NIMG);
         $display("TOP_RULES: weights_after_init_vs_rom=%0d weight_rows_changed=%0d act_loads_not_row2047=%0d step_while_busy=%0d capture_while_serializing=%0d",
                  e_rom, w_changed, v_wrow, v_step, v_ser);
+        $display("TOP_BANKS: a_load_into_read_bank=%0d b_same_addr_rd_wr=%0d c_job_on_incomplete_bank=%0d d_weight_rd_2047_during_load=%0d leftover=%0d | jobs %0d, load clocks %0d, conv load clocks while computing: dense core %0d 2:4 core %0d",
+                 mon_d.e_a + mon_s.e_a, mon_d.e_b + mon_s.e_b, mon_d.e_c + mon_s.e_c, mon_d.e_d, mon_d.e_l + mon_s.e_l,
+                 mon_d.n_job + mon_s.n_job, mon_d.n_ld + mon_s.n_ld, mon_d.n_ov, mon_s.n_ov);
+        $display("TOP_LAYER_CYCLES (MODE=%0d, last image, runner start..done, 0 = did not run): conv1_dense=%0d conv1_s24=%0d conv2_dense=%0d conv2_s24=%0d",
+                 MODE, l_c1d, l_c1s, l_c2d, l_c2s);
         $display("TOP_CYCLES (run..last score, 10 ns clock): dense img0 %0d min %0d max %0d mean %0d | 2:4 img0 %0d min %0d max %0d mean %0d",
                  cd0, cdmin, cdmax, cdsum / NIMG, cs0, csmin, csmax, cssum / NIMG);
-        $display("TOP_RESULT: images=%0d scores=%0d preds=%0d errs=%0d %s", NIMG, n_sc, n_pred, errs,
-                 (errs == 0 && n_sc == NIMG*2*NCLS && n_pred == 2*NIMG) ? "PASS" : "FAIL");
+        $display("TOP_RESULT: mode=%0d images=%0d scores=%0d preds=%0d errs=%0d %s", MODE, NIMG, n_sc, n_pred, errs,
+                 (errs == 0 && n_sc == NIMG*(CKD + CKS)*NCLS && n_pred == (CKD + CKS)*NIMG) ? "PASS" : "FAIL");
         $finish;
     end
 endmodule

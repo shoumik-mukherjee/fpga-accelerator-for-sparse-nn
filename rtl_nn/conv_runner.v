@@ -1,8 +1,13 @@
 // rtl_nn/conv_runner.v -- Stage C step 5a: run one conv layer on one (unchanged) core.
 // Option C (docs/STAGE_C_PLAN.md): one output position per core job, lane i = output channel i (+8 for pass 1).
 //   patch_gen  -> feature-map read (fm_raddr, BRAM with 1-cycle read latency) -> core activation load
+//      (two activation banks: the next patch loads into one bank while the core computes from the other, then swap)
 //   -> npass core jobs (base_w0 / base_w1, length len) -> capture the 8 lane sums -> requant_pool, 1 lane per clock
 //   -> pooled q written to the output map, [ch][wy][wx] (conv1: ch*169 + wy*13 + wx, conv2: ch*25 + wy*5 + wx).
+// Banks: bank b = core activation rows b*128 .. b*128+71. c_ld_bank goes with c_ld_we, c_go_bank with c_go; the wrapper
+// turns them into the core's load address and base_d (accel_top: 0 / 128) or base_g (accel24_top: 0 / 32 groups).
+// A job starts only on a completely written bank; a bank is reloaded only after the last pass that reads it is done.
+// This relaxes the cores' "load only while busy is low" for the inactive bank only (tb/act_bank_mon.v checks it).
 // Rules (plan step 5): step goes to patch_gen only while its busy is low; a_row / a_last are delayed one clock to line
 // up with the registered feature-map read. The dense-core weight-row rule (activation loads must point ld_addr_w at the
 // reserved row) is applied by the wrapper that maps c_ld_* onto accel_top; this block never drives weight rows.
@@ -37,9 +42,11 @@ module conv_runner (
     output reg  [6:0]    o_data,
     // core
     output reg           c_go,
+    output reg           c_go_bank,      // activation bank this job reads (valid with c_go)
     output reg  [10:0]   c_base_w,
     output reg  [7:0]    c_len,
     output reg           c_ld_we,
+    output reg           c_ld_bank,      // activation bank this row goes to (valid with c_ld_we)
     output reg  [6:0]    c_ld_row,
     output reg  [7:0]    c_ld_byte,
     input  wire          c_done,
@@ -64,6 +71,7 @@ module conv_runner (
                     .p_layer_last(p_layer_last), .busy(pg_busy), .done(pg_done));
     assign fm_raddr = a_addr;
 
+    reg        lbank, cbank;                  // bank being loaded / bank of the running (or next) job
     // a_row / a_last delayed one clock: they line up with fm_rdata (1-cycle registered read)
     reg       ld_v, ld_last;
     reg [6:0] ld_row;
@@ -75,7 +83,7 @@ module conv_runner (
     always @(posedge clk) begin
         if (rst) c_ld_we <= 1'b0;
         else     c_ld_we <= ld_v;
-        c_ld_row <= ld_row; c_ld_byte <= fm_rdata;
+        c_ld_row <= ld_row; c_ld_byte <= fm_rdata; c_ld_bank <= lbank;
     end
 
     // ---------------------------------------------------------------- lane serializer -> requant_pool
@@ -95,20 +103,62 @@ module conv_runner (
         .rq_valid(rq_v), .rq_ch(rq_c), .rq_q(rq_qv),
         .out_valid(out_v), .out_ch(out_c), .out_q(out_q));
 
-    // ---------------------------------------------------------------- sequencer
-    localparam S_IDLE = 3'd0, S_STEP = 3'd1, S_LOAD = 3'd2, S_GO = 3'd3, S_WAIT = 3'd4, S_DRAIN = 3'd5;
+    // ---------------------------------------------------------------- activation banks (2)
+    // full[b] = bank b holds a complete patch that some pass still needs. Set with the last row's write, cleared when
+    // the last pass on it is done. The loader only fills a bank that is not full; a job only starts on a full bank.
+    reg [1:0]  full;
+    // position metadata, one copy per bank: loading the next patch never touches the running job's copy
+    reg [1:0]  m_last, m_wf, m_wl;
+    reg [3:0]  m_wy0, m_wy1, m_wx0, m_wx1;
+    wire       cap_last = m_last[cbank], cap_wf = m_wf[cbank], cap_wl = m_wl[cbank];
+    wire [3:0] cap_wy = cbank ? m_wy1 : m_wy0, cap_wx = cbank ? m_wx1 : m_wx0;
+
+    // ---------------------------------------------------------------- loader: patch_gen -> inactive bank
+    localparam L_IDLE = 2'd0, L_STEP = 2'd1, L_LOAD = 2'd2;
+    localparam S_IDLE = 3'd0, S_GO = 3'd3, S_WAIT = 3'd4, S_DRAIN = 3'd5;
+    reg [1:0]  ls;
     reg [2:0]  st;
-    reg        pass, last_pos, cap_wf, cap_wl;
-    reg [3:0]  cap_wy, cap_wx;
+    reg        pass;
+    wire       accept   = (st == S_IDLE) && start;
+    wire       fill_end = (ls == L_LOAD) && ld_last;                      // last patch row is being written
+    wire       job_end  = (st == S_WAIT) && c_done;
+    wire       bank_end = job_end && (pass == np);                        // last pass that reads bank cbank
+    always @(posedge clk) begin
+        if (rst) begin
+            ls <= L_IDLE; pg_start <= 1'b0; pg_step <= 1'b0; lbank <= 1'b0; full <= 2'b00;
+        end else begin
+            pg_start <= 1'b0; pg_step <= 1'b0;
+            case (ls)
+                L_IDLE: if (accept) begin pg_start <= 1'b1; lbank <= 1'b0; ls <= L_STEP; end
+                L_STEP: if (!pg_busy && !pg_start && !full[lbank]) begin  // never step while patch_gen is busy
+                    pg_step <= 1'b1; ls <= L_LOAD;
+                end
+                L_LOAD: if (ld_last) begin lbank <= ~lbank; ls <= p_layer_last ? L_IDLE : L_STEP; end
+                default: ls <= L_IDLE;
+            endcase
+            if (accept) full <= 2'b00;
+            else begin                                                    // never the same bank in one clock
+                if (fill_end) full[lbank] <= 1'b1;
+                if (bank_end) full[cbank] <= 1'b0;
+            end
+        end
+        if (fill_end) begin
+            m_last[lbank] <= p_layer_last; m_wf[lbank] <= p_win_first; m_wl[lbank] <= p_win_last;
+            if (lbank) begin m_wy1 <= p_y[4:1]; m_wx1 <= p_x[4:1]; end
+            else       begin m_wy0 <= p_y[4:1]; m_wx0 <= p_x[4:1]; end
+        end
+    end
+
+    // ---------------------------------------------------------------- job sequencer
     reg [10:0] n_out;
     wire [10:0] n_total = lay ? 11'd400 : 11'd1352;
     assign busy = (st != S_IDLE);
 
     always @(posedge clk) begin
         if (rst) begin
-            st <= S_IDLE; pg_start <= 1'b0; pg_step <= 1'b0; c_go <= 1'b0; done <= 1'b0; ser_on <= 1'b0;
+            st <= S_IDLE; c_go <= 1'b0; done <= 1'b0; ser_on <= 1'b0; cbank <= 1'b0; pass <= 1'b0;
         end else begin
-            pg_start <= 1'b0; pg_step <= 1'b0; c_go <= 1'b0; done <= 1'b0;
+            c_go <= 1'b0; done <= 1'b0;
             // serializer: 8 lanes, one per clock, after each captured job
             if (ser_on) begin
                 ser_lane <= ser_lane + 3'd1;
@@ -117,26 +167,19 @@ module conv_runner (
             case (st)
                 S_IDLE: if (start) begin
                     lay <= layer; np <= npass; bw0 <= base_w0; bw1 <= base_w1; ln <= len; m_r <= rq_m; s_r <= rq_s;
-                    pg_start <= 1'b1; st <= S_STEP;
+                    cbank <= 1'b0; pass <= 1'b0; st <= S_GO;
                 end
-                S_STEP: if (!pg_busy && !pg_start) begin           // never step while patch_gen is busy
-                    pg_step <= 1'b1; st <= S_LOAD;
-                end
-                S_LOAD: if (ld_last) begin                         // last patch row is being written this clock
-                    last_pos <= p_layer_last; cap_wf <= p_win_first; cap_wl <= p_win_last;
-                    cap_wy <= p_y[4:1]; cap_wx <= p_x[4:1];
-                    pass <= 1'b0; st <= S_GO;
-                end
-                S_GO: begin                                        // load write done one clock ago
-                    c_go <= 1'b1; c_base_w <= pass ? bw1 : bw0; c_len <= ln; st <= S_WAIT;
+                S_GO: if (full[cbank]) begin                       // c_go rises after the bank's last row is written
+                    c_go <= 1'b1; c_go_bank <= cbank; c_base_w <= pass ? bw1 : bw0; c_len <= ln; st <= S_WAIT;
                 end
                 S_WAIT: if (c_done) begin                          // capture; the serializer (8 clocks) is idle by
                                                                    // now: every job takes >= 17 clocks (TB asserts)
                     acc_r <= c_acc; ser_on <= 1'b1; ser_lane <= 3'd0; ser_pass <= pass;
                     ser_wf <= cap_wf; ser_wl <= cap_wl;
                     if (cap_wl && !pass) begin wy_r <= cap_wy; wx_r <= cap_wx; end
-                    if (pass == np) st <= last_pos ? S_DRAIN : S_STEP;
-                    else begin pass <= 1'b1; st <= S_GO; end
+                    if (pass == np) begin
+                        pass <= 1'b0; cbank <= ~cbank; st <= cap_last ? S_DRAIN : S_GO;
+                    end else begin pass <= 1'b1; st <= S_GO; end
                 end
                 S_DRAIN: if (n_out == n_total) begin done <= 1'b1; st <= S_IDLE; end
                 default: st <= S_IDLE;

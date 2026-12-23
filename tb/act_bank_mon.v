@@ -1,0 +1,85 @@
+// tb/act_bank_mon.v -- Phase 4 step 1: safety monitor for "load one activation bank while the core reads the other".
+// Watches the PINS of one core (accel_top or accel24_top), not conv_runner's own flags, so it is an independent check.
+// Everything is sampled on the falling clock edge. All e_* counters must stay 0:
+//   e_a  a load into the bank being read: from the job's go until the LAST pass on that patch is done
+//        (covers pass 0, the gap between the passes and pass 1), or into a full bank not used yet, or outside both banks
+//   e_b  an activation read and an activation write at the same address in the same clock (any lane)
+//   e_c  a job started on an incomplete bank: not every patch row written since the bank was last released, a row
+//        still being written, a base row that is not a bank, or a length that is not the patch
+//   e_d  a dense weight-memory read at the reserved row 2047 during an activation load
+//   e_l  leftovers at the start of a layer: a loaded patch that was not consumed npass times
+// FC phase (fc = 1): the FC inputs use rows 0..399 across both banks, so any load while the core is busy counts in
+// e_a, and a base other than 0 or a missing row counts in e_c.
+// Proof that the overlap really happens (must be > 0): n_ov = conv load clocks while a job is running.
+`timescale 1ns/1ps
+module act_bank_mon #(
+    parameter NL = 1,                        // activation read ports (dense 1, 2:4 8 lanes)
+    parameter AW = 11,                       // activation row address width
+    parameter HAS_W2047 = 1                  // 1 = check (d)
+) (
+    input wire             clk,
+    input wire             en,               // 0 during reset and weight init
+    input wire             layer_start,      // a conv layer starts on this core
+    input wire             fc,
+    input wire [8:0]       rows,             // patch rows (9 / 72; FC 400)
+    input wire [1:0]       npass,            // jobs per patch (1 / 2)
+    input wire             go,
+    input wire [AW-1:0]    base_row,         // first activation row of the job
+    input wire [AW:0]      len_rows,         // job length in activation rows
+    input wire             done,
+    input wire             ld_we,
+    input wire [AW-1:0]    ld_row,
+    input wire             rd_en,
+    input wire [NL*AW-1:0] rd_row,
+    input wire             w_rd_en,
+    input wire [10:0]      w_rd_row
+);
+    integer e_a = 0, e_b = 0, e_c = 0, e_d = 0, e_l = 0, n_ov = 0, n_job = 0, n_ld = 0;
+    reg [511:0] wr = 512'd0;                 // rows written since release: bank b = wr[b*128 +: 128], FC = wr[0 +: 400]
+    reg [1:0]   owed0 = 2'd0, owed1 = 2'd0;  // passes still to run on a completely written bank
+    reg         run = 1'b0, rbank = 1'b0;
+    integer     i, miss;
+    wire        lb = ld_row[7];
+    wire        gb = base_row[7];
+    wire [31:0] errs = e_a + e_b + e_c + e_d + e_l;
+
+    always @(negedge clk) if (en) begin
+        if (layer_start) begin
+            if (owed0 != 0 || owed1 != 0 || run) e_l = e_l + 1;
+            wr = 512'd0; owed0 = 0; owed1 = 0;
+        end
+        // (b), (d)
+        for (i = 0; i < NL; i = i + 1) if (rd_en && ld_we && rd_row[i*AW +: AW] === ld_row) e_b = e_b + 1;
+        if (HAS_W2047 && ld_we && w_rd_en && w_rd_row === 11'd2047) e_d = e_d + 1;
+        // job start: judged on the rows written BEFORE this clock
+        if (go) begin
+            n_job = n_job + 1; miss = 0;
+            for (i = 0; i < rows; i = i + 1) if (wr[base_row[8:0] + i] !== 1'b1) miss = miss + 1;
+            if (miss != 0 || len_rows != rows || run ||
+                (fc ? (base_row != 0 || ld_we) : (base_row != 0 && base_row != 128) || (ld_we && lb == gb))) begin
+                e_c = e_c + 1;
+                if (e_c <= 3) $display("MONITOR (c): job on base row %0d with %0d rows missing, len %0d (t=%0t)", base_row, miss, len_rows, $time);
+            end
+            run = 1'b1; rbank = gb;
+        end
+        // load
+        if (ld_we) begin
+            n_ld = n_ld + 1;
+            if (!fc && run) n_ov = n_ov + 1;
+            if (fc ? run : (ld_row >= 256 || ld_row[6:0] >= rows || (run && lb == rbank) || (lb ? owed1 != 0 : owed0 != 0))) begin
+                e_a = e_a + 1;
+                if (e_a <= 3) $display("MONITOR (a): load into row %0d while bank %0d is read or still needed (t=%0t)", ld_row, rbank, $time);
+            end
+            wr[ld_row[8:0]] = 1'b1;
+            if (!fc && ld_row[6:0] == rows - 1) begin if (lb) owed1 = npass; else owed0 = npass; end
+        end
+        // job end: release the bank after its last pass
+        if (done && run) begin
+            run = 1'b0;
+            if (!fc) begin
+                if (rbank) begin if (owed1 != 0) owed1 = owed1 - 1; if (owed1 == 0) wr[128 +: 128] = 128'd0; end
+                else       begin if (owed0 != 0) owed0 = owed0 - 1; if (owed0 == 0) wr[0   +: 128] = 128'd0; end
+            end
+        end
+    end
+endmodule

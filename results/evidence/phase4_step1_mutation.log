@@ -1,0 +1,285 @@
+Mutation (scratch copy of the tree, never in the repo): both activation banks forced to bank 0 in conv_runner.v
+86c86
+<         c_ld_row <= ld_row; c_ld_byte <= fm_rdata; c_ld_bank <= lbank;
+---
+>         c_ld_row <= ld_row; c_ld_byte <= fm_rdata; c_ld_bank <= 1'b0;
+173c173
+<                     c_go <= 1'b1; c_go_bank <= cbank; c_base_w <= pass ? bw1 : bw0; c_len <= ln; st <= S_WAIT;
+---
+>                     c_go <= 1'b1; c_go_bank <= 1'b0; c_base_w <= pass ? bw1 : bw0; c_len <= ln; st <= S_WAIT;
+Regression (parallel, 2 at a time, regress.py tests()/run_test() unchanged): 2 test(s), simulator=xsim, root=C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut
+FAIL  stagec_runner        51.0s  MISMATCH R3 img 0 out 201: got 15 (written 1) expected 11
+FAIL  stagec_top          385.3s  SCORE MISMATCH img 0 dense[0]: 25396 expected 21882
+SUMMARY: 0/2 passed, 0 skipped, 2 failed in 386s wall
+==== tb_conv_runner
+
+$ D:/vivado/2026.1/Vivado\bin\xvlog.bat C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\accel24_top.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\accel_ctrl.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\accel_top.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\conv_runner.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\fc_runner.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\patch_gen.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\pe_array.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\requant_pool.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\simple_dp_bram.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\sparse_mac.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\stagec_top.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\stream_rd_24.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\stream_rd_ctrl.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\tb\act_bank_mon.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\tb\tb_conv_runner.v
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/accel24_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/accel_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/accel_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/fc_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module fc_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/pe_array.v" into library work
+INFO: [VRFC 10-311] analyzing module pe_array
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/simple_dp_bram.v" into library work
+INFO: [VRFC 10-311] analyzing module simple_dp_bram
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/sparse_mac.v" into library work
+INFO: [VRFC 10-311] analyzing module sparse_mac
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/stream_rd_24.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/stream_rd_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/tb/act_bank_mon.v" into library work
+INFO: [VRFC 10-311] analyzing module act_bank_mon
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/tb/tb_conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_conv_runner
+elab.opt:
+  -debug off
+  --timescale 1ns/1ps
+  tb_conv_runner
+  -s snap
+
+$ D:/vivado/2026.1/Vivado\bin\xelab.bat -f elab.opt
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.patch_gen
+Compiling module work.requant_pool
+Compiling module work.conv_runner
+Compiling module work.accel_ctrl(ADDR_W=11)
+Compiling module work.stream_rd_ctrl(ADDR_W=11)
+Compiling module work.simple_dp_bram(ADDR_W=11)
+Compiling module work.sparse_mac(GATE_EN=0)
+Compiling module work.pe_array(GATE_EN=0)
+Compiling module work.accel_top(ADDR_W=11,GATE_EN=0)
+Compiling module work.accel_ctrl(ADDR_W=10)
+Compiling module work.stream_rd_24(ADDR_W=10)
+Compiling module work.simple_dp_bram
+Compiling module work.simple_dp_bram(DATA_W=16)
+Compiling module work.simple_dp_bram(ADDR_W=11,DATA_W=...
+Compiling module work.accel24_top(ADDR_W=10,GATE_EN=0)
+Compiling module work.act_bank_mon
+Compiling module work.act_bank_mon(NL=8)
+Compiling module work.tb_conv_runner
+Built simulation snapshot snap
+
+$ D:/vivado/2026.1/Vivado\bin\xsim.bat snap -tclbatch run.tcl -onerror quit -onfinish quit
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Wed Dec 23 21:04:05 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+MONITOR (a): load into row 0 while bank 0 is read or still needed (t=20950000)
+MONITOR (a): load into row 1 while bank 0 is read or still needed (t=20960000)
+MONITOR (a): load into row 2 while bank 0 is read or still needed (t=20970000)
+MONITOR (c): job on base row 0 with 9 rows missing, len 9 (t=21100000)
+MONITOR (c): job on base row 0 with 9 rows missing, len 9 (t=21290000)
+MONITOR (c): job on base row 0 with 9 rows missing, len 9 (t=21480000)
+MISMATCH R3 img 0 out 201: got 15 (written 1) expected 11
+MISMATCH R3 img 0 out 205: got 11 (written 1) expected 5
+MISMATCH R3 img 0 out 206: got 39 (written 1) expected 32
+MONITOR (a): load into row 0 while bank 0 is read or still needed (t=444080000)
+MONITOR (a): load into row 1 while bank 0 is read or still needed (t=444090000)
+MONITOR (a): load into row 2 while bank 0 is read or still needed (t=444100000)
+MONITOR (c): job on base row 0 with 0 rows missing, len 72 (t=444510000)
+MONITOR (c): job on base row 0 with 71 rows missing, len 72 (t=445450000)
+MONITOR (c): job on base row 0 with 42 rows missing, len 72 (t=445920000)
+MISMATCH R4 img 0 out 201: got 21 (written 1) expected 18
+MISMATCH R4 img 0 out 205: got 17 (written 1) expected 9
+MISMATCH R4 img 0 out 206: got 43 (written 1) expected 40
+CR: img 0 done, layer errors R1 0 R2 0 R3 62 R4 60 (t=538200000)
+CR: img 1 done, layer errors R1 0 R2 0 R3 108 R4 102 (t=1055660000)
+CR: img 2 done, layer errors R1 0 R2 0 R3 164 R4 157 (t=1573120000)
+CR: img 3 done, layer errors R1 0 R2 0 R3 213 R4 208 (t=2090580000)
+CR: img 4 done, layer errors R1 0 R2 0 R3 272 R4 262 (t=2608040000)
+CR: img 5 done, layer errors R1 0 R2 0 R3 320 R4 305 (t=3125500000)
+CR: img 6 done, layer errors R1 0 R2 0 R3 378 R4 353 (t=3642960000)
+CR: img 7 done, layer errors R1 0 R2 0 R3 425 R4 397 (t=4160420000)
+CR: img 8 done, layer errors R1 0 R2 0 R3 488 R4 456 (t=4677880000)
+CR: img 9 done, layer errors R1 0 R2 0 R3 540 R4 509 (t=5195340000)
+CR: img 10 done, layer errors R1 0 R2 0 R3 591 R4 563 (t=5712800000)
+CR: img 11 done, layer errors R1 0 R2 0 R3 647 R4 620 (t=6230260000)
+CR: img 12 done, layer errors R1 0 R2 0 R3 698 R4 674 (t=6747720000)
+CR: img 13 done, layer errors R1 0 R2 0 R3 748 R4 730 (t=7265180000)
+CR: img 14 done, layer errors R1 0 R2 0 R3 802 R4 789 (t=7782640000)
+CR: img 15 done, layer errors R1 0 R2 0 R3 869 R4 852 (t=8300100000)
+CR: img 16 done, layer errors R1 0 R2 0 R3 926 R4 907 (t=8817560000)
+CR: img 17 done, layer errors R1 0 R2 0 R3 976 R4 951 (t=9335020000)
+CR: img 18 done, layer errors R1 0 R2 0 R3 1031 R4 1007 (t=9852480000)
+CR: img 19 done, layer errors R1 0 R2 0 R3 1087 R4 1067 (t=10369940000)
+CR_LAYERS: conv1_dense=0 conv1_s24=0 conv2_dense=1087 conv2_s24=1067 errors (each over 20 images)
+CR_RULES: weight_rows_changed=0 (dense rows 0..2046 + 2:4 rows/idx 0..1023) act_loads_not_row2047=0 step_while_busy=0 capture_while_serializing=0 bad_or_dup_writes=0
+CR_BANKS: a_load_into_read_bank=526160 b_same_addr_rd_wr=5940 c_job_on_incomplete_bank=32960 d_weight_rd_2047_during_load=0 leftover=0 | jobs 35040, load clocks 531360, of them while computing: dense 385560 2:4 140580 (must be > 0)
+CR_CYCLES (start..done, image 0): conv1_dense=12873 conv1_s24=12873 conv2_dense=16492 conv2_s24=9492
+CR_RESULT: runs=80 values=70080 errs=567214 FAIL
+$finish called at time : 10369940 ns : File "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/tb/tb_conv_runner.v" Line 202
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 20380 KB (Peak: 20380 KB), Simulation CPU Usage: 19140 ms
+INFO: [Common 17-206] Exiting xsim at Wed Dec 23 21:04:30 2026...
+==== tb_stagec_top
+
+$ D:/vivado/2026.1/Vivado\bin\xvlog.bat C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\accel24_top.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\accel_ctrl.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\accel_top.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\conv_runner.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\fc_runner.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\patch_gen.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\pe_array.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\requant_pool.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\simple_dp_bram.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\sparse_mac.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\stagec_top.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\stream_rd_24.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\rtl_nn\stream_rd_ctrl.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\tb\act_bank_mon.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut\tb\tb_stagec_top.v
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/accel24_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/accel_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/accel_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/fc_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module fc_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/pe_array.v" into library work
+INFO: [VRFC 10-311] analyzing module pe_array
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/simple_dp_bram.v" into library work
+INFO: [VRFC 10-311] analyzing module simple_dp_bram
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/sparse_mac.v" into library work
+INFO: [VRFC 10-311] analyzing module sparse_mac
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/stream_rd_24.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/rtl_nn/stream_rd_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/tb/act_bank_mon.v" into library work
+INFO: [VRFC 10-311] analyzing module act_bank_mon
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/tb/tb_stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_stagec_top
+elab.opt:
+  -debug off
+  --timescale 1ns/1ps
+  tb_stagec_top
+  -s snap
+
+$ D:/vivado/2026.1/Vivado\bin\xelab.bat -f elab.opt
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.simple_dp_bram(DATA_W=8)
+Compiling module work.simple_dp_bram(ADDR_W=11,DATA_W=...
+Compiling module work.simple_dp_bram(ADDR_W=9,DATA_W=8...
+Compiling module work.patch_gen
+Compiling module work.requant_pool
+Compiling module work.conv_runner
+Compiling module work.fc_runner
+Compiling module work.accel_ctrl(ADDR_W=11)
+Compiling module work.stream_rd_ctrl(ADDR_W=11)
+Compiling module work.simple_dp_bram(ADDR_W=11)
+Compiling module work.sparse_mac(GATE_EN=0)
+Compiling module work.pe_array(GATE_EN=0)
+Compiling module work.accel_top(ADDR_W=11,GATE_EN=0)
+Compiling module work.accel_ctrl(ADDR_W=10)
+Compiling module work.stream_rd_24(ADDR_W=10)
+Compiling module work.simple_dp_bram
+Compiling module work.simple_dp_bram(DATA_W=16)
+Compiling module work.accel24_top(ADDR_W=10,GATE_EN=0)
+Compiling module work.stagec_top_default
+Compiling module work.act_bank_mon
+Compiling module work.act_bank_mon(NL=8)
+Compiling module work.tb_stagec_top
+Built simulation snapshot snap
+
+$ D:/vivado/2026.1/Vivado\bin\xsim.bat snap -tclbatch run.tcl -onerror quit -onfinish quit
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Wed Dec 23 21:08:14 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+MONITOR (a): load into row 0 while bank 0 is read or still needed (t=21920000)
+MONITOR (a): load into row 1 while bank 0 is read or still needed (t=21930000)
+MONITOR (a): load into row 2 while bank 0 is read or still needed (t=21940000)
+MONITOR (c): job on base row 0 with 9 rows missing, len 9 (t=22070000)
+MONITOR (c): job on base row 0 with 9 rows missing, len 9 (t=22260000)
+MONITOR (c): job on base row 0 with 9 rows missing, len 9 (t=22450000)
+MONITOR (a): load into row 0 while bank 0 is read or still needed (t=280030000)
+MONITOR (a): load into row 1 while bank 0 is read or still needed (t=280040000)
+MONITOR (a): load into row 2 while bank 0 is read or still needed (t=280050000)
+MONITOR (c): job on base row 0 with 0 rows missing, len 72 (t=280460000)
+MONITOR (c): job on base row 0 with 71 rows missing, len 72 (t=281400000)
+MONITOR (c): job on base row 0 with 42 rows missing, len 72 (t=281870000)
+SCORE MISMATCH img 0 dense[0]: 25396 expected 21882
+SCORE MISMATCH img 0 dense[1]: -21480 expected -23179
+SCORE MISMATCH img 0 dense[2]: 5501 expected 5677
+SCORE MISMATCH img 0 dense[3]: -3875 expected -2853
+SCORE MISMATCH img 0 dense[4]: -8426 expected -5940
+TOP: img 0 label 0 pred dense 0 2:4 0 | cycles dense 43899 2:4 36302 | errs so far sc 40 pred 0 maps 122
+TOP: img 1 label 1 pred dense 1 2:4 1 | cycles dense 43899 2:4 36302 | errs so far sc 80 pred 0 maps 210
+TOP: img 2 label 2 pred dense 2 2:4 2 | cycles dense 43899 2:4 36302 | errs so far sc 120 pred 0 maps 321
+PRED MISMATCH img 3: dense 8 2:4 8 expected 3 3
+TOP: img 3 label 3 pred dense 8 2:4 8 | cycles dense 43899 2:4 36302 | errs so far sc 160 pred 1 maps 421
+TOP: img 4 label 4 pred dense 4 2:4 4 | cycles dense 43899 2:4 36302 | errs so far sc 200 pred 1 maps 534
+TOP: img 5 label 5 pred dense 5 2:4 5 | cycles dense 43899 2:4 36302 | errs so far sc 240 pred 1 maps 625
+TOP: img 6 label 6 pred dense 6 2:4 6 | cycles dense 43899 2:4 36302 | errs so far sc 280 pred 1 maps 731
+TOP: img 7 label 7 pred dense 7 2:4 7 | cycles dense 43899 2:4 36302 | errs so far sc 320 pred 1 maps 822
+TOP: img 8 label 8 pred dense 8 2:4 8 | cycles dense 43899 2:4 36302 | errs so far sc 360 pred 1 maps 944
+TOP: img 9 label 9 pred dense 9 2:4 9 | cycles dense 43899 2:4 36302 | errs so far sc 400 pred 1 maps 1049
+TOP: img 10 label 10 pred dense 10 2:4 10 | cycles dense 43899 2:4 36302 | errs so far sc 440 pred 1 maps 1154
+TOP: img 11 label 11 pred dense 11 2:4 11 | cycles dense 43899 2:4 36302 | errs so far sc 480 pred 1 maps 1267
+TOP: img 12 label 12 pred dense 12 2:4 12 | cycles dense 43899 2:4 36302 | errs so far sc 520 pred 1 maps 1372
+TOP: img 13 label 13 pred dense 13 2:4 13 | cycles dense 43899 2:4 36302 | errs so far sc 560 pred 1 maps 1478
+TOP: img 14 label 14 pred dense 14 2:4 14 | cycles dense 43899 2:4 36302 | errs so far sc 600 pred 1 maps 1591
+TOP: img 15 label 15 pred dense 15 2:4 15 | cycles dense 43899 2:4 36302 | errs so far sc 640 pred 1 maps 1721
+TOP: img 16 label 16 pred dense 16 2:4 16 | cycles dense 43899 2:4 36302 | errs so far sc 680 pred 1 maps 1833
+TOP: img 17 label 17 pred dense 17 2:4 17 | cycles dense 43899 2:4 36302 | errs so far sc 720 pred 1 maps 1927
+TOP: img 18 label 18 pred dense 18 2:4 18 | cycles dense 43899 2:4 36302 | errs so far sc 760 pred 1 maps 2038
+TOP: img 19 label 19 pred dense 19 2:4 19 | cycles dense 43899 2:4 36302 | errs so far sc 800 pred 1 maps 2154
+TOP_LAYERS: q0=0 q1_dense=0 q1_s24=0 q2_dense=1087 q2_s24=1067 mismatching bytes over 20 images
+TOP_SCORES: scores_checked=800 score_errs=800 preds_checked=40 pred_errs=1 | correct vs label: dense 19/20 2:4 19/20
+TOP_RULES: weights_after_init_vs_rom=0 weight_rows_changed=0 act_loads_not_row2047=0 step_while_busy=0 capture_while_serializing=0
+TOP_BANKS: a_load_into_read_bank=526160 b_same_addr_rd_wr=5940 c_job_on_incomplete_bank=32960 d_weight_rd_2047_during_load=0 leftover=0 | jobs 35160, load clocks 547360, conv load clocks while computing: dense core 385560 2:4 core 140580
+TOP_LAYER_CYCLES (MODE=0, last image, runner start..done, 0 = did not run): conv1_dense=12873 conv1_s24=12873 conv2_dense=16492 conv2_s24=9492
+TOP_CYCLES (run..last score, 10 ns clock): dense img0 43899 min 43899 max 43899 mean 43899 | 2:4 img0 36302 min 36302 max 36302 mean 36302
+TOP_RESULT: mode=0 images=20 scores=800 preds=40 errs=568015 FAIL
+$finish called at time : 8952250 ns : File "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut/tb/tb_stagec_top.v" Line 155
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 20564 KB (Peak: 20564 KB), Simulation CPU Usage: 10577 ms
+INFO: [Common 17-206] Exiting xsim at Wed Dec 23 21:10:04 2026...

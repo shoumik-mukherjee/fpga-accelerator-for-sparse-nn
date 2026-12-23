@@ -1,0 +1,120 @@
+
+$ D:/vivado/2026.1/Vivado\bin\xvlog.bat D:\Shoumik\wt-phase4\rtl_nn\accel24_top.v D:\Shoumik\wt-phase4\rtl_nn\accel_ctrl.v D:\Shoumik\wt-phase4\rtl_nn\accel_top.v D:\Shoumik\wt-phase4\rtl_nn\conv_runner.v D:\Shoumik\wt-phase4\rtl_nn\fc_runner.v D:\Shoumik\wt-phase4\rtl_nn\patch_gen.v D:\Shoumik\wt-phase4\rtl_nn\pe_array.v D:\Shoumik\wt-phase4\rtl_nn\requant_pool.v D:\Shoumik\wt-phase4\rtl_nn\simple_dp_bram.v D:\Shoumik\wt-phase4\rtl_nn\sparse_mac.v D:\Shoumik\wt-phase4\rtl_nn\stagec_top.v D:\Shoumik\wt-phase4\rtl_nn\stream_rd_24.v D:\Shoumik\wt-phase4\rtl_nn\stream_rd_ctrl.v D:\Shoumik\wt-phase4\tb\act_bank_mon.v D:\Shoumik\wt-phase4\tb\tb_stagec_top.v
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/accel24_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/accel_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/accel_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/fc_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module fc_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/pe_array.v" into library work
+INFO: [VRFC 10-311] analyzing module pe_array
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/simple_dp_bram.v" into library work
+INFO: [VRFC 10-311] analyzing module simple_dp_bram
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/sparse_mac.v" into library work
+INFO: [VRFC 10-311] analyzing module sparse_mac
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/stream_rd_24.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/rtl_nn/stream_rd_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/tb/act_bank_mon.v" into library work
+INFO: [VRFC 10-311] analyzing module act_bank_mon
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase4/tb/tb_stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_stagec_top
+elab.opt:
+  -debug off
+  --timescale 1ns/1ps
+  tb_stagec_top
+  -s snap
+  -generic_top "MODE=2"
+
+$ D:/vivado/2026.1/Vivado\bin\xelab.bat -f elab.opt
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.simple_dp_bram(DATA_W=8)
+Compiling module work.simple_dp_bram(ADDR_W=11,DATA_W=...
+Compiling module work.simple_dp_bram(ADDR_W=9,DATA_W=8...
+Compiling module work.patch_gen
+Compiling module work.requant_pool
+Compiling module work.conv_runner
+Compiling module work.fc_runner
+Compiling module work.accel_ctrl(ADDR_W=11)
+Compiling module work.stream_rd_ctrl(ADDR_W=11)
+Compiling module work.simple_dp_bram(ADDR_W=11)
+Compiling module work.sparse_mac(GATE_EN=0)
+Compiling module work.pe_array(GATE_EN=0)
+Compiling module work.accel_top(ADDR_W=11,GATE_EN=0)
+Compiling module work.accel_ctrl(ADDR_W=10)
+Compiling module work.stream_rd_24(ADDR_W=10)
+Compiling module work.simple_dp_bram
+Compiling module work.simple_dp_bram(DATA_W=16)
+Compiling module work.accel24_top(ADDR_W=10,GATE_EN=0)
+Compiling module work.stagec_top(MODE=2)
+Compiling module work.act_bank_mon
+Compiling module work.act_bank_mon(NL=8)
+Compiling module work.tb_stagec_top(MODE=2)
+Built simulation snapshot snap
+
+$ D:/vivado/2026.1/Vivado\bin\xsim.bat snap -tclbatch run.tcl -onerror quit -onfinish quit
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Wed Dec 23 21:27:51 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+TOP: img 0 label 0 pred dense x 2:4 0 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 1 label 1 pred dense x 2:4 1 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 2 label 2 pred dense x 2:4 2 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 3 label 3 pred dense x 2:4 3 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 4 label 4 pred dense x 2:4 4 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 5 label 5 pred dense x 2:4 5 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 6 label 6 pred dense x 2:4 6 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 7 label 7 pred dense x 2:4 7 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 8 label 8 pred dense x 2:4 8 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 9 label 9 pred dense x 2:4 9 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 10 label 10 pred dense x 2:4 10 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 11 label 11 pred dense x 2:4 11 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 12 label 12 pred dense x 2:4 12 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 13 label 13 pred dense x 2:4 13 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 14 label 14 pred dense x 2:4 14 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 15 label 15 pred dense x 2:4 15 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 16 label 16 pred dense x 2:4 16 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 17 label 17 pred dense x 2:4 17 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 18 label 18 pred dense x 2:4 18 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP: img 19 label 19 pred dense x 2:4 19 | cycles dense x 2:4 23428 | errs so far sc 0 pred 0 maps 0
+TOP_LAYERS: q0=0 q1_dense=0 q1_s24=0 q2_dense=0 q2_s24=0 mismatching bytes over 20 images
+TOP_SCORES: scores_checked=400 score_errs=0 preds_checked=20 pred_errs=0 | correct vs label: dense 0/20 2:4 20/20
+TOP_RULES: weights_after_init_vs_rom=0 weight_rows_changed=0 act_loads_not_row2047=0 step_while_busy=0 capture_while_serializing=0
+TOP_BANKS: a_load_into_read_bank=0 b_same_addr_rd_wr=0 c_job_on_incomplete_bank=0 d_weight_rd_2047_during_load=0 leftover=0 | jobs 17580, load clocks 273680, conv load clocks while computing: dense core 121500 2:4 core 140580
+TOP_LAYER_CYCLES (MODE=2, last image, runner start..done, 0 = did not run): conv1_dense=0 conv1_s24=12873 conv2_dense=0 conv2_s24=9492
+TOP_CYCLES (run..last score, 10 ns clock): dense img0 X min X max X mean x | 2:4 img0 23428 min 23428 max 23428 mean 23428
+TOP_RESULT: mode=2 images=20 scores=400 preds=20 errs=0 PASS
+$finish called at time : 4857650 ns : File "D:/Shoumik/wt-phase4/tb/tb_stagec_top.v" Line 155
+exit 0
+INFO: [Common 17-206] Exiting xsim at Wed Dec 23 21:28:09 2026...

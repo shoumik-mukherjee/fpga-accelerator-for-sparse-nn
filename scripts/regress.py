@@ -211,6 +211,10 @@ def tests(quick):
     # Stage C step 5b: whole CNN on chip (stagec_top), pixels in, scores out, vs scores.mem/expect.mem + per-layer dumps
     T.append(dict(name="stagec_top", srcs=None, stagec="top", top="tb_stagec_top", gens={}, rt=0,
                   ok=r"TOP_RESULT: .*errs=0 PASS", bad=r"MISMATCH|FAIL"))
+    # Phase 4 step 1: the same check with one model alone (stagec_top MODE 1 = dense, 2 = 2:4)
+    for m in (1, 2):
+        T.append(dict(name=f"stagec_top_mode{m}", srcs=None, stagec="top", top="tb_stagec_top", gens={"MODE": m}, rt=0,
+                      ok=r"TOP_RESULT: mode=%d .*errs=0 PASS" % m, bad=r"MISMATCH|FAIL"))
     # Stage C step 6: the Stage C board top (whole CNN from pixels): button path + UART pixel frames
     T.append(dict(name="board_stagec", srcs=None, board=True, top="tb_board_stagec", gens={}, rt=0,
                   ok=r"BOARDC_RESULT: images=20 errs=0 ", bad=r"ERROR"))
@@ -274,7 +278,7 @@ def run_test(t, sim, py, log_root, timeout):
                           "python python/cnn_24.py --task mix20 --stagec" % missing[0]), log
         for s, d in pairs:
             shutil.copy(s, os.path.join(wd, d))
-        srcs = NN_RTL + [os.path.join(ROOT, "tb", t["top"] + ".v")]
+        srcs = NN_RTL + [os.path.join(ROOT, "tb", "act_bank_mon.v"), os.path.join(ROOT, "tb", t["top"] + ".v")]
     if t.get("stagec") == "runner":
         gold = os.path.join(ROOT, "vivado_nn24", "stagec", "board")
         mem = os.path.join(ROOT, "board", "mem")
@@ -289,7 +293,7 @@ def run_test(t, sim, py, log_root, timeout):
                           "python python/cnn_24.py --task mix20 --stagec" % missing[0]), log
         for s, d in pairs:
             shutil.copy(s, os.path.join(wd, d))
-        srcs = NN_RTL + [os.path.join(ROOT, "tb", t["top"] + ".v")]
+        srcs = NN_RTL + [os.path.join(ROOT, "tb", "act_bank_mon.v"), os.path.join(ROOT, "tb", t["top"] + ".v")]
     if t.get("stagec") == "patch":
         gold = os.path.join(ROOT, "vivado_nn24", "stagec")
         pairs = [(os.path.join(gold, "board", "q0.mem"), "q0.mem"),

@@ -9,7 +9,8 @@ Protocol (board/rtl/basys3_stagec.v header l.7-14), 115200 8N1, chk = sum of the
 Pixels  : board/mem/sc_pix.mem (raw 0..255, image k at k*784; the same file tb_board_stagec_uart.v sends).
 Golden  : board/mem/scores.mem (per image 20 dense then 20 2:4 scores) + board/mem/expect.mem (label, pred_d, pred_s),
           python/cnn_24.py --board; equal to the step-1 dumps vivado_nn24/stagec/board/{dense,s24}/scores.mem.
-Cycles  : expected 68973 / 61376 (results/evidence/stagec_step6_sim.log:117).
+Cycles  : expected 43899 / 36302 (SIMULATION, results/evidence/phase4_step1_board_stagec_uart.log, overlapped activation
+          loading). The Phase 3 bitstream gives 68973 / 61376: use the el-phase3 version of this script for it.
 
 Board traffic: 1 ping, one frame per --images entry, then (unless --no-neg) 1 bad-checksum frame + 1 follow-up frame.
 Stops at the first transport failure (no retries). Exit 0 only if every check passed.
@@ -26,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MEM = os.path.join(ROOT, "board", "mem")
 NCLS, NPIX = 20, 784
 RLEN = 10 + 8 * NCLS + 1                 # 171
-CYC_D, CYC_S = 68973, 61376
+CYC_D, CYC_S = 43899, 36302
 NEG_IMG, FOLLOW_IMG = 5, 13              # bad-checksum frame uses image 5 (as the TB); follow-up uses image 13
 
 

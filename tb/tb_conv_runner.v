@@ -8,6 +8,8 @@
 // every weight row of both cores (and the 2:4 index rows) equals its value right after the initial load; patch_gen
 // never sees step while busy; the serializer is idle at every capture. The feature-map BRAM model is a registered
 // read (rdata <= mem[raddr] on the clock), never combinational.
+// Phase 4 step 1: the patch of the next position loads into the other activation bank while the core computes;
+// act_bank_mon (one per core, on the core pins) counts any unsafe load / read / job start as an error.
 // Files: wd w24 idx24 sc_wd sc_w24 sc_idx24 sc_bias_d sc_bias_s sc_rq_d sc_rq_s q0 q1_d q1_s q2_d q2_s (.mem)
 // Output: CR_RESULT: ... errs=0 PASS
 `timescale 1ns/1ps
@@ -39,7 +41,7 @@ module tb_conv_runner;
     reg  [7:0]  len = 0;
     reg  [14:0] rq_m = 0;
     reg  [4:0]  rq_sv = 1;
-    wire        busy, done, o_we, c_go, c_ld_we, c_done;
+    wire        busy, done, o_we, c_go, c_ld_we, c_done, c_go_bank, c_ld_bank;
     wire [10:0] fm_raddr, o_addr, c_base_w;
     reg  [7:0]  fm_rdata;
     wire [3:0]  b_ch;
@@ -51,7 +53,7 @@ module tb_conv_runner;
         .base_w1(base_w1), .len(len), .rq_m(rq_m), .rq_s(rq_sv), .busy(busy), .done(done),
         .fm_raddr(fm_raddr), .fm_rdata(fm_rdata), .b_ch(b_ch), .b_val(b_val),
         .o_we(o_we), .o_addr(o_addr), .o_data(o_data),
-        .c_go(c_go), .c_base_w(c_base_w), .c_len(c_len), .c_ld_we(c_ld_we), .c_ld_row(c_ld_row), .c_ld_byte(c_ld_byte),
+        .c_go(c_go), .c_go_bank(c_go_bank), .c_base_w(c_base_w), .c_len(c_len), .c_ld_we(c_ld_we), .c_ld_bank(c_ld_bank), .c_ld_row(c_ld_row), .c_ld_byte(c_ld_byte),
         .c_done(c_done), .c_acc(c_acc));
 
     // feature-map BRAM model: REGISTERED read (1-cycle latency)
@@ -81,16 +83,16 @@ module tb_conv_runner;
     wire          d_ld_we   = init ? (i_we & ~sel) : (c_ld_we & ~sel);
     wire [DAW-1:0] d_ld_aw  = init ? i_aw : {DAW{1'b1}};          // activation loads -> reserved row 2047
     accel_top #(.N_PE(8), .ADDR_W(DAW), .GATE_EN(0)) u_dense (
-        .clk(clk), .rst(rst), .go(c_go & ~sel), .base_w(c_base_w), .base_d({DAW{1'b0}}), .length({4'd0, c_len}),
+        .clk(clk), .rst(rst), .go(c_go & ~sel), .base_w(c_base_w), .base_d({3'd0, c_go_bank, 7'd0}), .length({4'd0, c_len}),
         .busy(d_busy), .done(d_done),
-        .ld_we(d_ld_we), .ld_addr_w(d_ld_aw), .ld_addr_d(init ? {DAW{1'b0}} : {4'd0, c_ld_row}),
+        .ld_we(d_ld_we), .ld_addr_w(d_ld_aw), .ld_addr_d(init ? {DAW{1'b0}} : {3'd0, c_ld_bank, c_ld_row}),
         .ld_data_w(init ? i_dw : 64'd0), .ld_data_d({8{c_ld_byte}}),
         .acc_flat(d_acc), .skip_flat());
     accel24_top #(.N_PE(8), .ADDR_W(SAW), .GATE_EN(0)) u_s24 (
-        .clk(clk), .rst(rst), .go(c_go & sel), .base_w(c_base_w[SAW-1:0]), .base_g({SAW{1'b0}}), .length({3'd0, c_len}),
+        .clk(clk), .rst(rst), .go(c_go & sel), .base_w(c_base_w[SAW-1:0]), .base_g({4'd0, c_go_bank, 5'd0}), .length({3'd0, c_len}),
         .busy(s_busy), .done(s_done),
         .ld_we_w(init & i_we & sel), .ld_addr_w(i_aw[SAW-1:0]), .ld_data_w(i_dw), .ld_data_idx(i_di),
-        .ld_we_a(~init & c_ld_we & sel), .ld_addr_a({4'd0, c_ld_row}), .ld_data_a({8{c_ld_byte}}),
+        .ld_we_a(~init & c_ld_we & sel), .ld_addr_a({3'd0, c_ld_bank, c_ld_row}), .ld_data_a({8{c_ld_byte}}),
         .acc_flat(s_acc), .skip_flat());
     assign c_done = sel ? s_done : d_done;
     assign c_acc  = sel ? s_acc  : d_acc;
@@ -102,6 +104,17 @@ module tb_conv_runner;
         if (dut.st == 3'd4 && dut.c_done && dut.ser_on) v_ser = v_ser + 1;
         if (!init && d_ld_we && d_ld_aw != {DAW{1'b1}}) v_wrow = v_wrow + 1;
     end
+
+    wire [8:0] m_rows = layer ? 9'd72 : 9'd9;
+    wire [1:0] m_np   = npass ? 2'd2 : 2'd1;
+    act_bank_mon #(.NL(1), .AW(DAW), .HAS_W2047(1)) mon_d (.clk(clk), .en(!rst && !init), .layer_start(start && !sel), .fc(1'b0),
+        .rows(m_rows), .npass(m_np), .go(u_dense.go), .base_row(u_dense.base_d), .len_rows(u_dense.length), .done(u_dense.done),
+        .ld_we(u_dense.ld_we), .ld_row(u_dense.ld_addr_d), .rd_en(u_dense.rd_en), .rd_row(u_dense.rd_addr_d),
+        .w_rd_en(u_dense.rd_en), .w_rd_row(u_dense.rd_addr_w));
+    act_bank_mon #(.NL(8), .AW(SAW+1), .HAS_W2047(0)) mon_s (.clk(clk), .en(!rst && !init), .layer_start(start && sel), .fc(1'b0),
+        .rows(m_rows), .npass(m_np), .go(u_s24.go), .base_row({u_s24.base_g[SAW-2:0], 2'b00}), .len_rows({u_s24.length, 1'b0}),
+        .done(u_s24.done), .ld_we(u_s24.ld_we_a), .ld_row(u_s24.ld_addr_a), .rd_en(u_s24.rd_en_a), .rd_row(u_s24.rd_addr_a),
+        .w_rd_en(1'b0), .w_rd_row(11'd0));
 
     // weight snapshots
     reg [63:0] snap_dw [0:(1<<DAW)-2];
@@ -173,11 +186,15 @@ module tb_conv_runner;
         for (r = 0; r < (1<<DAW) - 1; r = r + 1) if (u_dense.u_bram_w.mem[r] !== snap_dw[r]) w_changed = w_changed + 1;
         for (r = 0; r < (1<<SAW); r = r + 1)
             if (u_s24.u_bram_w.mem[r] !== snap_sw[r] || u_s24.u_bram_idx.mem[r] !== snap_si[r]) w_changed = w_changed + 1;
-        errs = err_l[1] + err_l[2] + err_l[3] + err_l[4] + w_changed + v_step_busy + v_ser + v_wrow + o_bad_addr + o_dup;
+        errs = err_l[1] + err_l[2] + err_l[3] + err_l[4] + w_changed + v_step_busy + v_ser + v_wrow + o_bad_addr + o_dup
+             + mon_d.errs + mon_s.errs + (mon_d.n_ov == 0) + (mon_s.n_ov == 0);
         $display("CR_LAYERS: conv1_dense=%0d conv1_s24=%0d conv2_dense=%0d conv2_s24=%0d errors (each over %0d images)",
                  err_l[1], err_l[2], err_l[3], err_l[4], NIMG);
         $display("CR_RULES: weight_rows_changed=%0d (dense rows 0..2046 + 2:4 rows/idx 0..1023) act_loads_not_row2047=%0d step_while_busy=%0d capture_while_serializing=%0d bad_or_dup_writes=%0d",
                  w_changed, v_wrow, v_step_busy, v_ser, o_bad_addr + o_dup);
+        $display("CR_BANKS: a_load_into_read_bank=%0d b_same_addr_rd_wr=%0d c_job_on_incomplete_bank=%0d d_weight_rd_2047_during_load=%0d leftover=%0d | jobs %0d, load clocks %0d, of them while computing: dense %0d 2:4 %0d (must be > 0)",
+                 mon_d.e_a + mon_s.e_a, mon_d.e_b + mon_s.e_b, mon_d.e_c + mon_s.e_c, mon_d.e_d, mon_d.e_l + mon_s.e_l,
+                 mon_d.n_job + mon_s.n_job, mon_d.n_ld + mon_s.n_ld, mon_d.n_ov, mon_s.n_ov);
         $display("CR_CYCLES (start..done, image 0): conv1_dense=%0d conv1_s24=%0d conv2_dense=%0d conv2_s24=%0d",
                  cyc_l[1], cyc_l[2], cyc_l[3], cyc_l[4]);
         $display("CR_RESULT: runs=%0d values=%0d errs=%0d %s", runs, vals, errs,

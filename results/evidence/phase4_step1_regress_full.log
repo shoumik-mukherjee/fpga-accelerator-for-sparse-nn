@@ -1,0 +1,42 @@
+Regression (parallel, 5 at a time, regress.py tests()/run_test() unchanged): 40 test(s), simulator=xsim, root=D:\Shoumik\wt-phase4
+PASS  board_stagec         86.7s  BOARDC_RESULT: images=20 errs=0 dense_cycles=43899 s24_cycles=36302
+PASS  stagec_top           95.4s  TOP_RESULT: mode=0 images=20 scores=800 preds=40 errs=0 PASS
+PASS  board_uart          113.4s  UART_RESULT: frames=20 errs=0
+PASS  stagec_runner       130.0s  CR_RESULT: runs=80 values=70080 errs=0 PASS
+PASS  board_stagec_uart   144.1s  UARTC_RESULT: frames=20 runs=21 errs=0
+PASS  read_path            41.9s  PASS: 312 cases + zero-length through BRAM read path, both GATE_EN configs
+PASS  wave_demo           152.5s  DEMO_RESULT: PASS  errs=0  beats=16  go->done=24 cycles
+PASS  nn_s0_gate0         138.1s  NN_RESULT: len=512 errs=0 skip_total=0 run_cycles=520 period_ps=6000 done=1
+PASS  pe_array_replay     204.5s  PASS: 312 cases, 8 lanes, both GATE_EN configs
+PASS  accel_top           173.3s  PASS: 312 cases + zero-length through accel_top, both GATE_EN configs
+PASS  stagec_cores        259.5s  STAGEC_CORES_RESULT: images=20 cases=35040 values=280320 errs=0 PASS
+PASS  nn_s0_gate1         597.2s  NN_RESULT: len=512 errs=0 skip_total=0 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s25_gate0        705.0s  NN_RESULT: len=512 errs=0 skip_total=982 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s25_gate1        702.8s  NN_RESULT: len=512 errs=0 skip_total=982 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s50_gate0        698.4s  NN_RESULT: len=512 errs=0 skip_total=2023 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s50_gate1        655.7s  NN_RESULT: len=512 errs=0 skip_total=2023 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s75_gate0        224.6s  NN_RESULT: len=512 errs=0 skip_total=3047 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s75_gate1        152.2s  NN_RESULT: len=512 errs=0 skip_total=3047 run_cycles=520 period_ps=6000 done=1
+PASS  nn24_a0_gate0       149.2s  NN_RESULT: len=256 errs=0 skip_total=0 run_cycles=265 period_ps=6000 done=1
+PASS  nn_s90_gate0        151.3s  NN_RESULT: len=512 errs=0 skip_total=3703 run_cycles=520 period_ps=6000 done=1
+PASS  nn_s90_gate1        153.1s  NN_RESULT: len=512 errs=0 skip_total=3703 run_cycles=520 period_ps=6000 done=1
+PASS  nn24_a0_gate1        51.9s  NN_RESULT: len=256 errs=0 skip_total=0 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a25_gate0       23.7s  NN_RESULT: len=256 errs=0 skip_total=485 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a25_gate1       24.1s  NN_RESULT: len=256 errs=0 skip_total=485 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a50_gate1       22.9s  NN_RESULT: len=256 errs=0 skip_total=1050 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a50_gate0       23.9s  NN_RESULT: len=256 errs=0 skip_total=1050 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a75_gate0       35.3s  NN_RESULT: len=256 errs=0 skip_total=1516 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a75_gate1      180.6s  NN_RESULT: len=256 errs=0 skip_total=1516 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a90_gate1      179.2s  NN_RESULT: len=256 errs=0 skip_total=1856 run_cycles=265 period_ps=6000 done=1
+PASS  nn24_a90_gate0      192.7s  NN_RESULT: len=256 errs=0 skip_total=1856 run_cycles=265 period_ps=6000 done=1
+PASS  pnn_a50_gate0       197.0s  NN_RESULT: len=512 errs=0 skip_total=3098 run_cycles=520 period_ps=6000 done=1
+PASS  pnn_a50_gate1       179.0s  NN_RESULT: len=512 errs=0 skip_total=3098 run_cycles=520 period_ps=6000 done=1
+PASS  stagec_requant       37.8s  RQP_RESULT: cases=70792 values_in=281032 errs=0 PASS
+PASS  board_demo           40.9s  BOARD_RESULT: images=20 errs=0 dense_cycles=1227 s24_cycles=630
+PASS  stagec_patch         38.6s  PG_RESULT: positions=31040 values=531360 errs=0 PASS
+PASS  stagec_top_mode1     66.7s  TOP_RESULT: mode=1 images=20 scores=400 preds=20 errs=0 PASS
+PASS  stagec_top_mode2     78.4s  TOP_RESULT: mode=2 images=20 scores=400 preds=20 errs=0 PASS
+PASS  bench_base           66.5s  TB_RESULT: duty=20 burst=32 checked=612 data_err=0 vld_err=0 idle_cycles=2048 idle_toggles=2048 period_ps=4000
+PASS  bench_base_hold      67.6s  TB_RESULT: duty=20 burst=32 checked=612 data_err=0 vld_err=0 idle_cycles=2048 idle_toggles=0 period_ps=4000 wa
+PASS  bench_gated          58.8s  TB_RESULT: duty=20 burst=32 checked=612 data_err=0 vld_err=0 idle_cycles=2048 idle_toggles=0 period_ps=4000 wa
+SUMMARY: 40/40 passed, 0 skipped, 0 failed in 1479s wall

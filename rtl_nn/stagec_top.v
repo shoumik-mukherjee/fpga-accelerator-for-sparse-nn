@@ -6,6 +6,9 @@
 // DROWS and sc_w24.mem / sc_idx24.mem at 2:4 beat SROWS; they are loaded into the cores once after reset (init_done).
 // Weight-overwrite rule (plan step 5): after init, accel_top's ld_addr_w is tied to the reserved row 2047, so
 // activation loads can never touch a weight row. Feature maps: simple_dp_bram, 1-cycle registered read.
+// Activation banks (Phase 4 step 1): the conv runners load the next patch into one bank (row 0 / 128 of the activation
+// memory) while the core computes from the other (accel_top base_d = 0 / 128, accel24_top base_g = 0 / 32 groups).
+// FC jobs use base 0 and all 400 rows; they start only after the conv runner of that core is done.
 // q0: (254p+255)//510 == ((254p+255)*32897) >> 24 for every p in 0..255 (checked exhaustively), built from shifts.
 // MODE (step 6p, energy runs): 0 = both models (default, the verified 5b behaviour); 1 = dense model only
 // (conv1 dense -> conv2 dense -> FC on the dense core); 2 = 2:4 model only (conv1 2:4 on the dense core -> conv2 2:4
@@ -142,6 +145,7 @@ module stagec_top #(
 
     // ---------------------------------------------------------------- conv runner D (dense core) and S (2:4 core)
     wire        rA_go, rA_ldwe, rB_go, rB_ldwe;
+    wire        rA_gbk, rA_lbk, rB_gbk, rB_lbk;                      // activation bank of the job / of the load
     wire [10:0] rA_bw, rB_bw;
     wire [7:0]  rA_len, rB_len, rA_ldb, rB_ldb;
     wire [6:0]  rA_ldr, rB_ldr;
@@ -158,7 +162,7 @@ module stagec_top #(
         .fm_raddr(rA_addr), .fm_rdata(ph == 2'd2 ? q1d_rd : q0_rd),
         .b_ch(rA_bch), .b_val(ph == 2'd2 ? cb_d[8 + rA_bch] : mA ? cb_s[rA_bch] : cb_d[rA_bch]),
         .o_we(oA_we), .o_addr(oA_addr), .o_data(oA_data),
-        .c_go(rA_go), .c_base_w(rA_bw), .c_len(rA_len), .c_ld_we(rA_ldwe), .c_ld_row(rA_ldr), .c_ld_byte(rA_ldb),
+        .c_go(rA_go), .c_go_bank(rA_gbk), .c_base_w(rA_bw), .c_len(rA_len), .c_ld_we(rA_ldwe), .c_ld_bank(rA_lbk), .c_ld_row(rA_ldr), .c_ld_byte(rA_ldb),
         .c_done(d_done & ~d_fc), .c_acc(d_acc));
     conv_runner u_rB (.clk(clk), .rst(rst), .start(rB_start), .layer(1'b1), .npass(1'b1),
         .base_w0(B_C2S0), .base_w1(B_C2S1), .len(8'd36), .rq_m(rq_s[2][14:0]), .rq_s(rq_s[3][4:0]),
@@ -166,7 +170,7 @@ module stagec_top #(
         .fm_raddr(rB_addr), .fm_rdata(q1s_rd),
         .b_ch(rB_bch), .b_val(cb_s[8 + rB_bch]),
         .o_we(oB_we), .o_addr(oB_addr), .o_data(oB_data),
-        .c_go(rB_go), .c_base_w(rB_bw), .c_len(rB_len), .c_ld_we(rB_ldwe), .c_ld_row(rB_ldr), .c_ld_byte(rB_ldb),
+        .c_go(rB_go), .c_go_bank(rB_gbk), .c_base_w(rB_bw), .c_len(rB_len), .c_ld_we(rB_ldwe), .c_ld_bank(rB_lbk), .c_ld_row(rB_ldr), .c_ld_byte(rB_ldb),
         .c_done(s_done & ~s_fc), .c_acc(s_acc));
 
     // ---------------------------------------------------------------- FC runners
@@ -198,10 +202,11 @@ module stagec_top #(
     wire [10:0] d_bw   = d_fc ? fD_bw : rA_bw;
     wire [8:0]  d_len  = d_fc ? fD_len : {1'b0, rA_len};
     wire        d_awe  = d_fc ? fD_ldwe : rA_ldwe;
-    wire [8:0]  d_arow = d_fc ? fD_ldr : {2'd0, rA_ldr};
+    wire [8:0]  d_arow = d_fc ? fD_ldr : {1'b0, rA_lbk, rA_ldr};
     wire [7:0]  d_abyt = d_fc ? fD_ldb : rA_ldb;
+    wire [DAW-1:0] d_bd = d_fc ? {DAW{1'b0}} : {3'd0, rA_gbk, 7'd0};  // activation base row 0 / 128
     accel_top #(.N_PE(8), .ADDR_W(DAW), .GATE_EN(0)) u_dense (
-        .clk(clk), .rst(rst), .go(d_go), .base_w(d_bw), .base_d({DAW{1'b0}}), .length({3'd0, d_len}),
+        .clk(clk), .rst(rst), .go(d_go), .base_w(d_bw), .base_d(d_bd), .length({3'd0, d_len}),
         .busy(), .done(d_done),
         .ld_we(i_dwe | d_awe),
         .ld_addr_w(i_done ? {DAW{1'b1}} : i_row),                   // reserved row 2047 for every activation load
@@ -213,10 +218,11 @@ module stagec_top #(
     wire [10:0] s_bw   = s_fc ? fS_bw : rB_bw;
     wire [8:0]  s_len  = s_fc ? fS_len : {1'b0, rB_len};
     wire        s_awe  = s_fc ? fS_ldwe : rB_ldwe;
-    wire [8:0]  s_arow = s_fc ? fS_ldr : {2'd0, rB_ldr};
+    wire [8:0]  s_arow = s_fc ? fS_ldr : {1'b0, rB_lbk, rB_ldr};
     wire [7:0]  s_abyt = s_fc ? fS_ldb : rB_ldb;
+    wire [SAW-1:0] s_bg = s_fc ? {SAW{1'b0}} : {4'd0, rB_gbk, 5'd0};  // activation base group 0 / 32 = row 0 / 128
     accel24_top #(.N_PE(8), .ADDR_W(SAW), .GATE_EN(0)) u_s24 (
-        .clk(clk), .rst(rst), .go(s_go), .base_w(s_bw[SAW-1:0]), .base_g({SAW{1'b0}}), .length({2'd0, s_len}),
+        .clk(clk), .rst(rst), .go(s_go), .base_w(s_bw[SAW-1:0]), .base_g(s_bg), .length({2'd0, s_len}),
         .busy(), .done(s_done),
         .ld_we_w(i_swe), .ld_addr_w(i_row[SAW-1:0]),
         .ld_data_w(i_row < SROWS ? i_w24fc : i_w24cv), .ld_data_idx(i_row < SROWS ? i_i24fc : i_i24cv),
