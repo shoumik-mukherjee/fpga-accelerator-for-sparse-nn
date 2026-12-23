@@ -1,0 +1,128 @@
+=== exp_conv1_24.py start 2026-12-23 21:53:57 ===
+sha256 before  cdeee8402dca09dd80822e9cfc0a84e9295167f1002f90e7cd88982b96308ebb  data\cnn20_dense.pt
+sha256 before  2b18d66f66d45e2dd27b04adc077900bcdcdc0af281cfaaef4ef83563d50aee7  data\cnn20_24.pt
+data (mix20, 20 classes): train 210000, test 20000 images
+
+=== Reference: existing checkpoints (must match results/evidence/mix20_eval.log) ===
+dense cnn20_dense.pt: FP32 94.61%  INT8 94.69%  integer-only 94.635% (18927 / 20000)
+   integer-only: digits 98.17% | doodles 91.10% | digit-or-doodle 99.59%
+   per doodle: house 95.4%  sun 88.8%  fish 91.6%  car 96.6%  star 94.8%  clock 94.7%  tree 91.7%  apple 95.3%  flower 83.3%  smiley face 78.8%
+   2:4 pattern held in FP32 and INT8: (not pruned) | conv1 INT8 non-zero 71 of 72
+   requant: conv1 M=10819 S=22 | conv2 M=14462 S=22 | fc none | precondition OK
+2:4 cnn20_24.pt: FP32 94.51%  INT8 94.43%  integer-only 94.445% (18889 / 20000)
+   integer-only: digits 97.77% | doodles 91.12% | digit-or-doodle 99.59%
+   per doodle: house 93.8%  sun 88.0%  fish 93.4%  car 96.0%  star 94.1%  clock 95.4%  tree 92.6%  apple 95.0%  flower 83.4%  smiley face 79.5%
+   2:4 pattern held in FP32 and INT8: conv2 + fc | conv1 INT8 non-zero 72 of 72
+   requant: conv1 M=12358 S=22 | conv2 M=9126 S=21 | fc none | precondition OK
+
+=== Run A seed 0  21:54:34 ===
+A seed 0: before fine-tune FP32 74.67%; 3 epochs, lr 0.0005
+   epoch 1  loss 0.3703  test acc 94.20%
+   epoch 2  loss 0.3329  test acc 94.06%
+   epoch 3  loss 0.3252  test acc 94.42%
+   trained in 1360 s (epochs 519 301 538 s), rng state after training 9756122796bab906
+A seed 0: FP32 94.42%  INT8 94.36%  integer-only 94.360% (18872 / 20000)
+   integer-only: digits 97.82% | doodles 90.90% | digit-or-doodle 99.52%
+   per doodle: house 94.1%  sun 85.9%  fish 92.8%  car 96.6%  star 94.7%  clock 95.4%  tree 92.0%  apple 95.0%  flower 83.8%  smiley face 78.7%
+   2:4 pattern held in FP32 and INT8: conv2 + fc | conv1 INT8 non-zero 72 of 72
+   requant: conv1 M=12380 S=22 | conv2 M=8929 S=21 | fc none | precondition OK
+
+=== Run B seed 0  22:18:03 ===
+B seed 0: before fine-tune FP32 33.27%; 3 epochs, lr 0.0005
+   epoch 1  loss 0.4709  test acc 93.50%
+   epoch 2  loss 0.3643  test acc 93.66%
+   epoch 3  loss 0.3497  test acc 94.09%
+   trained in 856 s (epochs 260 270 326 s), rng state after training 9756122796bab906
+B seed 0: FP32 94.09%  INT8 94.07%  integer-only 94.075% (18815 / 20000)
+   integer-only: digits 97.70% | doodles 90.45% | digit-or-doodle 99.57%
+   per doodle: house 93.4%  sun 85.5%  fish 92.9%  car 95.3%  star 93.6%  clock 94.0%  tree 90.8%  apple 94.6%  flower 84.8%  smiley face 79.6%
+   2:4 pattern held in FP32 and INT8: conv1 + conv2 + fc | conv1 INT8 non-zero 40 of 72
+   requant: conv1 M=12543 S=22 | conv2 M=10025 S=21 | fc none | precondition OK
+
+=== Run A seed 1  22:32:29 ===
+A seed 1: before fine-tune FP32 74.67%; 3 epochs, lr 0.0005
+   epoch 1  loss 0.3720  test acc 94.14%
+   epoch 2  loss 0.3338  test acc 94.33%
+   epoch 3  loss 0.3237  test acc 94.34%
+   trained in 600 s (epochs 223 238 139 s), rng state after training 32ff30e9ee84db4f
+A seed 1: FP32 94.34%  INT8 94.16%  integer-only 94.145% (18829 / 20000)
+   integer-only: digits 97.70% | doodles 90.59% | digit-or-doodle 99.48%
+   per doodle: house 94.0%  sun 86.6%  fish 93.2%  car 96.4%  star 94.3%  clock 95.7%  tree 92.5%  apple 94.6%  flower 81.2%  smiley face 77.4%
+   2:4 pattern held in FP32 and INT8: conv2 + fc | conv1 INT8 non-zero 72 of 72
+   requant: conv1 M=12233 S=22 | conv2 M=8810 S=21 | fc none | precondition OK
+
+=== Run B seed 1  22:42:40 ===
+B seed 1: before fine-tune FP32 33.27%; 3 epochs, lr 0.0005
+   epoch 1  loss 0.4744  test acc 93.54%
+   epoch 2  loss 0.3648  test acc 93.66%
+   epoch 3  loss 0.3494  test acc 93.98%
+   trained in 369 s (epochs 123 117 128 s), rng state after training 32ff30e9ee84db4f
+B seed 1: FP32 93.98%  INT8 93.86%  integer-only 93.840% (18768 / 20000)
+   integer-only: digits 97.61% | doodles 90.07% | digit-or-doodle 99.46%
+   per doodle: house 93.7%  sun 84.8%  fish 92.8%  car 95.9%  star 94.2%  clock 94.5%  tree 92.1%  apple 94.6%  flower 80.6%  smiley face 77.5%
+   2:4 pattern held in FP32 and INT8: conv1 + conv2 + fc | conv1 INT8 non-zero 40 of 72
+   requant: conv1 M=12652 S=22 | conv2 M=9976 S=21 | fc none | precondition OK
+
+=== Run A seed 2  22:48:59 ===
+A seed 2: before fine-tune FP32 74.67%; 3 epochs, lr 0.0005
+   epoch 1  loss 0.3735  test acc 94.18%
+   epoch 2  loss 0.3334  test acc 94.45%
+   epoch 3  loss 0.3240  test acc 94.51%
+   trained in 411 s (epochs 131 137 142 s), rng state after training d5e7483786fcb458
+A seed 2: FP32 94.51%  INT8 94.50%  integer-only 94.460% (18892 / 20000)
+   integer-only: digits 97.78% | doodles 91.14% | digit-or-doodle 99.54%
+   per doodle: house 94.8%  sun 87.4%  fish 93.3%  car 96.4%  star 94.1%  clock 94.6%  tree 91.9%  apple 95.2%  flower 84.2%  smiley face 79.5%
+   2:4 pattern held in FP32 and INT8: conv2 + fc | conv1 INT8 non-zero 72 of 72
+   requant: conv1 M=12436 S=22 | conv2 M=8865 S=21 | fc none | precondition OK
+
+=== Run B seed 2  22:56:00 ===
+B seed 2: before fine-tune FP32 33.27%; 3 epochs, lr 0.0005
+   epoch 1  loss 0.4737  test acc 93.38%
+   epoch 2  loss 0.3643  test acc 94.01%
+   epoch 3  loss 0.3486  test acc 94.02%
+   trained in 563 s (epochs 126 116 321 s), rng state after training d5e7483786fcb458
+B seed 2: FP32 94.02%  INT8 94.11%  integer-only 94.090% (18818 / 20000)
+   integer-only: digits 97.59% | doodles 90.59% | digit-or-doodle 99.56%
+   per doodle: house 94.2%  sun 86.5%  fish 92.7%  car 95.5%  star 93.5%  clock 94.0%  tree 91.7%  apple 95.1%  flower 83.6%  smiley face 79.1%
+   2:4 pattern held in FP32 and INT8: conv1 + conv2 + fc | conv1 INT8 non-zero 40 of 72
+   requant: conv1 M=12721 S=22 | conv2 M=9995 S=21 | fc none | precondition OK
+
+=== Summary (Python integer-only accuracy on 20000 test images, not xsim) ===
+run    FP32    INT8    integer-only  digits   doodles  digit-or-doodle
+A s0   94.42%  94.36%  94.360%       97.82%   90.90%   99.52%
+B s0   94.09%  94.07%  94.075%       97.70%   90.45%   99.57%
+A s1   94.34%  94.16%  94.145%       97.70%   90.59%   99.48%
+B s1   93.98%  93.86%  93.840%       97.61%   90.07%   99.46%
+A s2   94.51%  94.50%  94.460%       97.78%   91.14%   99.54%
+B s2   94.02%  94.11%  94.090%       97.59%   90.59%   99.56%
+A FP32             mean 94.422%  min 94.340%  max 94.505%
+A INT8             mean 94.337%  min 94.155%  max 94.500%
+A integer-only     mean 94.322%  min 94.145%  max 94.460%
+A digits           mean 97.767%  min 97.700%  max 97.820%
+A doodles          mean 90.877%  min 90.590%  max 91.140%
+A digit-or-doodle  mean 99.517%  min 99.485%  max 99.540%
+B FP32             mean 94.030%  min 93.975%  max 94.095%
+B INT8             mean 94.015%  min 93.860%  max 94.115%
+B integer-only     mean 94.002%  min 93.840%  max 94.090%
+B digits           mean 97.633%  min 97.590%  max 97.700%
+B doodles          mean 90.370%  min 90.070%  max 90.590%
+B digit-or-doodle  mean 99.532%  min 99.460%  max 99.570%
+per doodle, mean of seeds: house        A 94.30%  B 93.77%  B-A -0.53
+per doodle, mean of seeds: sun          A 86.63%  B 85.60%  B-A -1.03
+per doodle, mean of seeds: fish         A 93.10%  B 92.80%  B-A -0.30
+per doodle, mean of seeds: car          A 96.47%  B 95.57%  B-A -0.90
+per doodle, mean of seeds: star         A 94.37%  B 93.77%  B-A -0.60
+per doodle, mean of seeds: clock        A 95.23%  B 94.17%  B-A -1.07
+per doodle, mean of seeds: tree         A 92.13%  B 91.53%  B-A -0.60
+per doodle, mean of seeds: apple        A 94.93%  B 94.77%  B-A -0.17
+per doodle, mean of seeds: flower       A 83.07%  B 83.00%  B-A -0.07
+per doodle, mean of seeds: smiley face  A 78.53%  B 78.73%  B-A +0.20
+paired B - A, seed 0: -57 images = -0.285 points (same rng state after training: True)
+paired B - A, seed 1: -61 images = -0.305 points (same rng state after training: True)
+paired B - A, seed 2: -74 images = -0.370 points (same rng state after training: True)
+mean integer-only drop A - B: 0.320 points, limit 0.3
+requant_pool precondition on every run: OK
+DECISION: conv1 pruning REJECTED
+sha256 after   cdeee8402dca09dd80822e9cfc0a84e9295167f1002f90e7cd88982b96308ebb  data\cnn20_dense.pt  unchanged
+sha256 after   2b18d66f66d45e2dd27b04adc077900bcdcdc0af281cfaaef4ef83563d50aee7  data\cnn20_24.pt  unchanged
+total training time 4159 s; end 2026-12-23 23:05:26
