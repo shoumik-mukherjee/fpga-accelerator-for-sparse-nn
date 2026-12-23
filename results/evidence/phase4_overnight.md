@@ -1,5 +1,51 @@
 # Phase 4 overnight run (2026-12-23 to 2026-12-24)
 
+## Summary
+| Stage | Result | Main point | Details |
+|---|---|---|---|
+| Step 1 (earlier) | pass | activations load while the core computes | `phase4_step1.md` |
+| A: conv1 pruning, accuracy | experiment done, **rule failed** | mean drop 0.320 points, limit 0.3: conv1 stays dense | `phase4_step2.md` |
+| B: pruned conv1 on the 2:4 core | **skipped** | only allowed if A passed | - |
+| C: board bitstream | pass | timing met at 100 MHz; not programmed | `phase4_stagec_board.md` |
+| D: matched-clock energy | pass | 2:4 vs dense -28.4% dynamic, -25.0% including static | `phase4_power.md` |
+| E: clock trial | pass (trial) | timing met at 9.0 ns and 8.5 ns | `phase4_clock_trial.md` |
+| Extra: plain `python scripts/regress.py` | pass | 40/40 in 270 s | `phase4_regress_plain.log:44` |
+
+## Before and after
+| Figure | Phase 3 | Phase 4 | Label | Source (Phase 3 / Phase 4) |
+|---|---|---|---|---|
+| Cycles, both models running: dense / 2:4 | 68973 / 61376 | 43899 / 36302 (-36.4% / -40.9%) | SIMULATION, % COMPUTED | `phase4_step1.md:22-23` / `phase4_regress_plain.log:38` |
+| Cycles, one model alone: dense / 2:4 | 47325 / 39728 | 31026 / 23429 (-34.4% / -41.0%) | SIMULATION, % COMPUTED | `stagec_step6p_summary.log:345` / `phase4_power/flow_m1.log:1694`, `flow_m2.log:1714` |
+| Accuracy: dense / 2:4 (weights unchanged) | 94.64% / 94.45% | same | Python, 20,000 images | `phase4_step2_conv1_prune.log:7,12` |
+| Dynamic energy: dense / 2:4 | 10465.98 / 7969.79 nJ (-23.9%) | 10064.52 / 7204.44 nJ (**-28.4%**) | VIVADO REPORT, % COMPUTED | `stagec_power_mc/summary.log:406` / `phase4_power/summary.log:406` |
+| Including static: dense / 2:4 | 47379.5 / 39354.9 nJ (-16.9%) | 34264.8 / 25713.4 nJ (**-25.0%**) | COMPUTED | `stagec_power_matched_clock.md` section 4 / `phase4_power.md` |
+| Board design WNS / WHS, 100 MHz | +1.314 / +0.036 ns | +1.210 / +0.024 ns | VIVADO REPORT | `stagec_step6_timing.rpt:141` / `phase4_stagec_build_timing.rpt:141` |
+| Slice LUTs / registers | 1797 / 1939 | 1822 / 1979 | VIVADO REPORT | `stagec_step6_util.rpt:35,40` / `phase4_stagec_build_util.rpt:35,40` |
+| BRAM tiles / DSPs | 30.5 / 18 | 30.5 / 18 | VIVADO REPORT | same files, lines 106, 121 |
+| DRC | - | 0 errors, 4 warnings | VIVADO REPORT | `phase4_stagec_build_drc.rpt:31-32` |
+
+## Decisions made without you
+1. Stage A: applied the rule as written. 0.320 is over 0.3, although one of the three seeds alone (-0.285) is under it. Stage B skipped.
+2. C, D and E use the step 1 design with the existing weights in `board/mem`.
+3. Drafted stage B while the training ran. It was compiled only and is kept outside git in `build/stage_b_draft/`.
+4. Added a check that was not asked for outside stage B: a mutation proving that the row-2047 monitor can fire
+   (`phase4_step1_mutation_row2047.log`).
+5. Added one plain regression run at the end, because step 1 had used a parallel front end.
+
+## Not verified
+- Nothing ran on the board. The new bitstream, its cycle counts and `scripts/board_frame.py` (now expecting 43899 / 36302) are
+  checked in simulation or by build only.
+- Energy figures are Vivado estimates with one place-and-route run per build; no power sensor exists.
+- Clocks faster than 100 MHz: timing only. No simulation, bitstream, MMCM or UART change.
+- Accuracy rule: three seeds, and the test set is also the reporting set.
+
+## What needs you
+1. Try the new bitstream on the board: `board/out/phase4/basys3_phase4.bit`, then `scripts/board_frame.py`.
+2. Decide on conv1: accept "stays dense", or set a new rule yourself. I did not change the rule.
+3. Decide whether the dashboard, README, CLAUDE.md and documents should use the Phase 4 figures. They still show Phase 3.
+4. Push `el-phase4` when you are happy. Nothing was pushed.
+5. wt-phase3 has an uncommitted change in `results/evidence/readme_claude_md_update.log`. It was there before; I left it alone.
+
 ## Log
 - 22:14 Start. Power scheme 381b4222-f694-41f0-9685-ff5bb260df2e (Balanced). Plugged-in values before any change:
   sleep after 418 s (0x1a2), hibernate after 2147482265 s (0x7ffffa99). Set both to 0 for the night.
@@ -20,3 +66,5 @@
 - 00:45 **Stage E: PASS (trial).** Timing met at 9.0 ns (WNS +0.587) and 8.5 ns (WNS +0.602). `phase4_clock_trial.md`.
 - 00:46 Decision: one plain `python scripts/regress.py` run, because the 40/40 of step 1 came from a parallel front end around the
   same tests. Not required by a stage (it was part of stage B), but there is time.
+- 00:48 Plain `python scripts/regress.py`: 40/40 passed in 270 s (`phase4_regress_plain.log:44`).
+- 00:50 Power settings restored and read back: sleep 0x1a2 (418 s), hibernate 0x7ffffa99 (2147482265 s). End of the run.
