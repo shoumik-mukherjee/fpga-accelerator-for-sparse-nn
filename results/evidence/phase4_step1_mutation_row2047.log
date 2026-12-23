@@ -1,0 +1,151 @@
+Mutation (scratch copy of the tree, never in the repo): conv1 dense weight base moved to row 2043, so jobs read row 2047
+42c42
+<     localparam [10:0] B_C1D = DROWS, B_C1S = DROWS + 9, B_C2D0 = DROWS + 18, B_C2D1 = DROWS + 90,   // dense rows
+---
+>     localparam [10:0] B_C1D = 11'd2043, B_C1S = DROWS + 9, B_C2D0 = DROWS + 18, B_C2D1 = DROWS + 90,   // dense rows
+Regression (parallel, 1 at a time, regress.py tests()/run_test() unchanged): 1 test(s), simulator=xsim, root=C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2
+FAIL  stagec_top           17.2s  SCORE MISMATCH img 0 dense[0]: x expected 21882
+SUMMARY: 0/1 passed, 0 skipped, 1 failed in 18s wall
+
+$ D:/vivado/2026.1/Vivado\bin\xvlog.bat C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\accel24_top.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\accel_ctrl.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\accel_top.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\conv_runner.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\fc_runner.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\patch_gen.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\pe_array.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\requant_pool.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\simple_dp_bram.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\sparse_mac.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\stagec_top.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\stream_rd_24.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\rtl_nn\stream_rd_ctrl.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\tb\act_bank_mon.v C:\Users\shoum\AppData\Local\Temp\claude\s\113509849316\scratchpad\mut2\tb\tb_stagec_top.v
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/accel24_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/accel_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/accel_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/fc_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module fc_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/pe_array.v" into library work
+INFO: [VRFC 10-311] analyzing module pe_array
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/simple_dp_bram.v" into library work
+INFO: [VRFC 10-311] analyzing module simple_dp_bram
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/sparse_mac.v" into library work
+INFO: [VRFC 10-311] analyzing module sparse_mac
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/stream_rd_24.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/rtl_nn/stream_rd_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/tb/act_bank_mon.v" into library work
+INFO: [VRFC 10-311] analyzing module act_bank_mon
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/tb/tb_stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_stagec_top
+elab.opt:
+  -debug off
+  --timescale 1ns/1ps
+  tb_stagec_top
+  -s snap
+
+$ D:/vivado/2026.1/Vivado\bin\xelab.bat -f elab.opt
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.simple_dp_bram(DATA_W=8)
+Compiling module work.simple_dp_bram(ADDR_W=11,DATA_W=...
+Compiling module work.simple_dp_bram(ADDR_W=9,DATA_W=8...
+Compiling module work.patch_gen
+Compiling module work.requant_pool
+Compiling module work.conv_runner
+Compiling module work.fc_runner
+Compiling module work.accel_ctrl(ADDR_W=11)
+Compiling module work.stream_rd_ctrl(ADDR_W=11)
+Compiling module work.simple_dp_bram(ADDR_W=11)
+Compiling module work.sparse_mac(GATE_EN=0)
+Compiling module work.pe_array(GATE_EN=0)
+Compiling module work.accel_top(ADDR_W=11,GATE_EN=0)
+Compiling module work.accel_ctrl(ADDR_W=10)
+Compiling module work.stream_rd_24(ADDR_W=10)
+Compiling module work.simple_dp_bram
+Compiling module work.simple_dp_bram(DATA_W=16)
+Compiling module work.accel24_top(ADDR_W=10,GATE_EN=0)
+Compiling module work.stagec_top_default
+Compiling module work.act_bank_mon
+Compiling module work.act_bank_mon(NL=8)
+Compiling module work.tb_stagec_top
+Built simulation snapshot snap
+
+$ D:/vivado/2026.1/Vivado\bin\xsim.bat snap -tclbatch run.tcl -onerror quit -onfinish quit
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Wed Dec 23 23:06:42 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+SCORE MISMATCH img 0 dense[0]: x expected 21882
+SCORE MISMATCH img 0 dense[1]: x expected -23179
+SCORE MISMATCH img 0 dense[2]: x expected 5677
+SCORE MISMATCH img 0 dense[3]: x expected -2853
+SCORE MISMATCH img 0 dense[4]: x expected -5940
+TOP: img 0 label 0 pred dense 0 2:4 0 | cycles dense 43899 2:4 36302 | errs so far sc 20 pred 0 maps 1752
+PRED MISMATCH img 1: dense 0 2:4 1 expected 1 1
+TOP: img 1 label 1 pred dense 0 2:4 1 | cycles dense 43899 2:4 36302 | errs so far sc 40 pred 1 maps 3504
+PRED MISMATCH img 2: dense 0 2:4 2 expected 2 2
+TOP: img 2 label 2 pred dense 0 2:4 2 | cycles dense 43899 2:4 36302 | errs so far sc 60 pred 2 maps 5256
+PRED MISMATCH img 3: dense 0 2:4 3 expected 3 3
+TOP: img 3 label 3 pred dense 0 2:4 3 | cycles dense 43899 2:4 36302 | errs so far sc 80 pred 3 maps 7008
+PRED MISMATCH img 4: dense 0 2:4 4 expected 4 4
+TOP: img 4 label 4 pred dense 0 2:4 4 | cycles dense 43899 2:4 36302 | errs so far sc 100 pred 4 maps 8760
+PRED MISMATCH img 5: dense 0 2:4 5 expected 5 5
+TOP: img 5 label 5 pred dense 0 2:4 5 | cycles dense 43899 2:4 36302 | errs so far sc 120 pred 5 maps 10512
+PRED MISMATCH img 6: dense 0 2:4 6 expected 6 6
+TOP: img 6 label 6 pred dense 0 2:4 6 | cycles dense 43899 2:4 36302 | errs so far sc 140 pred 6 maps 12264
+PRED MISMATCH img 7: dense 0 2:4 7 expected 7 7
+TOP: img 7 label 7 pred dense 0 2:4 7 | cycles dense 43899 2:4 36302 | errs so far sc 160 pred 7 maps 14016
+PRED MISMATCH img 8: dense 0 2:4 8 expected 8 8
+TOP: img 8 label 8 pred dense 0 2:4 8 | cycles dense 43899 2:4 36302 | errs so far sc 180 pred 8 maps 15768
+PRED MISMATCH img 9: dense 0 2:4 9 expected 9 9
+TOP: img 9 label 9 pred dense 0 2:4 9 | cycles dense 43899 2:4 36302 | errs so far sc 200 pred 9 maps 17520
+PRED MISMATCH img 10: dense 0 2:4 10 expected 10 10
+TOP: img 10 label 10 pred dense 0 2:4 10 | cycles dense 43899 2:4 36302 | errs so far sc 220 pred 10 maps 19272
+PRED MISMATCH img 11: dense 0 2:4 11 expected 11 11
+TOP: img 11 label 11 pred dense 0 2:4 11 | cycles dense 43899 2:4 36302 | errs so far sc 240 pred 11 maps 21024
+PRED MISMATCH img 12: dense 0 2:4 12 expected 12 12
+TOP: img 12 label 12 pred dense 0 2:4 12 | cycles dense 43899 2:4 36302 | errs so far sc 260 pred 12 maps 22776
+PRED MISMATCH img 13: dense 0 2:4 13 expected 13 13
+TOP: img 13 label 13 pred dense 0 2:4 13 | cycles dense 43899 2:4 36302 | errs so far sc 280 pred 13 maps 24528
+PRED MISMATCH img 14: dense 0 2:4 14 expected 14 14
+TOP: img 14 label 14 pred dense 0 2:4 14 | cycles dense 43899 2:4 36302 | errs so far sc 300 pred 14 maps 26280
+PRED MISMATCH img 15: dense 0 2:4 15 expected 15 15
+TOP: img 15 label 15 pred dense 0 2:4 15 | cycles dense 43899 2:4 36302 | errs so far sc 320 pred 15 maps 28032
+PRED MISMATCH img 16: dense 0 2:4 16 expected 16 16
+TOP: img 16 label 16 pred dense 0 2:4 16 | cycles dense 43899 2:4 36302 | errs so far sc 340 pred 16 maps 29784
+PRED MISMATCH img 17: dense 0 2:4 17 expected 17 17
+TOP: img 17 label 17 pred dense 0 2:4 17 | cycles dense 43899 2:4 36302 | errs so far sc 360 pred 17 maps 31536
+PRED MISMATCH img 18: dense 0 2:4 18 expected 18 18
+TOP: img 18 label 18 pred dense 0 2:4 18 | cycles dense 43899 2:4 36302 | errs so far sc 380 pred 18 maps 33288
+PRED MISMATCH img 19: dense 0 2:4 19 expected 19 19
+TOP: img 19 label 19 pred dense 0 2:4 19 | cycles dense 43899 2:4 36302 | errs so far sc 400 pred 19 maps 35040
+TOP_LAYERS: q0=0 q1_dense=27040 q1_s24=0 q2_dense=8000 q2_s24=0 mismatching bytes over 20 images
+TOP_SCORES: scores_checked=800 score_errs=400 preds_checked=40 pred_errs=19 | correct vs label: dense 1/20 2:4 20/20
+TOP_RULES: weights_after_init_vs_rom=0 weight_rows_changed=0 act_loads_not_row2047=0 step_while_busy=0 capture_while_serializing=0
+TOP_BANKS: a_load_into_read_bank=0 b_same_addr_rd_wr=0 c_job_on_incomplete_bank=0 d_weight_rd_2047_during_load=13500 leftover=0 | jobs 35160, load clocks 547360, conv load clocks while computing: dense core 385560 2:4 core 140580
+TOP_LAYER_CYCLES (MODE=0, last image, runner start..done, 0 = did not run): conv1_dense=12873 conv1_s24=12873 conv2_dense=16492 conv2_s24=9492
+TOP_CYCLES (run..last score, 10 ns clock): dense img0 43899 min 43899 max 43899 mean 43899 | 2:4 img0 36302 min 36302 max 36302 mean 36302
+TOP_RESULT: mode=0 images=20 scores=800 preds=40 errs=48959 FAIL
+$finish called at time : 8952250 ns : File "C:/Users/shoum/AppData/Local/Temp/claude/s/113509849316/scratchpad/mut2/tb/tb_stagec_top.v" Line 155
+exit 0
+INFO: [Common 17-206] Exiting xsim at Wed Dec 23 23:06:52 2026...

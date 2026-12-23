@@ -1,0 +1,4 @@
+Regression (parallel, 2 at a time, regress.py tests()/run_test() unchanged): 2 test(s), simulator=xsim, root=D:\Shoumik\wt-phase4
+PASS  board_stagec         16.1s  BOARDC_RESULT: images=20 errs=0 dense_cycles=43899 s24_cycles=36302
+PASS  board_stagec_uart    22.0s  UARTC_RESULT: frames=20 runs=21 errs=0
+SUMMARY: 2/2 passed, 0 skipped, 0 failed in 23s wall

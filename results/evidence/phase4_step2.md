@@ -35,7 +35,7 @@ kind as `results/evidence/mix20_eval.log`. Line numbers refer to `results/eviden
   "requant" lines (28, 40, 52, 64, 76, 88).
 - A and B of one seed saw the same batches and augmentation: the random state after training is identical (lines 120-122).
 - `data/cnn20_dense.pt` and `data/cnn20_24.pt` are unchanged: SHA-256 before (lines 2-3) = after (lines 126-127).
-- The script first reproduces the archived accuracy of the two existing models (94.64% / 94.45%, lines 8 and 13).
+- The script first reproduces the archived accuracy of the two existing models (94.64% / 94.45%, lines 7 and 12).
 - Training time 4159 s in total (line 128). The runs took 369 to 1360 s each, because other programs were using the CPU.
 
 Limits: three seeds, one fine-tune setting, and the test set that is also used for reporting. The rule compares means only; it

@@ -11,3 +11,7 @@
 - 23:05 **Stage A: rule NOT passed.** Mean integer-only drop 0.320 points, limit 0.3 (`phase4_step2_conv1_prune.log:123,125`).
   Decision: conv1 stays dense; stage B skipped; C, D and E use the step 1 design with the existing weights (`board/mem`).
   The unused stage B draft (compiled only, never simulated) is kept outside git in `build/stage_b_draft/`.
+- 23:07 Extra check: a mutation on a scratch copy (conv1 weight base at row 2043) makes the row-2047 monitor (d) fire 13500
+  times (`phase4_step1_mutation_row2047.log`). In step 1 this monitor had only been seen at 0.
+- 23:09 **Stage C: PASS.** Board testbenches bit-exact, bitstream built in 127 s, timing met (`phase4_stagec_board.md`). Not programmed.
+- 23:09 Stage D started: MODE 1, then MODE 2, detached.
