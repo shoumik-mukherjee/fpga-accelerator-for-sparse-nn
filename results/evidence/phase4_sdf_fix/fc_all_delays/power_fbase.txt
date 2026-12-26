@@ -1,0 +1,15 @@
+# written by scripts/signoff_nn24_sdf.tcl for fbase; VIVADO REPORT power in mW, scaled to 100 MHz
+# matched = {matched nets, all nets}; saif = {name, size in bytes, mtime}
+design fbase
+window sdf 0 cycles 409 matched {1338 1338} seconds 7 saif {fbase_sdf_6ns_img0.saif 296402 1798292705} mW {Signals 1.98 BRAM 8.04 Logic 0.6 DSP 1.8599999999999999 Clocks 1.98 Dyn 14.399999999999999}
+window sdf 1 cycles 409 matched {1338 1338} seconds 7 saif {fbase_sdf_6ns_img1.saif 296635 1798292785} mW {Signals 2.04 BRAM 8.04 Logic 0.6 DSP 2.1 Clocks 1.98 Dyn 14.7}
+window sdf 2 cycles 409 matched {1338 1338} seconds 6 saif {fbase_sdf_6ns_img2.saif 296106 1798292912} mW {Signals 1.98 BRAM 7.9799999999999995 Logic 0.6599999999999999 DSP 1.6199999999999999 Clocks 2.04 Dyn 14.16}
+window sdf 3 cycles 409 matched {1338 1338} seconds 6 saif {fbase_sdf_6ns_img3.saif 296598 1798293090} mW {Signals 2.04 BRAM 8.04 Logic 0.6 DSP 1.98 Clocks 1.98 Dyn 14.639999999999999}
+window sdf 4 cycles 409 matched {1338 1338} seconds 7 saif {fbase_sdf_6ns_img4.saif 296231 1798293246} mW {Signals 2.04 BRAM 8.04 Logic 0.6 DSP 1.98 Clocks 1.98 Dyn 14.52}
+window zd6 0 cycles 409 matched {1338 1338} seconds 6 saif {fbase_zd_6ns_img0.saif 296351 1798293304} mW {Signals 1.98 BRAM 8.04 Logic 0.54 DSP 1.8599999999999999 Clocks 1.98 Dyn 14.28}
+window zd6 1 cycles 409 matched {1338 1338} seconds 6 saif {fbase_zd_6ns_img1.saif 296591 1798293336} mW {Signals 2.04 BRAM 8.04 Logic 0.54 DSP 2.1 Clocks 1.98 Dyn 14.58}
+window zd6 2 cycles 409 matched {1338 1338} seconds 6 saif {fbase_zd_6ns_img2.saif 296058 1798293365} mW {Signals 1.98 BRAM 7.9799999999999995 Logic 0.54 DSP 1.6199999999999999 Clocks 2.04 Dyn 14.04}
+window zd6 3 cycles 409 matched {1338 1338} seconds 6 saif {fbase_zd_6ns_img3.saif 296567 1798293393} mW {Signals 2.04 BRAM 8.04 Logic 0.54 DSP 1.98 Clocks 1.98 Dyn 14.52}
+window zd6 4 cycles 409 matched {1338 1338} seconds 7 saif {fbase_zd_6ns_img4.saif 296198 1798293420} mW {Signals 2.04 BRAM 8.04 Logic 0.54 DSP 1.98 Clocks 1.98 Dyn 14.459999999999999}
+window sc0 0 cycles - matched {1338 1338} seconds 7 saif {fbase_sc0.saif 296361 1798266647} mW {Signals 1.98 BRAM 8.04 Logic 0.54 DSP 1.8599999999999999 Clocks 1.98 Dyn 14.28}
+end 11

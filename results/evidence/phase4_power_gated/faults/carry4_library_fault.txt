@@ -1,0 +1,7 @@
+# Settled CARRY4 outputs against their logic function before each clock edge. old_m2 = Xilinx library CARRY4 with SDF delays (scores wrong), z2 = zero delay
+old_m2 conv1_3 checked 77418 wrong 0 [] None
+old_m2 conv1_4 checked 77418 wrong 121 [(('o_addr_reg[10]_i_1', 'O', 0), 121)] (156824900, 'o_addr_reg[10]_i_1', 'O', 0)
+old_m2 conv2_1 checked 77418 wrong 198 [(('o_addr_reg[10]_i_1', 'O', 0), 198)] (181984900, 'o_addr_reg[10]_i_1', 'O', 0)
+z2 conv1_4 checked 77418 wrong 0 [] None
+z2 conv2_1 checked 77418 wrong 0 [] None
+PWR_RESULT: mode=2 images=1 errs=20 done_cycle=23429 FAIL

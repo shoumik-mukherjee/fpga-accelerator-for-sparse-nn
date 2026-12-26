@@ -1,0 +1,25 @@
+# Small circuit (register -> RAMS32), same circuit and delays, only the instance names differ. B: names without a slash (delays applied). S: names with an escaped slash (net n switches 1700 ps earlier = the lost clock wire delay). 'viol' = timing violations
+--- case B
+INSTANCE 
+INSTANCE a
+INSTANCE r
+INSTANCE u_bufg
+INTERCONNECT a/Q r/ADR0
+INTERCONNECT a/Q r/I
+INTERCONNECT u_bufg/O a/C
+INTERCONNECT u_bufg/O r/CLK
+=== B
+viol 0
+NET n 307158;NET o 317959;NET n 327158;NET o 328142;NET n 347158;
+--- case S
+INSTANCE 
+INSTANCE u_bufg
+INSTANCE u_core\/a_reg
+INSTANCE u_core\/r_reg
+INTERCONNECT u_bufg/O u_core\/a_reg/C
+INTERCONNECT u_bufg/O u_core\/r_reg/CLK
+INTERCONNECT u_core\/a_reg/Q u_core\/r_reg/ADR0
+INTERCONNECT u_core\/a_reg/Q u_core\/r_reg/I
+=== S
+viol 4
+NET n 305458;NET o 305458;NET o 316259;NET n 325458;NET o 325458;

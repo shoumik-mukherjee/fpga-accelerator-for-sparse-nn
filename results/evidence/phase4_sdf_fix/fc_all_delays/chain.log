@@ -1,0 +1,10 @@
+selftest start 2026-12-26T18:47:59
+selftest rc=0 393s end 2026-12-26T18:54:33
+only s24base 0 start 2026-12-26T18:54:33
+only s24base 0 rc=0 104s end 2026-12-26T18:56:16
+CHAIN_DONE
+full start 2026-12-26T19:10:50
+full rc=0 1,586s end 2026-12-26T19:37:16
+summary start 2026-12-26T19:37:16
+summary rc=0 4s end 2026-12-26T19:37:20
+CHAIN_DONE

@@ -1,0 +1,101 @@
+PINS_SHA256: m1_ren.v 99685881cce7d5bf219fab724a9ead73978ef753239765d0de3c04ad993a4e0f
+PINS_SHA256: m1_ren.sdf 0a3f80042d9c8beecf63cc72c7285ba8b033fdbe46201db05113dcf5a9cbfa5a
+==== SDF wire delays at the input pins of clocked cells pins_m1 ====
+   netlist  D:\Shoumik\wt-phase4\build\power_phase4_gated\m1_ren.v
+   sdf      D:\Shoumik\wt-phase4\build\power_phase4_gated\m1_ren.sdf
+   mon      pinmon.v
+   elab     elab.log
+   sim      sim.log
+A. Elaboration log
+   no WARNING or ERROR lines
+   XSIM 43-3452 'SDF backannotation was successful': present (not used as proof)
+B. Cells in the SDF against cells in the netlist (top module stagec_top)
+   BUFG       SDF     1   netlist     1
+   CARRY4     SDF    69   netlist    69
+   DSP48E1    SDF     9   netlist     9
+   FDCE       SDF     7   netlist     7
+   FDRE       SDF   848   netlist   848
+   FDSE       SDF    29   netlist    29
+   LUT1       SDF    20   netlist    20
+   LUT2       SDF   193   netlist   193
+   LUT3       SDF   140   netlist   140
+   LUT4       SDF   209   netlist   209
+   LUT5       SDF   168   netlist   168
+   LUT6       SDF   259   netlist   259
+   MUXF7      SDF    14   netlist    14
+   RAMB18E1   SDF     3   netlist     3
+   RAMB36E1   SDF    13   netlist    13
+   RAMD32     SDF    56   netlist    56
+   RAMS32     SDF    23   netlist    23
+   SRL16E     SDF     6   netlist     6
+   total      SDF  2067   netlist  2067   (constants GND/VCC in the netlist: 0)
+C. Pin transitions in 5 VCD windows: source net + SDF wire delay = pin (MAX column, tolerance 1 ps)
+   type      pin              pins  active  transitions      exact vector_zero  its pins max lost ps  unexplained
+   DSP48E1   A                 270     270        38622          0       38622       270        2560            0
+   DSP48E1   B                 151      63         4439          0        4439        63        1955            0
+   DSP48E1   CEB1                1       1            2          2           0         0           0            0
+   DSP48E1   CEM                 8       8          264        264           0         0           0            0
+   DSP48E1   CEP                 8       8          264        264           0         0           0            0
+   DSP48E1   CLK                 9       9        20070      20070           0         0           0            0
+   DSP48E1   RSTP                8       8          272        272           0         0           0            0
+   FDCE      C                   7       7        15610      15610           0         0           0            0
+   FDCE      D                   5       4           50         50           0         0           0            0
+   FDRE      C                 848     848      1891040    1891040           0         0           0            0
+   FDRE      CE                677     454        18451      18451           0         0           0            0
+   FDRE      D                 848     709        54607      54607           0         0           0            0
+   FDRE      R                  59      40         1291       1291           0         0           0            0
+   FDSE      C                  29      29        64670      64670           0         0           0            0
+   FDSE      CE                  3       1            2          2           0         0           0            0
+   FDSE      D                  29      26        11566      11566           0         0           0            0
+   FDSE      S                  25      24        11904      11904           0         0           0            0
+   RAMB18E1  ADDRARDADDR        20      20         1632          0        1632        20        1984            0
+   RAMB18E1  ADDRBWRADDR        30      29         2401          0        2401        29        1939            0
+   RAMB18E1  CLKARDCLK           3       3         6690       6690           0         0           0            0
+   RAMB18E1  CLKBWRCLK           3       3         6690       6690           0         0           0            0
+   RAMB18E1  DIADI              21      14          580          0         580        14        1776            0
+   RAMB18E1  ENARDEN             2       2           14         14           0         0           0            0
+   RAMB18E1  ENBWREN             3       3           75         75           0         0           0            0
+   RAMB18E1  REGCEB              1       0            0          0           0         0           0            0
+   RAMB36E1  ADDRARDADDR       132     104         7704          0        7704       104        2079            0
+   RAMB36E1  ADDRBWRADDR        96      72         6132          0        6132        72        2602            0
+   RAMB36E1  CLKARDCLK          13      13        28990      28990           0         0           0            0
+   RAMB36E1  CLKBWRCLK           9       9        20070      20070           0         0           0            0
+   RAMB36E1  DIADI             108     108        11126          0       11126       108        3397            0
+   RAMB36E1  DIPADIP            12      12         1386          0        1386        12        2595            0
+   RAMB36E1  ENARDEN            13       8          270        270           0         0           0            0
+   RAMB36E1  ENBWREN             9       8          272        272           0         0           0            0
+   RAMD32    CLK                56      56       124880     124880           0         0           0            0
+   RAMD32    I                  56       0            0          0           0         0           0            0
+   RAMD32    RADR0               4       0            0          0           0         0           0            0
+   RAMD32    RADR1               4       0            0          0           0         0           0            0
+   RAMD32    RADR2               4       0            0          0           0         0           0            0
+   RAMD32    RADR3               4       0            0          0           0         0           0            0
+   RAMD32    RADR4               4       0            0          0           0         0           0            0
+   RAMD32    WADR0              56       0            0          0           0         0           0            0
+   RAMD32    WADR1              56       0            0          0           0         0           0            0
+   RAMD32    WADR2              56       0            0          0           0         0           0            0
+   RAMD32    WADR3              56       0            0          0           0         0           0            0
+   RAMD32    WADR4              56       0            0          0           0         0           0            0
+   RAMD32    WE                 56       0            0          0           0         0           0            0
+   RAMS32    ADR0               23       7          952        952           0         0           0            0
+   RAMS32    ADR1               23       7          476        476           0         0           0            0
+   RAMS32    ADR2               23       7          238        238           0         0           0            0
+   RAMS32    ADR3               23       7           21         21           0         0           0            0
+   RAMS32    ADR4               16       0            0          0           0         0           0            0
+   RAMS32    CLK                23      23        51290      51290           0         0           0            0
+   RAMS32    I                   7       7          263        263           0         0           0            0
+   RAMS32    WE                 23       7         1106       1106           0         0           0            0
+   SRL16E    CLK                 6       6        13380      13380           0         0           0            0
+   SRL16E    D                   6       6          256        256           0         0           0            0
+   total: 4101 pins, 3050 active, 2420018 transitions, 2345996 exact, 74022 vector_zero, 0 unexplained (0 of them pins that never switch)
+   not monitored: 0 pins at a constant
+
+   >>> wire delay NOT simulated on 692 vector-port pins of DSP48E1 / RAMB18E1 / RAMB36E1 (24 cells): 74022 of 2420018 transitions (3.1%),
+   >>> largest lost delay 3397 ps. These pins switch together with their source net.
+   The nets, and so the SAIF, are not affected: the outputs of these cells depend only on the clock pin (checked in
+   the SDF for each of the cells). Setup and hold at these pins are not exercised with the real wire delays; static
+   timing covers them.
+
+E. Timing violations in the simulation log
+   total 0: 0 up to t0 (reported only), 0 after t0
+SDF_PINS: PASS 2420018 transitions at 3050 of 4101 pins, 2345996 exact; wire delay NOT simulated on 692 vector-port pins (74022 transitions)

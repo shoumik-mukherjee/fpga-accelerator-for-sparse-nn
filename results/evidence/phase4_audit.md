@@ -1,4 +1,5 @@
 # Audit of the Phase 4 overnight run (2026-12-23 / 24)
+**Update 2026-12-26: the Phase 4 whole-CNN energy was rerun with cell delays, see `phase4_power_gated.md`. The text below is unchanged.**
 
 Read-only audit from logs and file timestamps. Nothing was rerun or changed. Paths: `L` = `results/evidence/phase4_step2_conv1_prune.log`,
 `p4/` = `results/evidence/phase4_power/` (same content as the originals in `build/power_phase4/`, apart from line endings),

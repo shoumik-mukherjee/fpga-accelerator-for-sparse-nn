@@ -1,25 +1,26 @@
-# Phase 4: missing SDF cell delays, cause, fix and FC rerun (2026-12-26)
+# Phase 4: missing SDF delays, causes, fixes and FC reruns (2026-12-26)
 
-Follows `phase4_audit.md`. Paths: `sf/` = `results/evidence/phase4_sdf_fix/`, `mc/` = `results/evidence/fc_power_mc/`,
+Follows `phase4_audit.md`. Paths: `sf/` = `results/evidence/phase4_sdf_fix/`, `fa/` = `sf/fc_all_delays/` (the valid FC run),
+`cf/` = `results/evidence/phase4_power_gated/faults/`, `mc/` = `results/evidence/fc_power_mc/`,
 `V/` = `D:/vivado/2026.1/Vivado/data/`, `old/` = `D:/Shoumik/wt-phase3/build/fc_mc/signoff/` (git-ignored).
 Labels: power, WNS / WHS = **VIVADO REPORT**; delays, errs, cycles, toggles, skipped entries = **SIMULATION**; energy, % and sums =
 **COMPUTED**; gate limits = **DESIGN**. A table has the label in its title.
 
 ## 1. Result in brief
-- **Cause found and fixed.** 0 cell entries are skipped; CARRY4 outputs do not follow their SDF values (section 5). A gate stops the
-  script if an entry is skipped or a checked delay is wrong.
-- **FC result unchanged:** 59.24 vs 41.00 nJ, mean **-30.8%** (COMPUTED), before and after (`sf/summary.log:610,622`).
+- **FC layer, 2:4 vs dense: 59.24 vs 41.00 nJ, mean -30.8%** (COMPUTED, `fa/summary.log:747`). Post-route simulation with all cell delays
+  and all wire delays except those into vector ports of DSP and BRAM cells (section 5).
+- Two faults were found and fixed: all cell delays were skipped (section 2), then 69 to 73% of the wire delays were still lost (section 2b).
+- The value is the same as in both earlier runs. The activity did change, but by less than the power report can show (section 4).
 
 | Figure | Status |
 |---|---|
-| FC layer, matched clock, -30.8% | **Confirmed** with gated runs, within the limits in section 5 |
-| Whole CNN: -23.9% / -16.9% (Phase 3), -28.4% / -25.0% (Phase 4) | **ON HOLD**: same fault in their scripts, not rerun |
-| Older whole CNN: -43.3% / -23.0%, -25.6% / -18.0% | **ON HOLD** (same fault) and superseded |
-| Older FC, unbuffered clock: -30.3% | Same fault, not rerun, superseded by -30.8% |
+| FC layer, matched clock, -30.8% | **Confirmed** by the run in `fa/`, within the limits in section 5 |
+| Whole CNN, Phase 4: -27.1% dynamic, -24.6% including static | **Done** with cell delays, `phase4_power_gated.md`; the first Phase 4 values (-28.4% / -25.0%) are superseded |
+| Whole CNN, Phase 3: -23.9% / -16.9% | **Superseded** (no cell delays), not rerun |
+| Older whole CNN: -43.3% / -23.0%, -25.6% / -18.0% | **Superseded** (same fault) |
+| Older FC, unbuffered clock: -30.3% | **Superseded** by -30.8% (same fault, not rerun) |
 
-The FC result does not prove the whole-CNN figures: the whole CNN has more logic, so glitches can matter more there.
-
-## 2. Cause
+## 2. First fault: all cell delays skipped
 `xelab -sdfmax "/tb_nn24/dut=file"` was used together with `-generic_top`. Overriding a parameter renames the elaborated top to
 `tb_nn24(PERIOD_PS=6000,LEN=400)` (`sf/probe/B2_annot_ouropts.elab.log:11`), so `/tb_nn24/dut/<cell>` does not exist and every
 cell is skipped. xelab still ends with "SDF backannotation was successful" (`sf/probe/A_old.elab.log:616`).
@@ -48,16 +49,41 @@ Ruled out:
 **Vivado's own scripts** use no `-sdfmax`, but `--maxdelay` and all four pulse options at 0 (`sf/vivado_flow/elaborate.bat:22`), with
 `$sdf_annotate` in the netlist. Result: 0 skipped, gate PASS (`sf/vivado_flow/elaborate.log:11-12`, `sf/vivado_flow/gate.txt:9,84`).
 
-## 3. Fix and gate
+## 2b. Second fault: wire delays lost (SIMULATION)
+- **What:** xsim drops, without a message, every wire delay that ends at a cell whose name contains an escaped slash (`u_core\/...`).
+  These are the registers, BRAMs and DSPs, so their clock wire delays were lost too.
+- **How found:** the first whole-CNN probe with cell delays still had the slash names and gave more than 18000 hold violations (session
+  record, no log kept). A small circuit then showed the cause: only the names differ, and with a slash the net switches 1700 ps earlier
+  and 4 violations appear instead of 0 (`cf/slash_name_test.txt:12-13,24-25`).
+
+| Run (SDF given to xsim) | Wires | Lost | Clock / scalar / vector pins | Line in `cf/lost_wires.txt` |
+|---|---|---|---|---|
+| Phase 3 FC matched clock, fbase / s24base | 2489 / 2754 | 1718 (69.0%) / 1999 (72.6%) | 366 / 928 / 424, 445 / 1072 / 482 | 3-4 |
+| First FC rerun, fbase / s24base | 2489 / 2754 | 1718 (69.0%) / 1999 (72.6%) | same | 5-6 |
+| Phase 3 whole CNN, MODE 1 / 2 | 8408 / 14109 | 4321 (51.4%) / 7258 (51.4%) | 986 / 2372 / 963, 1641 / 3732 / 1885 | 7-8 |
+| Phase 4 whole CNN, first run, MODE 1 / 2 | 8535 / 14259 | 4373 (51.2%) / 7327 (51.4%) | 1006 / 2404 / 963, 1670 / 3768 / 1889 | 9-10 |
+| Phase 4 whole CNN, gated run, MODE 1 / 2 | 8055 / 13514 | **0 / 0** | 0 | 11-12 |
+| **FC run in `fa/`**, fbase / s24base | 2177 / 2442 | **0 / 0** | 0 | `fa/gate/fbase_sdf_6ns_img0.txt:13`, `s24base_sdf_6ns_img0.txt:13` |
+
+- **Fix:** `scripts/sdf_flat_names.py` renames these cells the same way in netlist and SDF. CARRY4 is simulated with our own model
+  `scripts/carry4_td.v` (its wires are inside the model, so the last two rows have fewer wires).
+- **New gate:** `scripts/check_sdf_fc.py`. It counts such names in the SDF, and compares every transition at every input pin of the clocked
+  cells and at every cell output, CARRY4 included, with the SDF.
+- **Negative tests**, s24base image 0: the gate rejects both older setups (`fa/selftest.log:719`). Setup of the first rerun: 1999 lost wires
+  counted in the SDF, and 445 clock pins and 872 scalar pins switch without their wire delay (`fa/gate/selftest_prevsdf.txt:14,124`).
+  Oldest setup, all cells skipped: also rejected (`fa/gate/selftest_oldsdf.txt:15,114`).
+
+## 3. Fix of the first fault and first gate
+Script and gate of the first rerun (commit 0dab721). `signoff_nn24_sdf.tcl` now uses the setup of section 2b instead.
 - `scripts/signoff_nn24_sdf.tcl`: `$sdf_annotate` in the netlist, Vivado's delay and pulse options, all simulations before any power.
 - `scripts/check_sdf_delays.py`: runs after every SDF simulation. It fails on any skipped entry, on an SDF / netlist cell mismatch, on
   timing violations after reset, and on X or Z. It compares **every output transition of every switching cell** with the SDF, not only a
-  sample; CARRY4 is only reported (section 5). It never uses the "successful" message as proof.
+  sample; CARRY4 was only reported. It did not check wire delays into clocked cells. It never uses the "successful" message as proof.
 - Fixed limits (DESIGN, `scripts/check_sdf_delays.py:31-40`): 1 ps tolerance; bus bits at most 60 ps early in at most 10% of transitions;
   dropped wire delay in at most 0.5% of transitions and 3 cells; at least 5 exact flip-flops (3 delay values) and 5 exact LUTs (3 types).
 - **0 SDF entries are still skipped**, so there is no list of skipped cells.
 
-Examples, s24base image 0 (SIMULATION, `sf/gate/s24base_sdf_6ns_img0.txt`; LUT = wire + cell):
+Examples of the first rerun, **superseded: 69 to 73% of the wire delays were lost, same energy**. s24base image 0 (SIMULATION, `sf/gate/s24base_sdf_6ns_img0.txt`; LUT = wire + cell):
 | Type | Instance | Pin | SDF / simulated (ps) | Line |
 |---|---|---|---|---|
 | FDRE | `u_core/u_pe/g_pe[0].u_mac/clr1_reg` | C | 362 / 362 | 51 |
@@ -85,7 +111,44 @@ All 84 scalar-output flip-flops that switch and 73 of 74 LUTs are exact on every
 - The checks do fire: at 3.0 ns, 86 violation lines (22 of them after reset) and errs=8 (`sf/probe/oc3000.sim.log:15-100,105`).
 - `-notimingchecks`, `-nospecify` and `-sdfnowarn` were never used.
 
-## 4. FC rerun, fbase vs s24base, images 0 to 4
+## 4. FC run with all delays, fbase vs s24base, images 0 to 4 (valid run, `fa/`)
+- 21 simulations, all errs=0 done=1; all 11 with cell delays pass the new gate (SIMULATION, `fa/full.log:550-564,603-618`).
+- Timing violations 0; X or Z on connected nets 0 (`fa/gate/fbase_sdf_*.txt:80,113,116,120`, `fa/gate/s24base_sdf_*.txt:83,121,124,128`).
+- Nets matched: 1338/1338 and 1429/1429, 100% in all 22 windows (VIVADO REPORT, `fa/full.log:833-1263,1307-1737`).
+
+Power (VIVADO REPORT, mW at 100 MHz) and energy (COMPUTED, P x cycles x 10 ns), `fa/summary.log:742-747`:
+| Image | Dynamic power, fbase / s24base | Cycles (SIMULATION) | Energy (nJ), fbase / s24base | Change |
+|---|---|---|---|---|
+| 0 | 14.40 / 19.50 | 409 / 210 | 58.90 / 40.95 | -30.5% |
+| 1 | 14.70 / 19.62 | 409 / 210 | 60.12 / 41.20 | -31.5% |
+| 2 | 14.16 / 19.32 | 409 / 210 | 57.91 / 40.57 | -29.9% |
+| 3 | 14.64 / 19.62 | 409 / 210 | 59.88 / 41.20 | -31.2% |
+| 4 | 14.52 / 19.56 | 409 / 210 | 59.39 / 41.08 | -30.8% |
+| **mean** | **14.48 / 19.52** | | **59.24 / 41.00** | **-30.8%** |
+
+Old = first rerun, new = this run. Mean by component, mW (VIVADO REPORT; glitch = with cell delays minus zero delay, COMPUTED),
+`fa/summary.log:775-786,804-815`:
+| Part | fbase old / new | glitch old / new | s24base old / new | glitch old / new |
+|---|---|---|---|---|
+| Dynamic | 14.48 / 14.48 | +0.11 / +0.11 | 19.52 / 19.52 | +0.06 / +0.06 |
+| Clocks | 1.99 / 1.99 | 0.00 / 0.00 | 2.50 / 2.50 | 0.00 / 0.00 |
+| Logic | 0.60 / 0.61 | +0.06 / +0.07 | 0.66 / 0.66 | +0.05 / +0.05 |
+| Signals | 2.02 / 2.02 | 0.00 / 0.00 | 2.46 / 2.46 | 0.00 / 0.00 |
+| BRAM | 8.03 / 8.03 | 0.00 / 0.00 | 11.76 / 11.76 | 0.00 / 0.00 |
+| DSP | 1.91 / 1.91 | 0.00 / 0.00 | 2.23 / 2.23 | 0.00 / 0.00 |
+
+Mean toggles in the window (SIMULATION, % COMPUTED), `fa/summary.log:842,848`:
+| Design | Old | New | Change | Above zero delay, old / new |
+|---|---|---|---|---|
+| fbase | 54677 | 55091 | **+0.76%** | 4504 / 4918 |
+| s24base | 36495 | 36649 | **+0.42%** | 1652 / 1806 |
+
+**Why is the power the same?** The activity is new: all files are later and have other hashes, and 33 to 61 nets change per image
+(`fa/summary.log:837-849`). The effect is below one step of the power report, 0.06 mW (`:731`), or 0.25 nJ (fbase) and 0.13 nJ (s24base)
+per inference (`:873,879`). Only the mean Logic power of fbase moves, by +0.01 mW (`:777`).
+
+## 4b. First rerun, SUPERSEDED: 69 to 73% of the wire delays were lost, same energy
+In this section "old" = Phase 3 run without cell delays, "new" = first rerun.
 - Same routed checkpoints as Phase 3, copied. SHA-256 is equal (`sf/inputs_check.log:2-5`).
 - 21 simulations, all errs=0 done=1; 11 SDF runs gated, all PASS (SIMULATION, `sf/signoff_sims.log:372-386,422-438`).
 - Nets matched: 1338/1338 and 1429/1429, 100% in all 22 windows (VIVADO REPORT, `sf/power_fbase.log:599-1029`, `sf/power_s24base.log:599-1029`).
@@ -114,33 +177,36 @@ Mean by component, mW (VIVADO REPORT; differences COMPUTED), `sf/summary.log:636
 count is 0.5 to 0.9% lower (`sf/toggles.log:2-11`). That effect is smaller than one step of the power report, 0.06 mW (`sf/summary.log:594`).
 
 ## 5. Limits that remain (xsim 2026.1)
-Vivado's own flow has all of them too (`sf/vivado_flow/gate.txt:29,33,35,38-46,80`). Numbers are SIMULATION; s24base = `sf/gate/s24base_sdf_6ns_img0.txt`.
-- **Wire delays that end at clocked cells are ignored, also on clock wires:** 445 clock pins (1604 to 1730 ps) and 1548 other pins in s24base
-  (`:80`). Test: 4000 ps on the clock wires of the 417 flip-flop C pins only (not BRAM or DSP) left the first 8 switching times after
-  2.6 us of one signal, `grp_r_reg`, unchanged (`sf/probe/clock_wire_test.log:1-3`). Nothing else was compared.
-- **CARRY4 does not follow the SDF:** 2921 of 2929 transitions differ (`:39`). The outputs seem to share one delay of about 584 ps. That is too
-  long for S[0] to O[1] (SDF 427, `:41`) but too short for S[1] to O[1] (SDF 895, `:43`). Ripple glitches in the adders are therefore
-  probably partly hidden. **The glitch figure is approximate, and the size of this effect is unknown.**
-- **Bus bits switch early:** up to 59 ps in s24base (`:38`), 30 ps in fbase (`sf/gate/fbase_sdf_6ns_img0.txt:36`).
-- **One LUT input wire delay is dropped:** `u_core/u_stream/done_r_i_1` (`:38`).
+**Correction.** An earlier version of this section said that xsim ignores all wire delays into clocked cells. That was the wrong cause: the
+slash in the cell names was the reason (section 2b), and the wire delays into clock and scalar pins are now simulated. The library CARRY4,
+which did not follow the SDF, is replaced by our own model, and all its transitions are now exact.
+
+Numbers are SIMULATION, run in `fa/`, image 0: F = `fa/gate/fbase_sdf_6ns_img0.txt`, S = `fa/gate/s24base_sdf_6ns_img0.txt`.
+- **Vector ports:** wire delays into DSP and BRAM vector ports (A, B, addresses) are not simulated: 332 active pins in fbase, 384 in s24base
+  (F`:108-110`, S`:116-118`). The nets, and so the SAIF, are not affected, because the outputs of these cells depend only on the clock pin.
+- **Bus bits switch early:** up to 30 ps in fbase, 37 ps in s24base (F`:41`, S`:43`).
+- **Coverage of the gate:** not sampled. The delay checks cover the whole simulation after reset, one window per run (F`:27-28`, S`:28-29`). They
+  use a second run of the same snapshot. Settled logic: 820 clock edges, 0 wrong; 333 (fbase) and 167 (s24base) checks
+  could not be judged, because an input edge was still on its way (F`:91`, S`:94`).
+- **Input timing changed:** the testbench copies change the inputs 0.5 periods after the clock edge, not 0.25, because with real clock wire delays
+  0.25 periods would fall inside the setup window. The SAIF window moved with it, by 0.25 periods. It still has 409 / 210 cycles (F`:118`,
+  S`:126`). DESIGN, `scripts/signoff_nn24_sdf.tcl:12-16`. This also holds for the zero-delay runs.
 
 So this is **not a full timing proof**. Setup and hold come from static timing: s24base WNS +1.102 ns, WHS +0.089 ns
 (VIVADO REPORT, `mc/s24base_timing.rpt:141`).
 
-## 6. Where the old claims are (nothing edited yet)
-FC = FC figure or SDF wording: -30.8% stands, the wording needs the limits of section 5; -30.3% is superseded. CNN = whole-CNN figure: **ON HOLD**.
-| File | FC (lines) | CNN, ON HOLD (lines) |
+## 6. Where the old claims are
+**Done:** `CLAUDE.md`, `README.md`, `docs/STAGE_C_PLAN.md` (updated 2026-12-26). **Still open:** the dashboard, and the Phase 3 evidence files below.
+FC = FC figure or SDF wording: -30.8% stands, -30.3% is superseded. CNN = Phase 3 whole-CNN figure: **superseded**.
+| File | FC (lines) | CNN, superseded (lines) |
 |---|---|---|
-| `CLAUDE.md` | 14, 20, 24, 30, 34, 49; 128 (wording) | 12-13, 20, 27, 46, 47, 48, 51 |
-| `README.md` | 34, 88; 44-45 (wording, also covers the CNN) | 31, 32, 33 (per layer), 88 |
-| `docs/STAGE_C_PLAN.md` | 155 (wording "passed SDF sign-off") | |
 | `dashboard/data/hw.js` (generated, all on line 2) | `signoff` (`mean_saving` -30.3), `stagec.fc_result` (-30.3) | `stagec.energy`: `layers`, `total`, `computed.with_static`, `computed.ratio` |
 | `dashboard/js/hardware.js` | | 60, 65, 66, 83-84, 88, 91-92, 94, 108-110, 282, 290; 95 (wording "wire delays, glitches included") |
 | `dashboard/js/how.js` | | 110-117; 148-149 (wording "real wire delays") |
 | `dashboard/js/pipeline.js` | | 199, 245-248, 462-465, 470-472 |
 
 In `results/evidence/` (the dashboard scripts above read their figures from `hw.js`; the dashboard HTML files have no hit):
-| File | FC (lines) | CNN, ON HOLD (lines) |
+| File | FC (lines) | CNN, superseded (lines) |
 |---|---|---|
 | `fc_power_matched_clock.md` | 36-40, 42-50, 92-93, 97, 123 | |
 | `fc_clock_check.md` | 4, 12, 32-33, 40-51, 81 | |
@@ -154,7 +220,7 @@ In `results/evidence/` (the dashboard scripts above read their figures from `hw.
 | `bringup_step16_stagec_hw.md` | | 54 (wording "SDF-confirmed"; the cycle count holds) |
 | `docs_precheck.md` | | 42 (quoted commit message) |
 
-`phase4_overnight.md` and `phase4_power.md` are already marked ON HOLD. Raw `.log` / `.rpt` evidence files with these figures are not listed.
+`phase4_overnight.md` and `phase4_power.md` have the new Phase 4 figures; Phase 3 is marked ON HOLD there. Raw `.log` / `.rpt` evidence files with these figures are not listed.
 
 **Gating is not affected by this fault.** +1.7..+3.4% and the older +2.3..+3.1% come from zero-delay simulations
 (`fc_power_matched_clock.md:52-53,67-69`; method: `scripts/power_nn24_mc.tcl:74`, `scripts/power_nn24.tcl:68`), without an SDF. They contain no glitches.
@@ -164,6 +230,7 @@ Scripts with the same fault, not changed (all pass `-sdfmax` with `-generic_top`
 `synth_top.tcl:260,264` (older MAC-array flow) has the same option pair in its SDF mode; its logs were not checked.
 
 ## 7. Run notes
+Run in `fa/` (tool run times): negative tests 393 s, full run 1,586 s, summary 4 s (`fa/chain.log:2,7,9`). First rerun, superseded:
 - 21 simulations: 744 s in total (COMPUTED: sum of the seconds in `sf/signoff_sims.log:372-386,422-437`; fbase 349, s24base 395).
 - Power: 22 windows, 276 s (`sf/summary.log:750`).
 - The first power step was stopped by the system for low memory on 2026-12-26, after all simulations had passed. The log ends in the first

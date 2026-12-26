@@ -1,0 +1,12 @@
+# INTERCONNECT entries of the SDF given to xsim whose destination cell name contains \/ (xsim drops them)
+sdf                                                          wires    lost  lost% |  clock scalar vector |  other cells \/
+../wt-phase3/build/fc_mc/signoff/fbase_timesim.sdf            2489    1718  69.0% |    366    928    424 |    771      363  max 2479 ps
+../wt-phase3/build/fc_mc/signoff/s24base_timesim.sdf          2754    1999  72.6% |    445   1072    482 |    755      436  max 3066 ps
+build/sdf_fix/fc/signoff/fbase_timesim.sdf                    2489    1718  69.0% |    366    928    424 |    771      363  max 2479 ps
+build/sdf_fix/fc/signoff/s24base_timesim.sdf                  2754    1999  72.6% |    445   1072    482 |    755      436  max 3066 ps
+../wt-phase3/build/power_stagec_mc/m1_timesim.sdf             8408    4321  51.4% |    986   2372    963 |   4087     1045  max 3600 ps
+../wt-phase3/build/power_stagec_mc/m2_timesim.sdf            14109    7258  51.4% |   1641   3732   1885 |   6851     1721  max 3830 ps
+build/power_phase4/m1_timesim.sdf                             8535    4373  51.2% |   1006   2404    963 |   4162     1065  max 3397 ps
+build/power_phase4/m2_timesim.sdf                            14259    7327  51.4% |   1670   3768   1889 |   6932     1750  max 4330 ps
+build/power_phase4_gated/m1_simnet.sdf                        8055       0   0.0% |      0      0      0 |   8055        0  max 0 ps
+build/power_phase4_gated/m2_simnet.sdf                       13514       0   0.0% |      0      0      0 |  13514        0  max 0 ps

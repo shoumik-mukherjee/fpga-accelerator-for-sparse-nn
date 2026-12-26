@@ -1,0 +1,14 @@
+# Vector-port test, MODE 2, image 0: the SDF wire delays of the DSP / BRAM vector ports put back with one transport delay per bit (119 ports, 1655 bits)
+# 1. simulation
+PWR_RESULT: mode=2 images=1 errs=0 done_cycle=23429 PASS
+timing violations: 0
+# 2. positive control: pin transitions that carry the SDF wire delay (3 VCD windows)
+6087 monitored pins
+[(('n', 'A'), 39371), (('n', 'ADDRARDADDR'), 3801), (('n', 'ADDRBWRADDR'), 10351), (('n', 'B'), 6485), (('n', 'DIADI'), 3575), (('n', 'DIPADIP'), 22), (('with SDF delay', 'A'), 39371), (('with SDF delay', 'ADDRARDADDR'), 3801), (('with SDF delay', 'ADDRBWRADDR'), 10351), (('with SDF delay', 'B'), 6485), (('with SDF delay', 'DIADI'), 3575), (('with SDF delay', 'DIPADIP'), 22)]
+# 3. SAIF against the smoke run without these delays: DIFFERENT = nets with any other T0/T1/TX/TZ/TC; NLW_*_UNCONNECTED = unconnected outputs
+/img0_conv1.saif nets A 10099 B 12315 common 10099 DIFFERENT 4 | only A 0 only B 2216 [('tb_stagec_power/dut', 'VD_0\\[0\\]')] | toggles 7946799 7946799
+   [('\\\\NLW_u_core\\/u_rA\\/u_rq\\/prod2_reg_ACOUT_UNCONNECTED\\ \\[1\\]', (37832070, 90907930, 0, 0, 0, 2893), (37832788, 90907212, 0, 0, 0, 2893)), ('\\\\NLW_u_core\\/u_rA\\/u_rq\\/prod2_reg_ACOUT_UNCONNECTED\\ \\[2\\]', (51112107, 77627893, 0, 0, 0, 2891), (51112645, 77627355, 0, 0, 0, 2891)), ('\\\\NLW_u_core\\/u_rA\\/u_rq\\/prod2_reg_ACOUT_UNCONNECTED\\ \\[7\\]', (34802070, 93937930, 0, 0, 0, 2079), (34802831, 93937169, 0, 0, 0, 2079)), ('\\\\NLW_u_core\\/u_rA\\/u_rq\\/prod2_reg_ACOUT_UNCONNECTED\\ \\[6\\]', (78147893, 50592107, 0, 0, 0, 2877), (78147316, 50592684, 0, 0, 0, 2877))]
+/img0_conv2.saif nets A 10099 B 12315 common 10099 DIFFERENT 4 | only A 0 only B 2216 [('tb_stagec_power/dut', 'VD_0\\[0\\]')] | toggles 5420639 5420639
+   [('\\\\NLW_u_core\\/u_rB\\/u_rq\\/prod2_reg_ACOUT_UNCONNECTED\\ \\[9\\]', (47827932, 47102068, 0, 0, 0, 881), (47827031, 47102969, 0, 0, 0, 881)), ('\\\\NLW_u_core\\/u_rB\\/u_rq\\/prod2_reg_ACOUT_UNCONNECTED\\ \\[8\\]', (50077895, 44852105, 0, 0, 0, 859), (50077137, 44852863, 0, 0, 0, 859)), ('\\\\NLW_u_core\\/u_rB\\/u_rq\\/prod2_reg_ACOUT_UNCONNECTED\\ \\[1\\]', (47132126, 47797874, 0, 0, 0, 931), (47133187, 47796813, 0, 0, 0, 931)), ('\\\\NLW_u_core\\/u_rB\\/u_rq\\/prod2_reg_ACOUT_UNCONNECTED\\ \\[7\\]', (42512067, 52417933, 0, 0, 0, 929), (42512985, 52417015, 0, 0, 0, 929))]
+sdf/img0_fc.saif nets A 10099 B 12315 common 10099 DIFFERENT 0 | only A 0 only B 2216 [('tb_stagec_power/dut', 'VD_0\\[0\\]')] | toggles 255139 255139
+   []

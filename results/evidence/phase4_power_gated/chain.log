@@ -1,0 +1,20 @@
+smoke 2 start 2026-12-26T14:59:15
+smoke 2 rc=1 307s end 2026-12-26T15:04:22 peak_tools_MB=1,626 min_free_MB=3,466
+CHAIN_STOP
+smoke 2 start 2026-12-26T15:11:03
+smoke 2 rc=0 334s end 2026-12-26T15:16:37 peak_tools_MB=1,985 min_free_MB=2,943
+pins 2 start 2026-12-26T15:16:37
+pins 2 rc=0 315s end 2026-12-26T15:21:52 peak_tools_MB=1,671 min_free_MB=3,107
+CHAIN_DONE
+mode 1 start 2026-12-26T15:21:55
+mode 1 rc=0 4,584s end 2026-12-26T16:38:19 peak_tools_MB=1,410 min_free_MB=3,061
+mode 2 start 2026-12-26T16:38:19
+mode 2 rc=0 7,194s end 2026-12-26T18:38:13 peak_tools_MB=1,684 min_free_MB=3,594
+CHAIN_DONE
+pins 1 start 2026-12-26T18:38:13
+pins 1 rc=0 497s end 2026-12-26T18:46:30 peak_tools_MB=1,540 min_free_MB=4,311
+pins 2 start 2026-12-26T18:46:30
+pins 2 rc=0 27s end 2026-12-26T18:46:57 peak_tools_MB=498 min_free_MB=5,392
+summary start 2026-12-26T18:46:57
+summary rc=0 11s end 2026-12-26T18:47:07 peak_tools_MB=359 min_free_MB=5,524
+CHAIN_DONE

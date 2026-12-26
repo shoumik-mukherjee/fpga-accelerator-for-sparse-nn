@@ -1,0 +1,15 @@
+# written by scripts/signoff_nn24_sdf.tcl for s24base; VIVADO REPORT power in mW, scaled to 100 MHz
+# matched = {matched nets, all nets}; saif = {name, size in bytes, mtime}
+design s24base
+window sdf 0 cycles 210 matched {1429 1429} seconds 7 saif {s24base_sdf_6ns_img0.saif 307187 1798293485} mW {Signals 2.46 BRAM 11.76 Logic 0.6599999999999999 DSP 2.2199999999999998 Clocks 2.52 Dyn 19.5}
+window sdf 1 cycles 210 matched {1429 1429} seconds 7 saif {s24base_sdf_6ns_img1.saif 307231 1798293545} mW {Signals 2.46 BRAM 11.82 Logic 0.6599999999999999 DSP 2.28 Clocks 2.46 Dyn 19.62}
+window sdf 2 cycles 210 matched {1429 1429} seconds 7 saif {s24base_sdf_6ns_img2.saif 307451 1798293603} mW {Signals 2.46 BRAM 11.639999999999999 Logic 0.6599999999999999 DSP 2.04 Clocks 2.52 Dyn 19.32}
+window sdf 3 cycles 210 matched {1429 1429} seconds 7 saif {s24base_sdf_6ns_img3.saif 307111 1798293657} mW {Signals 2.46 BRAM 11.82 Logic 0.6599999999999999 DSP 2.28 Clocks 2.52 Dyn 19.62}
+window sdf 4 cycles 210 matched {1429 1429} seconds 7 saif {s24base_sdf_6ns_img4.saif 307154 1798293714} mW {Signals 2.46 BRAM 11.76 Logic 0.6599999999999999 DSP 2.34 Clocks 2.46 Dyn 19.56}
+window zd6 0 cycles 210 matched {1429 1429} seconds 7 saif {s24base_zd_6ns_img0.saif 307146 1798293739} mW {Signals 2.46 BRAM 11.76 Logic 0.6 DSP 2.2199999999999998 Clocks 2.52 Dyn 19.439999999999998}
+window zd6 1 cycles 210 matched {1429 1429} seconds 7 saif {s24base_zd_6ns_img1.saif 307257 1798293764} mW {Signals 2.46 BRAM 11.82 Logic 0.6 DSP 2.28 Clocks 2.46 Dyn 19.56}
+window zd6 2 cycles 210 matched {1429 1429} seconds 7 saif {s24base_zd_6ns_img2.saif 307406 1798293790} mW {Signals 2.46 BRAM 11.639999999999999 Logic 0.6599999999999999 DSP 2.04 Clocks 2.52 Dyn 19.259999999999998}
+window zd6 3 cycles 210 matched {1429 1429} seconds 7 saif {s24base_zd_6ns_img3.saif 307071 1798293815} mW {Signals 2.46 BRAM 11.82 Logic 0.6 DSP 2.28 Clocks 2.52 Dyn 19.56}
+window zd6 4 cycles 210 matched {1429 1429} seconds 8 saif {s24base_zd_6ns_img4.saif 307114 1798293840} mW {Signals 2.46 BRAM 11.76 Logic 0.6 DSP 2.34 Clocks 2.46 Dyn 19.5}
+window sc0 0 cycles - matched {1429 1429} seconds 7 saif {s24base_sc0.saif 307153 1798266647} mW {Signals 2.46 BRAM 11.76 Logic 0.6 DSP 2.2199999999999998 Clocks 2.52 Dyn 19.439999999999998}
+end 11
