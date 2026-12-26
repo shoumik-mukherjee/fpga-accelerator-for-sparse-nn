@@ -56,6 +56,21 @@ One seed is only a first look; the rules are applied to three seeds further down
 - Accuracy per class: `step2_report_group1.log`. Best gain from A to C in 2:4: sun 83.2 -> 89.7%, smiley face 83.7 -> 88.4%.
 
 ![accuracy per epoch](step2_epochs.png)
+
+## Group 2: A, B, C with seeds 0, 1, 2 (`step2_report_group2.log`)
+Mean [min, max] over three seeds, validation set.
+
+| | dense | 2:4 | 2:4 digits | 2:4 doodles | 2:4 smiley -> clock |
+|---|---|---|---|---|---|
+| A | 94.43% [94.20, 94.71] | 94.27% [94.16, 94.45] | 97.83% | 90.71% | 81 [59, 100] |
+| B | 94.86% [94.66, 95.16] | 94.92% [94.71, 95.11] | 98.18% | 91.66% | 62 [53, 79] |
+| C | 95.08% [94.32, 96.08] | 94.66% [93.17, 95.50] | 98.21% | 91.12% | 72 [45, 98] |
+
+- **Longer training, B vs A: PASS.** 2:4 mean +0.65 points, limit +0.5. B's worst seed is above A's best.
+- **5 layers, C vs B: FAIL.** 2:4 mean -0.26 points, limit +1.0; C's worst seed 93.17% is far below B's best 95.11%. The gain seen with seed 0 did not repeat.
+- **C is uneven:** its 2:4 seeds spread over 2.3 points, B's over 0.4.
+- Part of C's loss comes from turning it into integers: integer-only is 0.35 points (2:4) and 0.44 points (dense) below FP32, for B only 0.03 and 0.16
+  (COMPUTED from the per-run lines). The integer rules are those of the current model and were not tuned for C.
 <!-- NEXT -->
 
 ## Why is an epoch so fast? Is this still the same training?

@@ -1,14 +1,54 @@
 Integer-only validation figures (Python) of the last epoch of every finished run. No test images.
 A  seed 0 dense validation 94.390% (18878 / 20000) | digits 98.05% doodles 90.73% | FP32 94.42% | training set 92.22% | smiley -> clock 108 | 532 s training
 A  seed 0 s24   validation 94.160% (18832 / 20000) | digits 97.80% doodles 90.52% | FP32 94.09% | training set 92.09% | smiley -> clock 100 | 131 s training
+A  seed 1 dense validation 94.710% (18942 / 20000) | digits 97.86% doodles 91.56% | FP32 94.59% | training set 92.93% | smiley -> clock 42 | 45 s training
+A  seed 1 s24   validation 94.450% (18890 / 20000) | digits 97.76% doodles 91.14% | FP32 94.45% | training set 92.53% | smiley -> clock 59 | 22 s training
+A  seed 2 dense validation 94.200% (18840 / 20000) | digits 97.97% doodles 90.43% | FP32 94.22% | training set 92.09% | smiley -> clock 84 | 42 s training
+A  seed 2 s24   validation 94.195% (18839 / 20000) | digits 97.93% doodles 90.46% | FP32 94.30% | training set 91.89% | smiley -> clock 83 | 22 s training
 B  seed 0 dense validation 94.660% (18932 / 20000) | digits 98.38% doodles 90.94% | FP32 95.09% | training set 92.63% | smiley -> clock 102 | 488 s training
 B  seed 0 s24   validation 95.110% (19022 / 20000) | digits 98.22% doodles 92.00% | FP32 94.94% | training set 93.25% | smiley -> clock 79 | 78 s training
+B  seed 1 dense validation 95.160% (19032 / 20000) | digits 98.51% doodles 91.81% | FP32 95.06% | training set 93.30% | smiley -> clock 69 | 263 s training
+B  seed 1 s24   validation 94.940% (18988 / 20000) | digits 98.07% doodles 91.81% | FP32 94.97% | training set 93.03% | smiley -> clock 54 | 74 s training
+B  seed 2 dense validation 94.760% (18952 / 20000) | digits 98.36% doodles 91.16% | FP32 94.91% | training set 92.75% | smiley -> clock 61 | 221 s training
+B  seed 2 s24   validation 94.710% (18942 / 20000) | digits 98.24% doodles 91.18% | FP32 94.94% | training set 92.76% | smiley -> clock 53 | 75 s training
 C  seed 0 dense validation 96.080% (19216 / 20000) | digits 98.62% doodles 93.54% | FP32 96.07% | training set 94.56% | smiley -> clock 73 | 500 s training
 C  seed 0 s24   validation 95.500% (19100 / 20000) | digits 98.32% doodles 92.68% | FP32 95.64% | training set 93.80% | smiley -> clock 74 | 204 s training
+C  seed 1 dense validation 94.825% (18965 / 20000) | digits 98.48% doodles 91.17% | FP32 95.24% | training set 92.64% | smiley -> clock 70 | 347 s training
+C  seed 1 s24   validation 93.175% (18635 / 20000) | digits 97.92% doodles 88.43% | FP32 94.16% | training set 90.63% | smiley -> clock 98 | 117 s training
+C  seed 2 dense validation 94.320% (18864 / 20000) | digits 98.64% doodles 90.00% | FP32 95.23% | training set 91.89% | smiley -> clock 72 | 379 s training
+C  seed 2 s24   validation 95.315% (19063 / 20000) | digits 98.39% doodles 92.24% | FP32 95.25% | training set 93.63% | smiley -> clock 45 | 118 s training
 
 === dense, mean [min, max] over seeds 0 1 2 ===
+A  3-layer      val 94.43 [94.20, 94.71] | digits 97.96 [97.86, 98.05] | doodles 90.91 [90.43, 91.56] | training set 92.42 [92.09, 92.93] | smiley -> clock 78.00 [42.00, 108.00] | 9224 weights 171872 MACs (saving 0.0%, conv1 28.3%)
+B  3-layer      val 94.86 [94.66, 95.16] | digits 98.42 [98.36, 98.51] | doodles 91.30 [90.94, 91.81] | training set 92.89 [92.63, 93.30] | smiley -> clock 77.33 [61.00, 102.00] | 9224 weights 171872 MACs (saving 0.0%, conv1 28.3%)
+C  5-layer      val 95.08 [94.32, 96.08] | digits 98.58 [98.48, 98.64] | doodles 91.57 [90.00, 93.54] | training set 93.03 [91.89, 94.56] | smiley -> clock 71.67 [70.00, 73.00] | 9224 weights 648224 MACs (saving 0.0%, conv1 7.5%)
 
 === s24, mean [min, max] over seeds 0 1 2 ===
+A  3-layer      val 94.27 [94.16, 94.45] | digits 97.83 [97.76, 97.93] | doodles 90.71 [90.46, 91.14] | training set 92.17 [91.89, 92.53] | smiley -> clock 80.67 [59.00, 100.00] | 4648 weights 110272 MACs (saving 35.8%, conv1 44.1%)
+B  3-layer      val 94.92 [94.71, 95.11] | digits 98.18 [98.07, 98.24] | doodles 91.66 [91.18, 92.00] | training set 93.01 [92.76, 93.25] | smiley -> clock 62.00 [53.00, 79.00] | 4648 weights 110272 MACs (saving 35.8%, conv1 44.1%)
+C  5-layer      val 94.66 [93.17, 95.50] | digits 98.21 [97.92, 98.39] | doodles 91.12 [88.43, 92.68] | training set 92.69 [90.63, 93.80] | smiley -> clock 72.33 [45.00, 98.00] | 4648 weights 348448 MACs (saving 46.2%, conv1 14.0%)
+
+per class, 2:4, mean of 3 seeds:        A       B       C
+  0                                 98.76   99.09   99.36
+  1                                 98.72   98.53   99.12
+  2                                 97.74   97.98   98.69
+  3                                 97.15   97.83   98.03
+  4                                 98.03   98.71   98.30
+  5                                 97.09   97.19   97.05
+  6                                 99.07   99.07   98.62
+  7                                 98.50   98.56   98.32
+  8                                 96.73   98.35   97.75
+  9                                 96.36   96.29   96.67
+  house                             94.50   94.60   95.33
+  sun                               80.60   85.80   84.03
+  fish                              92.03   94.10   93.93
+  car                               93.50   91.20   89.87
+  star                              94.00   95.13   94.23
+  clock                             94.83   94.40   93.77
+  tree                              91.30   92.07   91.33
+  apple                             95.93   96.20   95.47
+  flower                            84.90   85.33   86.03
+  smiley face                       85.47   87.80   87.17
 
 per class, seed 0:   A-dense    A-s24  B-dense    B-s24  C-dense    C-s24
   0                    99.50    99.19    98.99    99.09    99.70    99.60
@@ -32,3 +72,5 @@ per class, seed 0:   A-dense    A-s24  B-dense    B-s24  C-dense    C-s24
   flower               83.50    82.60    86.30    87.60    88.10    86.10
   smiley face          81.60    83.70    82.00    86.00    89.50    88.40
 
+RULE longer training, B vs A, 2:4 mean: +0.652 points, limit +0.5 -> PASS
+RULE bigger network, C  vs B, 2:4 mean: -0.257 points, limit +1.0 no; worst seed 93.175% vs B's best 95.110% no -> FAIL
