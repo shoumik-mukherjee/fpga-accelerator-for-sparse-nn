@@ -89,7 +89,45 @@ Mean [min, max] over three seeds, validation set. B and C are repeated from grou
 - The integer step is not the whole reason: the FP32 2:4 means are 94.95 (B), 94.66 (L4), 95.02 (C), 94.66% (L6) (COMPUTED from the per-run lines).
 
 ![accuracy against number of layers](step2_depth.png)
-<!-- NEXT -->
+
+## Group 4: wide 3-layer network W3, and the final result of step 2 (`step2_report_group4.log`)
+Mean [min, max] over seeds 0, 1, 2; integer-only models; validation set.
+
+| network | model | accuracy % | digits % | doodles % | smiley -> clock of 1000 |
+|---|---|---|---|---|---|
+| A, 3 layers, 6+3 epochs | dense | 94.43 [94.20, 94.71] | 97.96 [97.86, 98.05] | 90.91 [90.43, 91.56] | 78 [42, 108] |
+| A, 3 layers, 6+3 epochs | 2:4 | 94.27 [94.16, 94.45] | 97.83 [97.76, 97.93] | 90.71 [90.46, 91.14] | 81 [59, 100] |
+| B, 3 layers | dense | 94.86 [94.66, 95.16] | 98.42 [98.36, 98.51] | 91.30 [90.94, 91.81] | 77 [61, 102] |
+| B, 3 layers | 2:4 | 94.92 [94.71, 95.11] | 98.18 [98.07, 98.24] | 91.66 [91.18, 92.00] | 62 [53, 79] |
+| L4, 4 layers | dense | 94.29 [92.64, 95.59] | 98.53 [98.47, 98.62] | 90.05 [86.80, 92.56] | 78 [46, 110] |
+| L4, 4 layers | 2:4 | 94.61 [93.76, 95.06] | 98.29 [98.26, 98.32] | 90.92 [89.26, 91.81] | 83 [45, 107] |
+| C, 5 layers | dense | 95.08 [94.32, 96.08] | 98.58 [98.48, 98.64] | 91.57 [90.00, 93.54] | 72 [70, 73] |
+| C, 5 layers | 2:4 | 94.66 [93.17, 95.50] | 98.21 [97.92, 98.39] | 91.12 [88.43, 92.68] | 72 [45, 98] |
+| L6, 6 layers | dense | 95.13 [94.72, 95.50] | 98.47 [98.19, 98.74] | 91.79 [90.69, 92.81] | 58 [47, 66] |
+| L6, 6 layers | 2:4 | 94.44 [94.23, 94.70] | 98.16 [97.80, 98.62] | 90.72 [89.83, 91.36] | 76 [63, 91] |
+| **W3, wide 3 layers** | dense | 96.10 [95.67, 96.49] | 98.88 [98.78, 98.97] | 93.32 [92.55, 94.10] | 31 [28, 35] |
+| **W3, wide 3 layers** | 2:4 | 96.25 [95.82, 96.57] | 98.68 [98.48, 98.84] | 93.81 [93.16, 94.30] | 34 [26, 46] |
+
+Accuracy per class is in the log. Weights, MACs, saving and conv1's share: table "Networks" above.
+
+| Rule, 2:4 mean over 3 seeds | difference | worst seed above B's best (95.11%)? | result |
+|---|---|---|---|
+| longer training, B vs A (at least +0.5) | +0.65 | not required | **PASS** |
+| L4 vs B (at least +1.0) | -0.31 | no, 93.76% | FAIL |
+| C vs B | -0.26 | no, 93.17% | FAIL |
+| L6 vs B | -0.48 | no, 94.23% | FAIL |
+| W3 vs B | **+1.33** | yes, 95.82% | **PASS** |
+
+**Recommendation by the rules: W3**, the only bigger network that passes.
+- **Price:** 335,744 instead of 110,272 2:4 MACs per image (3.0 times) and 10,448 instead of 4,648 2:4 weights (2.2 times).
+  2:4 saves 41.5% of W3's MACs (B: 35.8%). Whether it fits the FPGA, and its cycles and energy, were not looked at: no hardware work was done.
+- **Without changing the network:** longer training alone (B) gives +0.65 points with the same number of weights and MACs.
+- **Biggest gains of W3 over B in 2:4:** sun 85.8 -> 92.3%, smiley face 87.8 -> 91.2%, flower 85.3 -> 88.2%. Smiley -> clock 62 -> 34.
+- W3 needs fewer 2:4 MACs than C or L6 and is more accurate, but it also has 2.2 times their weights, so this is not a clean test of "width against depth".
+- These are validation figures and the network was chosen on them, so a later test-set figure may be a little lower. The test set was not used.
+
+![accuracy against 2:4 MACs](step2_macs.png)
+
 
 ## Why is an epoch so fast? Is this still the same training?
 

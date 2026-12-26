@@ -419,7 +419,7 @@ def plots(res, full):
         mean, v = bars(ax, xs, full, "s24", BLUE, None)
         for r, x_, m_ in zip(full, xs, mean):
             ax.annotate({"A": "A (short training)", "B": "B", "C": "C (5 layers)", "L4": "L4 (4 layers)", "L6": "L6 (6 layers)", "W3": "W3 (wide 3 layers)"}[r],
-                        (x_, m_), xytext=(9, 0), textcoords="offset points", va="center", fontsize=9.5)
+                        (x_, m_), xytext=(-9 if r == "C" else 9, 0), textcoords="offset points", va="center", ha="right" if r == "C" else "left", fontsize=9.5)
         ax.set_xlim(min(xs) - 30, max(xs) + 100)
         ax.set_xlabel("2:4 MACs per image (thousands)"); ax.set_ylabel("2:4 validation accuracy, integer-only (%)")
         ax.set_title("Accuracy and work: mean of 3 seeds, bars = min to max", loc="left", fontsize=11)
