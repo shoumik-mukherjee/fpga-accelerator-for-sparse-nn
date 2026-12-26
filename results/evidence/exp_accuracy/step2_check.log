@@ -1,0 +1,29 @@
+  3-layer conv1    72 weights   48672 MACs
+  3-layer conv2  1152 weights  115200 MACs
+  3-layer fc     8000 weights    8000 MACs
+3-layer: conv sides [26, 11], fc 400 -> 20; dense 9224 weights, 171872 MACs | 2:4 (conv1 dense) 4648 weights, 110272 MACs, saving 35.8% | conv1 = 28.3% of the dense, 44.1% of the 2:4 MACs
+  5-layer conv1    72 weights   48672 MACs
+  5-layer conv2   576 weights  331776 MACs
+  5-layer conv3  1152 weights  115200 MACs
+  5-layer conv4  2304 weights  147456 MACs
+  5-layer fc     5120 weights    5120 MACs
+5-layer: conv sides [26, 24, 10, 8], fc 256 -> 20; dense 9224 weights, 648224 MACs | 2:4 (conv1 dense) 4648 weights, 348448 MACs, saving 46.2% | conv1 = 7.5% of the dense, 14.0% of the 2:4 MACs
+  4-layer conv1    72 weights   48672 MACs
+  4-layer conv2  1152 weights  139392 MACs
+  4-layer conv3  2304 weights  147456 MACs
+  4-layer fc     5120 weights    5120 MACs
+4-layer: conv sides [26, 11, 9], fc 256 -> 20; dense 8648 weights, 340640 MACs | 2:4 (conv1 dense) 4360 weights, 194656 MACs, saving 42.9% | conv1 = 14.3% of the dense, 25.0% of the 2:4 MACs
+  6-layer conv1    72 weights   48672 MACs
+  6-layer conv2   576 weights  331776 MACs
+  6-layer conv3  1152 weights  115200 MACs
+  6-layer conv4  2304 weights  147456 MACs
+  6-layer conv5  2304 weights   82944 MACs
+  6-layer fc     2880 weights    2880 MACs
+6-layer: conv sides [26, 24, 10, 8, 6], fc 144 -> 20; dense 9288 weights, 728928 MACs | 2:4 (conv1 dense) 4680 weights, 388800 MACs, saving 46.7% | conv1 = 6.7% of the dense, 12.5% of the 2:4 MACs
+  3-layer-wide conv1   144 weights   97344 MACs
+  3-layer-wide conv2  4608 weights  460800 MACs
+  3-layer-wide fc    16000 weights   16000 MACs
+3-layer-wide: conv sides [26, 11], fc 800 -> 20; dense 20752 weights, 574144 MACs | 2:4 (conv1 dense) 10448 weights, 335744 MACs, saving 41.5% | conv1 = 17.0% of the dense, 29.0% of the 2:4 MACs
+DeepInt == IntNet: 20000 scores identical with cnn20_dense.pt
+DeepInt == IntNet: 20000 scores identical with cnn20_24.pt
+CHECK PASS

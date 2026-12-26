@@ -1,0 +1,18 @@
+images by source row: train 200000, validation 20000, test 20000
+  same source row in train and val: 0
+  same source row in train and test: 0
+  same source row in val and test: 0
+identical pictures although the rows differ (raw images | pixels the network gets):
+  train/val: 0 / 0 | 0 / 0
+  train/test: 0 / 0 | 0 / 0
+  val/test: 0 / 0 | 0 / 0
+val: removed 0, kept 20000; per class [991, 1064, 990, 1030, 983, 915, 967, 1090, 1009, 961, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000]
+train: removed 0, kept 200000; per class [4932, 5678, 4968, 5101, 4859, 4506, 4951, 5175, 4842, 4988, 15000, 15000, 15000, 15000, 15000, 15000, 15000, 15000, 15000, 15000]
+after removal, identical pictures train/val: 0 / 0 | 0 / 0
+after removal, identical pictures train/test: 0 / 0 | 0 / 0
+after removal, identical pictures val/test: 0 / 0 | 0 / 0
+sha256 e35324cac15fe0d49513c760bb84f8f0cc5c92cd48422fbb4921093cfe01f518  x_train.npy
+sha256 e0d702fc91b52c1e67ec483888bc51a04bea72931c1916f889c28de016a429bb  y_train.npy
+sha256 6102b91fb814864831bb50d563dba8405c4435a63d15f0f1b39f19ae8d256440  x_val.npy
+sha256 9b46855f5751d43a70b7332720327e2610ab21ba598d4807e5643e7c30c084b8  y_val.npy
+NO OVERLAP between train, validation and test

@@ -1,0 +1,124 @@
+# Accuracy study, step 2: longer training, then a deeper network (2026-12-26)
+
+Python results of the integer-only models, not xsim or board results. Every decision uses the validation set; no model was run on the test set.
+Scripts: `python/exp_deeper.py`, `python/exp_step2_audit.py`. Logs in this folder: `step2_data.log`, `step2_check.log`,
+`step2_runs.log`, `step2_audit.log`.
+
+<!-- RESULTS -->
+## Plan and rules
+Data, split and training settings are the same for every run; seeds 0, 1, 2; the last epoch is used, never the best one.
+
+| Run | Network | Epochs, dense + 2:4 |
+|---|---|---|
+| A | current 3-layer | 6 + 3 |
+| B | current 3-layer | 30 + 10 |
+| C | 5-layer: conv 8, conv 8, pool, conv 16, conv 16, pool, fc 256 -> 20 | 30 + 10 |
+| L4 | conv 8, pool, conv 16, conv 16, pool, fc 256 -> 20 | 30 + 10 |
+| L6 | conv 8, conv 8, pool, conv 16, conv 16, conv 16, pool, fc 144 -> 20 | 30 + 10 |
+| W3 | wide 3-layer: conv 16, pool, conv 32, pool, fc 800 -> 20 | 30 + 10 |
+
+Rules, set by the user on 2026-12-26 before any final B or C result, on the 2:4 mean over 3 seeds. (The user had not seen B or C figures;
+I had already seen their accuracy per epoch in the running log. I did not choose the rules.) They replace two earlier versions of the rule for repeats.
+- Longer training is worth it if B beats A by at least 0.5 points.
+- A bigger network is worth considering only if it beats B by at least 1.0 point AND its worst seed beats B's best seed.
+- If several pass, the one with the fewest 2:4 MACs is recommended.
+
+**Data** (`step2_data.log`): training 200,000 images (50,000 digits + 150,000 doodles), validation 20,000 (last 10,000 MNIST training images + doodle
+rows 16000 to 16999 per class). No source row and no identical picture is shared between training, validation and test. Test images were only hashed.
+
+**Networks** (`step2_check.log`; shapes, weights and MACs compared in code with values worked out by hand, again before every run).
+MACs count what the current hardware computes: positions that a layer's own pooling drops are left out.
+
+| Network | weights, dense / 2:4 | MACs dense | MACs 2:4 | saving | conv1's share, dense / 2:4 |
+|---|---|---|---|---|---|
+| A, B | 9,224 / 4,648 | 171,872 | 110,272 | 35.8% | 28.3% / 44.1% |
+| L4 | 8,648 / 4,360 | 340,640 | 194,656 | 42.9% | 14.3% / 25.0% |
+| C | 9,224 / 4,648 | 648,224 | 348,448 | 46.2% | 7.5% / 14.0% |
+| L6 | 9,288 / 4,680 | 728,928 | 388,800 | 46.7% | 6.7% / 12.5% |
+| W3 | 20,752 / 10,448 | 574,144 | 335,744 | 41.5% | 17.0% / 29.0% |
+
+The integer-only model for the new networks (`DeepInt`) gives exactly the scores of `IntNet` on the current 3-layer weights (20,000 scores per model).
+
+## Group 1: A, B, C with seed 0 (`step2_report_group1.log`)
+One seed is only a first look; the rules are applied to three seeds further down.
+
+| seed 0 | A dense | A 2:4 | B dense | B 2:4 | C dense | C 2:4 |
+|---|---|---|---|---|---|---|
+| validation accuracy | 94.39% | 94.16% | 94.66% | 95.11% | 96.08% | 95.50% |
+| digits | 98.05% | 97.80% | 98.38% | 98.22% | 98.62% | 98.32% |
+| doodles | 90.73% | 90.52% | 90.94% | 92.00% | 93.54% | 92.68% |
+| training set, not augmented | 92.22% | 92.09% | 92.63% | 93.25% | 94.56% | 93.80% |
+| smiley -> clock (of 1000) | 108 | 100 | 102 | 79 | 73 | 74 |
+
+- 2:4, seed 0: B is 0.95 points above A, C is 0.39 above B. Dense: +0.27 and +1.42.
+- The training set is three quarters doodles, the validation set half, so its accuracy is lower. Do not read that as "worse on seen images".
+- Accuracy jumps by up to about 1.5 points from one epoch to the next (`step2_epochs.png`, `step2_runs.log`), so single results are noisy.
+- Accuracy per class: `step2_report_group1.log`. Best gain from A to C in 2:4: sun 83.2 -> 89.7%, smiley face 83.7 -> 88.4%.
+
+![accuracy per epoch](step2_epochs.png)
+<!-- NEXT -->
+
+## Why is an epoch so fast? Is this still the same training?
+
+**Short answer:** it is the same training, not a shortcut and not a faster implementation. The machine is simply less busy at times.
+The "10 s per epoch" I gave first was only a projection from 100 of the 1563 batches (6.4% of the training set), on a free machine.
+
+### 1. Side by side
+| | `cnn_24.py` (current model) | step 2, run A | run B | run C |
+|---|---|---|---|---|
+| training images | 210,000 (60,000 digits + 150,000 doodles) | **200,000** (50,000 + 150,000) | same as A | same as A |
+| batch size | 128 | 128 | 128 | 128 |
+| weight updates per epoch | 1641 (COMPUTED, 210,000 / 128) | 1563 (counted by Adam, `step2_audit.log`) | 1563 | 1563 |
+| epochs, dense + 2:4 | 6 + 3 | 6 + 3 | **30 + 10** | **30 + 10** |
+| optimiser | Adam, PyTorch defaults | same | same | same |
+| start rate, dense / 2:4 | 1e-3 / 5e-4 | same | same | same |
+| schedule | cosine per epoch down to 5% | same | same, stretched over 30 and 10 | same as B |
+| augmentation | `augment()` on every batch | the same function, executed from `cnn_24.py` | same | same |
+| pruning | `mask_24` on conv2 + fc, mask re-applied after every update | same | same | conv2, conv3, conv4 + fc |
+| network | 3-layer `Net` | same class | same class | **5-layer** |
+
+All other differences between the scripts:
+- **Fine-tune random numbers:** `cnn_24.py` continues the random stream after the dense training; step 2 sets the seed again (as
+  `exp_conv1_24.py` did), so that a run can resume.
+- **Threads:** 4 instead of all 14.
+- **Accuracy after each epoch:** validation set, FP32 and integer-only, instead of test set, FP32. This never influences the training.
+- **Checkpoint** after every epoch; `cnn_24.py` saves only the end.
+- **Calibration:** still the first 2,000 shuffled training images, but other images, because the training set differs.
+
+**Proof** (`python/exp_step2_audit.py same`, `step2_audit.log`): `cnn_24.py`'s own `train()` and the step 2 loop, from the same seed on
+12,800 images, 3 + 2 epochs, end with **bit-identical weights** in all six tensors after 500 updates, dense and 2:4.
+On the full training set, one epoch of the original `train()` gives loss 0.9351, the same as epoch 1 of runs A and B.
+
+### 2. Is augmentation new in every epoch?
+Yes. Images are loaded once, but shuffled, tilted, scaled and shifted again for every batch of every epoch. In the proof run all 300 dense
+batches differ, and the same 128 images augmented three times give three different results.
+
+### 3. Speed
+- The 10 s / 11 s test used 100 batches (12,800 images), not the full set. Do not read it as an epoch time.
+- Real times of full epochs are in `step2_runs.log`. Run A took 32 to 162 s per epoch. Run B started at 29 to 54 s and then dropped to 7 to 9 s.
+  The first epochs of A and B are the same computation (same loss, same accuracy) and took 80 s and 45 s. So the time depends on the machine, not on the work.
+- The **original** `train()`, one full epoch while run B was also training: **31 s with 14 threads, 14 s with 4 threads**.
+- Why 116 to 540 s on 23 December? That log shows the same swings (116 to 538 s for equal epochs). Known causes: it used all 14 threads, which
+  is slower than 4 when other programs are running (above); part of it ran on battery (22:25 to 23:05); a compile overlapped it for about 2 minutes; and
+  another program was using a lot of memory (`results/evidence/phase4_overnight.md:74-78`). **Not proven:** how much each one cost, and
+  why the first run (1360 s) was slowest, because the machine load was not recorded then. The same applies to the slow epochs of run A today.
+
+### 4. Does run A reproduce the current model?
+Doodle half of the validation set, 10,000 images that none of the models trained on:
+
+| integer-only | current model | run A | difference |
+|---|---|---|---|
+| dense | 91.15% | 90.73% | -0.42 points |
+| 2:4 | 91.02% | 90.52% | -0.50 points |
+
+Close, but not equal: A is about half a point lower. It cannot be identical, because it trained on 10,000 fewer digits in another order.
+Phase 4 saw a similar spread between seeds of one recipe (doodles 90.59 to 91.14%, `phase4_step2_conv1_prune.log:92,94,96`; test set, 2:4 fine-tune seeds only).
+So A follows the current recipe and is a weak-side draw of it, but one run cannot show how much of the gap is chance.
+
+### Fair or not?
+- **A, B and C against each other: fair.** Same images, batch size, updates per epoch, optimiser and kind of augmentation. Only the
+  epochs (B) and the network (C) differ, as planned. (C has more start weights to draw, so with the same seed it gets another random
+  shuffle and augmentation than B. That is normal chance, like another seed.) Nothing had to be fixed or rerun.
+- **Against the current model:** only the doodle half is a fair test, since the current model trained on the validation digits. Because A is
+  a little below the current model, "B beats A" does not by itself mean "B beats the current model by the same amount".
+- **Important for the rules:** about 0.5 points between two runs of the same recipe is as large as the limit for B vs A. One seed cannot settle a gain of that size.

@@ -1,0 +1,34 @@
+Integer-only validation figures (Python) of the last epoch of every finished run. No test images.
+A  seed 0 dense validation 94.390% (18878 / 20000) | digits 98.05% doodles 90.73% | FP32 94.42% | training set 92.22% | smiley -> clock 108 | 532 s training
+A  seed 0 s24   validation 94.160% (18832 / 20000) | digits 97.80% doodles 90.52% | FP32 94.09% | training set 92.09% | smiley -> clock 100 | 131 s training
+B  seed 0 dense validation 94.660% (18932 / 20000) | digits 98.38% doodles 90.94% | FP32 95.09% | training set 92.63% | smiley -> clock 102 | 488 s training
+B  seed 0 s24   validation 95.110% (19022 / 20000) | digits 98.22% doodles 92.00% | FP32 94.94% | training set 93.25% | smiley -> clock 79 | 78 s training
+C  seed 0 dense validation 96.080% (19216 / 20000) | digits 98.62% doodles 93.54% | FP32 96.07% | training set 94.56% | smiley -> clock 73 | 500 s training
+C  seed 0 s24   validation 95.500% (19100 / 20000) | digits 98.32% doodles 92.68% | FP32 95.64% | training set 93.80% | smiley -> clock 74 | 204 s training
+
+=== dense, mean [min, max] over seeds 0 1 2 ===
+
+=== s24, mean [min, max] over seeds 0 1 2 ===
+
+per class, seed 0:   A-dense    A-s24  B-dense    B-s24  C-dense    C-s24
+  0                    99.50    99.19    98.99    99.09    99.70    99.60
+  1                    98.87    98.59    98.50    98.50    99.15    98.78
+  2                    97.78    98.38    97.98    97.88    99.19    99.70
+  3                    98.16    97.28    98.45    98.06    99.13    98.64
+  4                    97.15    97.15    98.27    98.47    99.08    98.37
+  5                    97.60    97.49    97.60    97.16    96.83    96.50
+  6                    98.55    98.97    99.07    98.97    99.38    99.07
+  7                    99.17    98.44    98.90    98.62    98.90    98.72
+  8                    96.63    95.74    98.61    98.12    98.12    97.22
+  9                    96.88    96.67    97.29    97.19    96.46    96.36
+  house                94.80    94.50    95.10    93.70    96.40    95.30
+  sun                  84.00    83.20    85.10    89.70    91.60    89.70
+  fish                 92.40    91.00    92.60    93.40    94.90    95.10
+  car                  93.10    93.60    92.20    90.80    93.10    91.80
+  star                 94.40    93.50    95.90    94.90    94.20    94.20
+  clock                94.70    94.70    93.90    94.80    96.90    96.30
+  tree                 93.10    92.70    92.00    92.50    94.90    94.20
+  apple                95.70    95.70    94.30    96.60    95.80    95.70
+  flower               83.50    82.60    86.30    87.60    88.10    86.10
+  smiley face          81.60    83.70    82.00    86.00    89.50    88.40
+

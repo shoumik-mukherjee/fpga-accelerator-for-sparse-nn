@@ -1,0 +1,42 @@
+--- cnn_24.py train(): dense 3 epochs lr 1e-3, then pruned, 2 epochs lr 5e-4; 12800 images
+   epoch 1  loss 2.4143  test acc 67.30%
+   epoch 2  loss 1.4380  test acc 76.30%
+   epoch 3  loss 1.2879  test acc 78.30%
+   epoch 1  loss 1.3455  test acc 76.40%
+   epoch 2  loss 1.2463  test acc 79.20%
+--- exp_deeper.py phase(): the same, from the same seed
+22:00:10 T seed 0 dense epoch  1/3  loss 2.4143  validation integer-only 67.20%  FP32 67.30%  (1 s train + 0 s check)
+   ESTIMATE for run T from its first epoch: 5 epochs x 1 s = 0.0 h
+22:00:11 T seed 0 dense epoch  2/3  loss 1.4380  validation integer-only 76.30%  FP32 76.30%  (1 s train + 0 s check)
+22:00:12 T seed 0 dense epoch  3/3  loss 1.2879  validation integer-only 78.60%  FP32 78.30%  (1 s train + 0 s check)
+22:00:13 T seed 0 s24   epoch  1/2  loss 1.3455  validation integer-only 76.30%  FP32 76.40%  (1 s train + 0 s check)
+22:00:15 T seed 0 s24   epoch  2/2  loss 1.2463  validation integer-only 79.30%  FP32 79.20%  (1 s train + 0 s check)
+dense weights  cnn_24 886c69afd2df fc9ccf335d09 6ff925666210 620815775f79 7db7f0ff3938 5b7b1d6317f5
+               step 2 886c69afd2df fc9ccf335d09 6ff925666210 620815775f79 7db7f0ff3938 5b7b1d6317f5
+2:4 weights    cnn_24 2a4e177bfe25 9ee25b275a19 215fa83cfc80 7c17e6b01098 43ad70eb7a8d e0823ff6c036
+               step 2 2a4e177bfe25 9ee25b275a19 215fa83cfc80 7c17e6b01098 43ad70eb7a8d e0823ff6c036
+weights bit-identical after 500 updates: True; all 500 augmented batches identical: True
+batches per epoch 100; different augmented batches over the 3 dense epochs: 300 of 300
+the same 128 images augmented 3 times: 64be630f6a5e e69fb4febebe 2e5588e66e88
+A_s0_dense_last.pt    6 of 6 epochs, Adam updates {9378} = 1563 per epoch, start lr 0.001
+A_s0_s24_last.pt      3 of 3 epochs, Adam updates {4689} = 1563 per epoch, start lr 0.0005
+B_s0_dense_last.pt   18 of 30 epochs, Adam updates {28134} = 1563 per epoch, start lr 0.001
+SAME: PASS
+doodle half of the validation set: 10000 images, never used to train any of these models; integer-only
+dense current 91.15%  run A 90.73%  difference -0.42 points (only current right 150, only A right 108)
+s24   current 91.02%  run A 90.52%  difference -0.50 points (only current right 200, only A right 150)
+  house        current dense 94.8%  run A dense 94.8%  current s24 94.0%  run A s24 94.5%
+  sun          current dense 86.6%  run A dense 84.0%  current s24 86.1%  run A s24 83.2%
+  fish         current dense 91.0%  run A dense 92.4%  current s24 91.9%  run A s24 91.0%
+  car          current dense 94.4%  run A dense 93.1%  current s24 93.4%  run A s24 93.6%
+  star         current dense 94.7%  run A dense 94.4%  current s24 94.3%  run A s24 93.5%
+  clock        current dense 94.2%  run A dense 94.7%  current s24 94.1%  run A s24 94.7%
+  tree         current dense 92.5%  run A dense 93.1%  current s24 92.6%  run A s24 92.7%
+  apple        current dense 96.4%  run A dense 95.7%  current s24 96.3%  run A s24 95.7%
+  flower       current dense 84.1%  run A dense 83.5%  current s24 84.3%  run A s24 82.6%
+  smiley face  current dense 82.8%  run A dense 81.6%  current s24 83.2%  run A s24 83.7%
+--- speed (run B was training at the same time, 4 threads) 22:00:47
+   epoch 1  loss 0.9351  test acc 92.11%
+cnn_24.py train(), 1 full epoch, 200000 images, 14 threads: 31 s
+   epoch 1  loss 0.9351  test acc 92.12%
+cnn_24.py train(), 1 full epoch, 200000 images, 4 threads: 14 s
