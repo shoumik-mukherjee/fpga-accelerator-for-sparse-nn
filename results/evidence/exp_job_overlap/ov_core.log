@@ -1,0 +1,106 @@
+
+$ D:/vivado/2026.1/Vivado\bin\xvlog.bat D:\Shoumik\wt-exp\rtl_nn\accel24_top.v D:\Shoumik\wt-exp\rtl_nn\accel24_top_ov.v D:\Shoumik\wt-exp\rtl_nn\accel_ctrl.v D:\Shoumik\wt-exp\rtl_nn\accel_ctrl_ov.v D:\Shoumik\wt-exp\rtl_nn\accel_top.v D:\Shoumik\wt-exp\rtl_nn\accel_top_ov.v D:\Shoumik\wt-exp\rtl_nn\conv_runner.v D:\Shoumik\wt-exp\rtl_nn\conv_runner_ov.v D:\Shoumik\wt-exp\rtl_nn\fc_runner.v D:\Shoumik\wt-exp\rtl_nn\patch_gen.v D:\Shoumik\wt-exp\rtl_nn\pe_array.v D:\Shoumik\wt-exp\rtl_nn\requant_pool.v D:\Shoumik\wt-exp\rtl_nn\simple_dp_bram.v D:\Shoumik\wt-exp\rtl_nn\sparse_mac.v D:\Shoumik\wt-exp\rtl_nn\stagec_top.v D:\Shoumik\wt-exp\rtl_nn\stagec_top_ov.v D:\Shoumik\wt-exp\rtl_nn\stream_rd_24.v D:\Shoumik\wt-exp\rtl_nn\stream_rd_24_ov.v D:\Shoumik\wt-exp\rtl_nn\stream_rd_ctrl.v D:\Shoumik\wt-exp\rtl_nn\stream_rd_ctrl_ov.v D:\Shoumik\wt-exp\tb\job_ov_mon.v D:\Shoumik\wt-exp\tb\tb_core_ov.v
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel24_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel24_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel_ctrl_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/conv_runner_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/fc_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module fc_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/pe_array.v" into library work
+INFO: [VRFC 10-311] analyzing module pe_array
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/simple_dp_bram.v" into library work
+INFO: [VRFC 10-311] analyzing module simple_dp_bram
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/sparse_mac.v" into library work
+INFO: [VRFC 10-311] analyzing module sparse_mac
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stagec_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stream_rd_24.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stream_rd_24_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stream_rd_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stream_rd_ctrl_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/tb/job_ov_mon.v" into library work
+INFO: [VRFC 10-311] analyzing module job_ov_mon
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/tb/tb_core_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module ov_unit
+INFO: [VRFC 10-311] analyzing module tb_core_ov
+elab.opt:
+  -debug off
+  --timescale 1ns/1ps
+  tb_core_ov
+  -s snap
+
+$ D:/vivado/2026.1/Vivado\bin\xelab.bat -f elab.opt
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3645] port 'busy' remains unconnected for this instance [D:/Shoumik/wt-exp/tb/tb_core_ov.v:39]
+WARNING: [VRFC 10-3645] port 'busy' remains unconnected for this instance [D:/Shoumik/wt-exp/tb/tb_core_ov.v:49]
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.accel_ctrl_ov(ADDR_W=11)
+Compiling module work.stream_rd_ctrl_ov(ADDR_W=11)
+Compiling module work.simple_dp_bram(ADDR_W=11)
+Compiling module work.sparse_mac(GATE_EN=0)
+Compiling module work.pe_array(GATE_EN=0)
+Compiling module work.accel_top_ov(ADDR_W=11,GATE_EN=0...
+Compiling module work.job_ov_mon
+Compiling module work.ov_unit_default
+Compiling module work.accel_ctrl_ov(ADDR_W=10,LAT=2)
+Compiling module work.stream_rd_24_ov(ADDR_W=10)
+Compiling module work.simple_dp_bram
+Compiling module work.simple_dp_bram(DATA_W=16)
+Compiling module work.simple_dp_bram(ADDR_W=11,DATA_W=...
+Compiling module work.accel24_top_ov(ADDR_W=10,GATE_EN...
+Compiling module work.job_ov_mon(ID=1)
+Compiling module work.ov_unit(S24=1)
+Compiling module work.tb_core_ov
+Built simulation snapshot snap
+
+$ D:/vivado/2026.1/Vivado\bin\xsim.bat snap -tclbatch run.tcl -onerror quit -onfinish quit
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sat Dec 26 21:10:39 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+CORE_OV_PERIOD: checked dense 3682 2:4 3654 accept distances with go waiting (previous len + max(1, 8 - len))
+CORE_OV_RESULT: jobs_dense=4000 jobs_s24=4000 b2b=4410 e_cap=0 e_mix=0 e_ser=0 e_left=0 gold=0 period=0 act_last=0 errs=0 PASS
+$finish called at time : 1298311 ns : File "D:/Shoumik/wt-exp/tb/tb_core_ov.v" Line 219
+exit 0
+INFO: [Common 17-206] Exiting xsim at Sat Dec 26 21:10:51 2026...

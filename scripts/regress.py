@@ -11,13 +11,15 @@ Usage (from the project root, e.g. D:\\Shoumik\\wt-phase3):
     python scripts/regress.py --sim iverilog   # use Icarus Verilog instead of xsim
     python scripts/regress.py --list       # list tests and exit
     python scripts/regress.py -k nn        # run only tests whose name contains "nn"
+    python scripts/regress.py -j 4         # run 4 tests at a time (default 1); results still print in list order
 
 Simulator lookup (xsim): XILINX_VIVADO env var, else --vivado <dir>, else
 D:/vivado/2026.1/Vivado, else xvlog/xelab/xsim on PATH.
 Needs Python 3.8+ and numpy (for the vector generators).
 Everything is built under build/regress/ (ignored by git); the repo is not modified.
 """
-import argparse, glob, os, re, shutil, subprocess, sys, time
+import argparse, glob, os, re, shutil, subprocess, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build", "regress")
@@ -132,6 +134,8 @@ class Icarus:
 # --------------------------------------------------------------------------
 # test definitions
 # --------------------------------------------------------------------------
+GEN_LOCK = threading.Lock()                   # -j: the shared vector generators run once, one at a time
+
 def ensure_vectors(py, log):
     vec = os.path.join(ROOT, "tb", "vectors")
     need = ["w.mem", "d.mem", "len.mem", "exp_acc.mem", "exp_skip.mem", "ncases.mem"]
@@ -215,6 +219,14 @@ def tests(quick):
     for m in (1, 2):
         T.append(dict(name=f"stagec_top_mode{m}", srcs=None, stagec="top", top="tb_stagec_top", gens={"MODE": m}, rt=0,
                       ok=r"TOP_RESULT: mode=%d .*errs=0 PASS" % m, bad=r"MISMATCH|FAIL"))
+    # Experiment exp-job-overlap: overlapped core jobs. Unit test of both *_ov cores, then the whole CNN on stagec_top_ov
+    # (same data and SKIP rule as stagec_top)
+    T.append(dict(name="ov_core", srcs=NN_RTL + [tb("job_ov_mon.v"), tb("tb_core_ov.v")], top="tb_core_ov", gens={}, rt=0,
+                  ok=r"CORE_OV_RESULT: .*errs=0 PASS", bad=r"ERROR|FAIL"))
+    for m in (0, 1, 2):
+        T.append(dict(name="ov_top" + (f"_mode{m}" if m else ""), srcs=None, stagec="top", top="tb_stagec_top_ov",
+                      mons=("act_bank_mon_ov.v", "job_ov_mon.v"), gens={"MODE": m} if m else {}, rt=0,
+                      ok=r"TOP_RESULT: mode=%d .*errs=0 PASS" % m, bad=r"MISMATCH|FAIL"))
     # Stage C step 6: the Stage C board top (whole CNN from pixels): button path + UART pixel frames
     T.append(dict(name="board_stagec", srcs=None, board=True, top="tb_board_stagec", gens={}, rt=0,
                   ok=r"BOARDC_RESULT: images=20 errs=0 ", bad=r"ERROR"))
@@ -235,21 +247,24 @@ def run_test(t, sim, py, log_root, timeout):
     log = os.path.join(wd, "regress.log")
     srcs = t["srcs"]
     if t.get("vectors"):
-        vec = ensure_vectors(py, log)
+        with GEN_LOCK:
+            vec = ensure_vectors(py, log)
         os.makedirs(os.path.join(wd, "tb"))
         shutil.copytree(vec, os.path.join(wd, "tb", "vectors"))
     if "nn_gate" in t:
-        if t.get("pruned"):
-            src_dir = os.path.join(ensure_24(py, log), "a%d" % t["nn_sp"])
-        else:
-            src_dir = os.path.join(ensure_sparse(py, log), "s%d" % t["nn_sp"])
+        with GEN_LOCK:
+            if t.get("pruned"):
+                src_dir = os.path.join(ensure_24(py, log), "a%d" % t["nn_sp"])
+            else:
+                src_dir = os.path.join(ensure_sparse(py, log), "s%d" % t["nn_sp"])
         for n in ("w.mem", "d.mem", "exp.mem"):
             shutil.copy(os.path.join(src_dir, n), wd)
         top_src = os.path.join(ROOT, "rtl_nn", "accel_top.v")
         srcs = [p for p in NN_RTL if p != top_src] + [variant_copy(top_src, wd, {"GATE_EN": t["nn_gate"], "ADDR_W": 10}),
                                                       os.path.join(ROOT, "tb", "tb_nn.v")]
     if "nn24_gate" in t:
-        mem = os.path.join(ensure_24(py, log), "a%d" % t["nn_sp"])
+        with GEN_LOCK:
+            mem = os.path.join(ensure_24(py, log), "a%d" % t["nn_sp"])
         for n in ("w24.mem", "idx24.mem", "d.mem", "exp24.mem"):
             shutil.copy(os.path.join(mem, n), wd)
         top_src = os.path.join(ROOT, "rtl_nn", "accel24_top.v")
@@ -278,7 +293,7 @@ def run_test(t, sim, py, log_root, timeout):
                           "python python/cnn_24.py --task mix20 --stagec" % missing[0]), log
         for s, d in pairs:
             shutil.copy(s, os.path.join(wd, d))
-        srcs = NN_RTL + [os.path.join(ROOT, "tb", "act_bank_mon.v"), os.path.join(ROOT, "tb", t["top"] + ".v")]
+        srcs = NN_RTL + [os.path.join(ROOT, "tb", n) for n in t.get("mons", ("act_bank_mon.v",)) + (t["top"] + ".v",)]
     if t.get("stagec") == "runner":
         gold = os.path.join(ROOT, "vivado_nn24", "stagec", "board")
         mem = os.path.join(ROOT, "board", "mem")
@@ -359,7 +374,7 @@ def run_test(t, sim, py, log_root, timeout):
         it = re.search(r"idle_toggles=(\d+)", out)
         if not it or int(it.group(1)) != 0:
             return False, "gated output toggled while idle", log
-    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*|STAGEC_\w+_RESULT:.*|RQP_RESULT:.*|PG_RESULT:.*|CR_RESULT:.*|TOP_RESULT:.*|BOARDC_RESULT:.*|UARTC_RESULT:.*)", out).group(0).strip()
+    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*|STAGEC_\w+_RESULT:.*|RQP_RESULT:.*|PG_RESULT:.*|CR_RESULT:.*|TOP_RESULT:.*|CORE_OV_RESULT:.*|BOARDC_RESULT:.*|UARTC_RESULT:.*)", out).group(0).strip()
     return True, summary[:110], log
 
 # --------------------------------------------------------------------------
@@ -371,6 +386,7 @@ def main():
     ap.add_argument("-k", help="run only tests whose name contains this text")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--timeout", type=int, default=900, help="seconds per tool step")
+    ap.add_argument("-j", type=int, default=1, metavar="N", help="run N tests at a time (default 1)")
     a = ap.parse_args()
 
     T = tests(a.quick)
@@ -389,13 +405,15 @@ def main():
     print(f"Regression: {len(T)} test(s), simulator={sim.name}, root={ROOT}")
     print("-" * 100)
     results, t0 = [], time.time()
-    for t in T:
+    def one(t):
         s = time.time()
         try:
             ok, msg, log = run_test(t, sim, py, BUILD, a.timeout)
         except Exception as e:
             ok, msg, log = False, f"setup error: {e}", ""
-        dt = time.time() - s
+        return t, ok, msg, log, time.time() - s
+    # both forms give the results in list order; the built-in map runs one test after the other
+    for t, ok, msg, log, dt in (ThreadPoolExecutor(a.j).map(one, T) if a.j > 1 else map(one, T)):
         results.append(ok)
         print(f"{'SKIP' if ok is None else 'PASS' if ok else 'FAIL'}  {t['name']:<18} {dt:6.1f}s  {msg}")
         if ok is False and log:

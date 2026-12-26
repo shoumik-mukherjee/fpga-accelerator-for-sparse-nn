@@ -1,0 +1,13 @@
+Mutation tests: 3 baselines, 6 mutations, 3 at a time, folder D:\Shoumik\wt-exp\build\mutate_ov
+----------------------------------------------------------------------------------------------------
+PASS    baseline_core            83.4s  tb=tb_core_ov        errs=0 PASS
+PASS    baseline_top             84.9s  tb=tb_stagec_top_ov  errs=0 PASS
+PASS    baseline_top_dense       79.4s  tb=tb_stagec_top_ov  errs=0 PASS
+CAUGHT  res_v_late              125.3s  tb=tb_core_ov        errs=32820 FAIL, e_cap=24000
+CAUGHT  no_empty_beat           128.4s  tb=tb_core_ov        errs=23182 FAIL, e_mix=4928
+CAUGHT  no_spacing_interlock    119.0s  tb=tb_core_ov        errs=11716 FAIL, e_ser=8790
+CAUGHT  bank_released_early     122.7s  tb=tb_stagec_top_ov  errs=6858 FAIL, a_load_into_read_bank=6662
+CAUGHT  slow_serializer         114.4s  tb=tb_stagec_top_ov  errs=1945 FAIL, e_ser=1351
+CAUGHT  act_last_early          107.0s  tb=tb_stagec_top_ov  errs=406 FAIL, e_r=406
+----------------------------------------------------------------------------------------------------
+MUTATE_RESULT: runs=9 bad=0 PASS

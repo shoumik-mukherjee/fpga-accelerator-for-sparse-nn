@@ -1,0 +1,140 @@
+
+$ D:/vivado/2026.1/Vivado\bin\xvlog.bat D:\Shoumik\wt-exp\rtl_nn\accel24_top.v D:\Shoumik\wt-exp\rtl_nn\accel24_top_ov.v D:\Shoumik\wt-exp\rtl_nn\accel_ctrl.v D:\Shoumik\wt-exp\rtl_nn\accel_ctrl_ov.v D:\Shoumik\wt-exp\rtl_nn\accel_top.v D:\Shoumik\wt-exp\rtl_nn\accel_top_ov.v D:\Shoumik\wt-exp\rtl_nn\conv_runner.v D:\Shoumik\wt-exp\rtl_nn\conv_runner_ov.v D:\Shoumik\wt-exp\rtl_nn\fc_runner.v D:\Shoumik\wt-exp\rtl_nn\patch_gen.v D:\Shoumik\wt-exp\rtl_nn\pe_array.v D:\Shoumik\wt-exp\rtl_nn\requant_pool.v D:\Shoumik\wt-exp\rtl_nn\simple_dp_bram.v D:\Shoumik\wt-exp\rtl_nn\sparse_mac.v D:\Shoumik\wt-exp\rtl_nn\stagec_top.v D:\Shoumik\wt-exp\rtl_nn\stagec_top_ov.v D:\Shoumik\wt-exp\rtl_nn\stream_rd_24.v D:\Shoumik\wt-exp\rtl_nn\stream_rd_24_ov.v D:\Shoumik\wt-exp\rtl_nn\stream_rd_ctrl.v D:\Shoumik\wt-exp\rtl_nn\stream_rd_ctrl_ov.v D:\Shoumik\wt-exp\tb\act_bank_mon_ov.v D:\Shoumik\wt-exp\tb\job_ov_mon.v D:\Shoumik\wt-exp\tb\tb_stagec_top_ov.v
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel24_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel24_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel_ctrl_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/accel_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/conv_runner_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/fc_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module fc_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/pe_array.v" into library work
+INFO: [VRFC 10-311] analyzing module pe_array
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/simple_dp_bram.v" into library work
+INFO: [VRFC 10-311] analyzing module simple_dp_bram
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/sparse_mac.v" into library work
+INFO: [VRFC 10-311] analyzing module sparse_mac
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stagec_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stream_rd_24.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stream_rd_24_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stream_rd_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/rtl_nn/stream_rd_ctrl_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/tb/act_bank_mon_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module act_bank_mon_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/tb/job_ov_mon.v" into library work
+INFO: [VRFC 10-311] analyzing module job_ov_mon
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-exp/tb/tb_stagec_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_stagec_top_ov
+elab.opt:
+  -debug off
+  --timescale 1ns/1ps
+  tb_stagec_top_ov
+  -s snap
+
+$ D:/vivado/2026.1/Vivado\bin\xelab.bat -f elab.opt
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.simple_dp_bram(DATA_W=8)
+Compiling module work.simple_dp_bram(ADDR_W=11,DATA_W=...
+Compiling module work.simple_dp_bram(ADDR_W=9,DATA_W=8...
+Compiling module work.patch_gen
+Compiling module work.requant_pool
+Compiling module work.conv_runner_ov
+Compiling module work.fc_runner
+Compiling module work.accel_ctrl_ov(ADDR_W=11)
+Compiling module work.stream_rd_ctrl_ov(ADDR_W=11)
+Compiling module work.simple_dp_bram(ADDR_W=11)
+Compiling module work.sparse_mac(GATE_EN=0)
+Compiling module work.pe_array(GATE_EN=0)
+Compiling module work.accel_top_ov(ADDR_W=11,GATE_EN=0...
+Compiling module work.accel_ctrl_ov(ADDR_W=10,LAT=2)
+Compiling module work.stream_rd_24_ov(ADDR_W=10)
+Compiling module work.simple_dp_bram
+Compiling module work.simple_dp_bram(DATA_W=16)
+Compiling module work.accel24_top_ov(ADDR_W=10,GATE_EN...
+Compiling module work.stagec_top_ov_default
+Compiling module work.act_bank_mon_ov
+Compiling module work.act_bank_mon_ov(NL=8)
+Compiling module work.job_ov_mon
+Compiling module work.tb_stagec_top_ov
+Built simulation snapshot snap
+
+$ D:/vivado/2026.1/Vivado\bin\xsim.bat snap -tclbatch run.tcl -onerror quit -onfinish quit
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sat Dec 26 21:11:04 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+TOP: img 0 label 0 pred dense 0 2:4 0 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 1 label 1 pred dense 1 2:4 1 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 2 label 2 pred dense 2 2:4 2 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 3 label 3 pred dense 3 2:4 3 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 4 label 4 pred dense 4 2:4 4 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 5 label 5 pred dense 5 2:4 5 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 6 label 6 pred dense 6 2:4 6 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 7 label 7 pred dense 7 2:4 7 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 8 label 8 pred dense 8 2:4 8 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 9 label 9 pred dense 9 2:4 9 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 10 label 10 pred dense 10 2:4 10 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 11 label 11 pred dense 11 2:4 11 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 12 label 12 pred dense 12 2:4 12 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 13 label 13 pred dense 13 2:4 13 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 14 label 14 pred dense 14 2:4 14 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 15 label 15 pred dense 15 2:4 15 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 16 label 16 pred dense 16 2:4 16 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 17 label 17 pred dense 17 2:4 17 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 18 label 18 pred dense 18 2:4 18 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP: img 19 label 19 pred dense 19 2:4 19 | cycles dense 33984 2:4 26386 | errs so far sc 0 pred 0 maps 0
+TOP_LAYERS: q0=0 q1_dense=0 q1_s24=0 q2_dense=0 q2_s24=0 mismatching bytes over 20 images
+TOP_SCORES: scores_checked=800 score_errs=0 preds_checked=40 pred_errs=0 | correct vs label: dense 20/20 2:4 20/20
+TOP_RULES: weights_after_init_vs_rom=0 weight_rows_changed=0 act_loads_not_row2047=0 step_while_busy=0
+TOP_BANKS: a_load_into_read_bank=0 b_same_addr_rd_wr=0 c_job_on_incomplete_bank=0 d_weight_rd_2047_during_load=0 leftover=0 e_r=0 | jobs 35160, load clocks 547360, conv load clocks while computing: dense core 302580 2:4 core 140580
+TOP_JOBS: e_cap=0 e_mix=0 e_ser=0 e_left=0 count_errs=0 | dense core: accepted 31100 finished 31100 results 31100 back-to-back 3980 | 2:4 core: accepted 4060 finished 4060 results 4060 back-to-back 2000
+TOP_PERIODS (accept to accept, min..max, all images; 0 = did not run): conv1_dense=13..13 (13520 jobs) conv1_s24=13..13 (13520 jobs) conv2_dense=73..73 (4000 jobs) conv2_s24=37..39 (4000 jobs)
+TOP_LAYER_CYCLES (MODE=0, last image, runner start..done, 0 = did not run): conv1_dense=8819 conv1_s24=8819 conv2_dense=14697 conv2_s24=7696
+TOP_CYCLES (run..last score, 10 ns clock): dense img0 33984 min 33984 max 33984 mean 33984 | 2:4 img0 26386 min 26386 max 26386 mean 26386
+TOP_DONE (run..done, counted as in phase4_step1_mode1_bounds.log): mode=0 min=33985 max=33985
+TOP_RESULT: mode=0 images=20 scores=800 preds=40 errs=0 PASS
+$finish called at time : 6969281 ns : File "D:/Shoumik/wt-exp/tb/tb_stagec_top_ov.v" Line 209
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 19464 KB (Peak: 19464 KB), Simulation CPU Usage: 10999 ms
+INFO: [Common 17-206] Exiting xsim at Sat Dec 26 21:11:33 2026...
