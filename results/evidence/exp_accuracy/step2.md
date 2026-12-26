@@ -71,6 +71,24 @@ Mean [min, max] over three seeds, validation set.
 - **C is uneven:** its 2:4 seeds spread over 2.3 points, B's over 0.4.
 - Part of C's loss comes from turning it into integers: integer-only is 0.35 points (2:4) and 0.44 points (dense) below FP32, for B only 0.03 and 0.16
   (COMPUTED from the per-run lines). The integer rules are those of the current model and were not tuned for C.
+
+## Group 3: depth sweep, L4 and L6 with seeds 0, 1, 2 (`step2_report_group3.log`)
+Mean [min, max] over three seeds, validation set. B and C are repeated from group 2.
+
+| layers | dense | 2:4 | 2:4 digits | 2:4 doodles | 2:4 smiley -> clock | 2:4 MACs |
+|---|---|---|---|---|---|---|
+| 3 (B) | 94.86% [94.66, 95.16] | 94.92% [94.71, 95.11] | 98.18% | 91.66% | 62 [53, 79] | 110,272 |
+| 4 (L4) | 94.29% [92.64, 95.59] | 94.61% [93.76, 95.06] | 98.29% | 90.92% | 83 [45, 107] | 194,656 |
+| 5 (C) | 95.08% [94.32, 96.08] | 94.66% [93.17, 95.50] | 98.21% | 91.12% | 72 [45, 98] | 348,448 |
+| 6 (L6) | 95.13% [94.72, 95.50] | 94.44% [94.23, 94.70] | 98.16% | 90.72% | 76 [63, 91] | 388,800 |
+
+- **No deeper network passes.** 2:4 mean against B: L4 -0.31, C -0.26, L6 -0.48 points; the limit is +1.0, and every worst seed is below B's best.
+- **More layers do not help here:** with about the same number of weights, no deeper network has a higher 2:4 mean than the 3-layer one, at 1.8 to 3.5 times its 2:4 MACs.
+- The min-max ranges overlap for most pairs and there are only three seeds, so the order among the deeper networks is not settled.
+- This is with one fixed training recipe (the 3-layer network's settings). It does not show that deeper networks cannot do better with their own settings.
+- The integer step is not the whole reason: the FP32 2:4 means are 94.95 (B), 94.66 (L4), 95.02 (C), 94.66% (L6) (COMPUTED from the per-run lines).
+
+![accuracy against number of layers](step2_depth.png)
 <!-- NEXT -->
 
 ## Why is an epoch so fast? Is this still the same training?
