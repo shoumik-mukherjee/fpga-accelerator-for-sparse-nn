@@ -152,7 +152,7 @@ core as one FC-style job:
   ReLU + pool unit, feature-map buffers, and a pixel frame in the UART path.
 - **Verification:** medium. The cores are already verified; the new blocks are checked against IntNet intermediates
   (q1, q2).
-- **Risk:** lowest. The MAC datapath is the one that passed SDF sign-off.
+- **Risk:** lowest. The MAC datapath is the one that passed post-route simulation.
 - **Possible add-on:** run the 2:4 model's conv1 on the 2:4 core by copying each group of 4 activations into two
   groups with indices {0,1} and {2,3}. That halves conv1 wall time but complicates the loader, so leave it out of
   the first version.

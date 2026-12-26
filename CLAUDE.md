@@ -4,71 +4,86 @@
 Low-power FPGA accelerator for sparse neural-network inference.
 Current approach: **2:4 structured sparsity** (`rtl_nn/accel24_top.v`), compared against a dense
 always-on design (`rtl_nn/accel_top.v`, with/without Phase-2 zero gating).
-Branch `el-phase3`, worktree `D:\Shoumik\wt-phase3` (main checkout: `D:\Shoumik\fpga-accelerator-for-sparse-nn`).
+Branch `el-phase4`, worktree `D:\Shoumik\wt-phase4` (Phase 3: branch `el-phase3`, worktree `D:\Shoumik\wt-phase3`; main checkout: `D:\Shoumik\fpga-accelerator-for-sparse-nn`).
 
 ### Status and results
-**PHASE 3 COMPLETE (2026-12-09)**, pushed to origin `el-phase3`. Final energy figures, all with matched clock modelling
-(one BUFG in every out-of-context build; bit-exact simulation before every power number; VIVADO REPORT power, COMPUTED %):
-- Whole CNN (Stage C), 2:4 vs dense: dynamic energy per inference **-23.9%** (10465.98 vs 7969.79 nJ,
-  `results/evidence/stagec_power_mc/summary.log:406`), incl. static **-16.9%** (`results/evidence/stagec_power_matched_clock.md`).
-- FC layer, s24base vs fbase (SDF sign-off, mean of img0..4): **-30.8%** (`results/evidence/fc_power_mc/signoff.log:995`).
+**PHASE 4 (2026-12-26): design, bitstream and whole-CNN energy done; the new bitstream has not run on the board yet.**
+- Change: `conv_runner` has two activation banks, so the next patch loads while the core computes. Same weights, conv1 dense in both models, cores unchanged: `results/evidence/phase4_step1.md`.
+- SIMULATION, bit-exact 20/20: one model alone 31026 (dense) / 23429 (2:4) cycles (`results/evidence/phase4_step1_mode1_bounds.log:76`, `phase4_step1_mode2_bounds.log:76`); COMPUTED: 23429/31026 - 1 = -24.5%.
+- SIMULATION, board build, both models running: 43899 / 36302 cycles (`results/evidence/phase4_regress_plain.log:38`); COMPUTED: 36302/43899 - 1 = -17.3%. Regression 40/40 (`:44`).
+- Whole-CNN energy per inference, 2:4 vs dense, post-route simulation with cell delays, gated (COMPUTED from VIVADO REPORT power; `results/evidence/phase4_power_gated.md`):
+  dynamic 10120.01 vs 7372.97 nJ, **-27.1%** (`results/evidence/phase4_power_gated/summary.log:766`); incl. static 34320.29 vs 25881.88 nJ, **-24.6%** (`:803,806,808`).
+  Per layer: conv1 **+5.8%**, conv2 **-46.6%**, fc **-46.3%** (`:763-765`). Known xsim limits: section 6 of that note.
+- VIVADO REPORT, board build at 100 MHz: WNS +1.210 / WHS +0.024 ns (`results/evidence/phase4_stagec_build_timing.rpt:141`); 1822 Slice LUTs, 1979 registers, 30.5 BRAM tiles, 18 DSPs (`results/evidence/phase4_stagec_build_util.rpt:35,40,106,121`).
+- Step A, conv1 pruning (accuracy experiment): rejected, mean drop 0.320 points against a limit of 0.3 (SIMULATION, Python integer model, not xsim: `results/evidence/phase4_step2_conv1_prune.log:123,125`). Step B (pruned conv1 on the 2:4 core): skipped because of that (`results/evidence/phase4_overnight.md`).
+- Clock trial, place and route only: timing met at 8.5 ns, WNS +0.602 ns (VIVADO REPORT, `results/evidence/phase4_clock_trial_p8.5_timing.rpt:141`). The board clock stays 100 MHz.
+- The dashboard still shows the superseded Phase 3 energy figures (and Phase 3 cycles) until it is updated.
+
+**Next:** 1. board test of `board/out/phase4/basys3_phase4.bit`, planned for Monday 2026-12-28, steps in `docs/BOARD_TEST_PHASE4.md`; 2. dashboard update to Phase 4.
+
+**PHASE 3 COMPLETE (2026-12-09)**, pushed to origin `el-phase3`.
+Phase 3 whole-CNN energy: superseded (simulations without cell delays), see `results/evidence/phase4_sdf_fix.md`.
+FC layer and gating figures use matched clock modelling (one BUFG in every out-of-context build; bit-exact simulation before every power number; VIVADO REPORT power, COMPUTED %):
+- FC layer energy per inference, s24base vs fbase, post-route simulation with cell delays, gated, mean of img0..4: 59.24 vs 41.00 nJ, **-30.8%**
+  (COMPUTED from VIVADO REPORT power, `results/evidence/phase4_sdf_fix/fc_all_delays/summary.log:747`; rerun 2026-12-26, limits: `results/evidence/phase4_sdf_fix.md`, section 5).
 - Clock-enable gating, same weights: **+1.7..+3.4%** more energy (pgated vs pbase, s24gated vs s24base,
   `results/evidence/fc_power_matched_clock.md:67-68`): gating saves nothing, skipping work (2:4) does.
-- Dashboard v5 with the hologram replay of the board run (Demo), matched-clock figures only. Final check:
+  The gating figures come from zero-delay simulations, so they contain no glitches (`results/evidence/phase4_sdf_fix.md`, section 6).
+- Dashboard v5 with the hologram replay of the board run (Demo). Final check:
   `results/evidence/final_check_phase3.log` (Node ALL PASS + selftest 64/64, Demo browser 21 PASS, regress -k nn 23/23,
   verified modules unchanged since `dash-before-holo`).
-The older figures below (-30.3% FC, +2.3..+3.1% gating, -43.3% / -25.6% / -18.0% whole CNN) were made with an unbuffered,
+The older gating figures below (+2.3..+3.1%) were made with an unbuffered,
 unrouted out-of-context clock and are superseded by the ones above; they are kept for the record.
 
 Done (from commit history): Step 3b 4-design flow (pbase / pgated / s24base / s24gated);
-Step 5 real INT8 MNIST CNN, FC layer on hardware; Step 6 SDF sign-off; Step 7 Stage A/B Basys-3 demo
+Step 5 real INT8 MNIST CNN, FC layer on hardware; Step 6 SDF simulation flow; Step 7 Stage A/B Basys-3 demo
 + USB-UART; 20-class demo network; Stage C (whole CNN on chip, `docs/STAGE_C_PLAN.md` option C);
-dashboard v5 (Welcome / Guide / Demo / Hardware / How it works / Pipeline; whole-CNN figures only, matched-clock
-energy (-23.9%); Demo with v3 + v4 board link, hologram replay of the board run (real conv1 weights), `?fakeboard=4|3` test mode); board bring-up.
+dashboard v5 (Welcome / Guide / Demo / Hardware / How it works / Pipeline; whole-CNN figures
+only; Demo with v3 + v4 board link, hologram replay of the board run (real conv1 weights), `?fakeboard=4|3` test mode); board bring-up.
 
 FC layer, s24base (2:4) vs dense always-on (sources copied from `vivado_nn24/` into `results/evidence/`):
-- VIVADO REPORT: energy/inference **-30.3%** (power from the glitch-aware SDF sign-off activity, mean of img0..4, vs fbase):
-  `results/evidence/signoff.log:994`
 - VIVADO REPORT: LUTs **-3.3%** (88 vs 91, vs pbase): `results/evidence/power_cnn.log:2869` (same in `results/evidence/power_nn24.log:2332`)
   88 = Slice LUTs (physical sites, `results/evidence/s24base_util.rpt:35`; pbase 91 at `results/evidence/pbase_util.rpt:35`); 104 in `results/evidence/s24base_summary.txt` counts LUT primitives (16 dual-use sites).
-- SIMULATION: **bit-exact**, SDF 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/signoff.log:292-298`
+- SIMULATION: **bit-exact**, post-route simulation with cell delays, 6.0 ns img0..4 `PASS errs=0` (+ 5.0 ns margin run): `results/evidence/phase4_sdf_fix/fc_all_delays/full.log:603-611,618`
 - VIVADO REPORT: WNS **+1.377 ns** at 6.0 ns / 166.667 MHz: `results/evidence/s24base_timing.rpt:141,154` (old unbuffered-clock build; matched-clock s24base WNS is +1.102 ns: `results/evidence/fc_power_mc/s24base_timing.rpt:141,154`)
 - VIVADO REPORT, finding: clock-enable gating saved nothing in Vivado's power model (pgated energy/job +2.3..+3.1% vs
-  fbase; s24gated worse than s24base): `results/evidence/power_cnn.log:2806-2810`. Skipping work (2:4) saves energy.
+  fbase; s24gated worse than s24base; zero-delay runs): `results/evidence/power_cnn.log:2806-2810`. Skipping work (2:4) saves energy.
 
-Board bring-up: **DONE (2026-11-30)**, Basys 3, 20-class "mix20" network (MNIST digits + 10 Quick, Draw! doodles):
+Board bring-up: **DONE (2026-11-30)** with the Phase 3 design, Basys 3, 20-class "mix20" network (MNIST digits + 10 Quick, Draw! doodles):
 - MEASURED ON THE BOARD (reported by the user): Stage A/B `basys3_demo.bit` 20/20 stored images correct on both cores, 7-seg 1227 / 630 cycles, ping v03: `results/evidence/bringup_step3_bitstreams.md:193`.
 - MEASURED ON THE BOARD (reported by the user): Stage C `basys3_stagec.bit` stand-alone, image k -> class k on both models for all 20, LD13 + LD14 lit, 7-seg 0689 / 0613 µs; ping `5a 00 47 4b 04 14 aa` (v04, run by Claude Code): `results/evidence/bringup_step16_stagec_hw.md:14-45`.
 - MEASURED ON THE BOARD (user's rerun): UART pixel frames (A5 02) for 20/20 images, 800/800 scores bit-exact, 68973 / 61376 cycles, bad checksum rejected: `results/evidence/bringup_step18_uart_frames_rerun.log:26` (UTF-16).
 - MEASURED ON THE BOARD (reported by the user): live drawing over Web Serial (Brave, file://), dashboard v4, "star", 40 scores bit-exact with the page model: `results/evidence/stagec_step7_dashboard.md:92`.
 - MEASURED ON THE BOARD: `scripts/board_up.py` reprogram + ping, End of startup HIGH, `BOARD READY (version 04, 20 classes)`: `results/evidence/board_up_test.log:5,22`.
 - COMPUTED: 61376/68973 - 1 = -11.0% (time until each model finishes, both sharing the board); SIMULATION: one model alone 47,325 / 39,728 cycles (`results/evidence/stagec_step6p_summary.log:345`).
-- VIVADO REPORT only (no power sensor on the board): whole-CNN dynamic energy -43.3% raw (`results/evidence/stagec_step6p_summary.log:402`); -25.6% sparsity-only is COMPUTED from it.
-- COMPUTED, clock-adjusted energy (`scripts/clock_adjusted_energy.py`): the 2:4 out-of-context build's Clocks row is about 6.1 mW vs 12.7 mW dense, so the 2:4 build is charged the dense clock power: whole-CNN dynamic **-25.6%**, incl. static **-18.0%** (`results/evidence/clock_adjusted_energy.md:31-32`). Investigation of the Clocks difference: `results/evidence/clock_power_investigation.md` Superseded by the matched-clock rerun below.
-- VIVADO REPORT, matched clock (2026-12-09, both builds with one BUFG, `scripts/power_stagec_mc.tcl`, bit-exact SDF 20/20): whole-CNN dynamic energy 10465.98 vs 7969.79 nJ, **-23.9%** COMPUTED (`results/evidence/stagec_power_mc/summary.log:406`); incl. static **-16.9%** COMPUTED. Write-up: `results/evidence/stagec_power_matched_clock.md`. The dashboard uses these.
-- FC-layer builds (`vivado_nn24/impl_*.dcp`) have the same unbuffered, unrouted clock; -30.3% holds under every clock assumption tried, the gating +2.3..+3.1% vs fbase comes from the Clocks row (gating alone, same weights: +3.0..+3.6%): `results/evidence/fc_clock_check.md`.
+- There is no power sensor on the board: all power and energy comes from Vivado. Why the Clocks row differed between the early unbuffered builds: `results/evidence/clock_power_investigation.md`.
+- The old FC-layer builds (`vivado_nn24/impl_*.dcp`) have the same unbuffered, unrouted clock (superseded by the matched-clock builds); the gating +2.3..+3.1% vs fbase comes from the Clocks row (gating alone, same weights: +3.0..+3.6%; gating from zero-delay runs): `results/evidence/fc_clock_check.md`.
 
-Dashboard v5 (2026-12-09): whole-CNN figures only, with matched-clock energy (-23.9%, `results/evidence/dash_matched_clock_check.log`; was clock-adjusted until then); Demo hologram replay of the board run; `?fakeboard=4|3` test mode. Checks are in `results/evidence/dash_final_check.log` (Node 45 PASS, selftest 64/64, regress -k nn 23/23, headless Demo 21 PASS, page passes at 5 sizes). Screenshots: `results/evidence/dash_final/`. Report: `results/evidence/dash_final_progress.md`.
+Dashboard v5 (2026-12-09): whole-CNN figures only, its energy figures are the superseded Phase 3 ones; Demo hologram replay of the board run; `?fakeboard=4|3` test mode. Checks are in `results/evidence/dash_final_check.log` (Node 45 PASS, selftest 64/64, regress -k nn 23/23, headless Demo 21 PASS, page passes at 5 sizes). Screenshots: `results/evidence/dash_final/`. Report: `results/evidence/dash_final_progress.md`.
 
-**Next:** Phase 3 deliverables done (report, PPT, paper, poster, team docs; pushed 2026-12-09). Optional later: 'Behind the numbers' slide, simulation video, port to the EDGE Artix-7 board.
+Phase 3 deliverables done (report, PPT, paper, poster, team docs; pushed 2026-12-09). Optional later: 'Behind the numbers' slide, simulation video, port to the EDGE Artix-7 board.
 
 ## 2. Repo map
 | Path | Contents |
 |---|---|
 | `rtl_nn/` | Accelerator RTL (single source): `accel24_top.v` (2:4 top), `stream_rd_24.v`, `accel_top.v` (dense top), `accel_ctrl.v`, `pe_array.v`, `sparse_mac.v`, `stream_rd_ctrl.v`, `simple_dp_bram.v` |
-| `rtl_nn/` Stage C | `stagec_top.v` (whole mix20 CNN of both models on the two unchanged cores, option C; `MODE` 0 both / 1 dense / 2 2:4), `conv_runner.v` (one conv layer on one core), `fc_runner.v` (FC layer 400 -> NOUT + first argmax), `patch_gen.v` (im2col addresses, 2x2-pool-window order), `requant_pool.v` (IntNet-exact requant + 2x2 max-pool, 1 DSP) |
+| `rtl_nn/` Stage C | `stagec_top.v` (whole mix20 CNN of both models on the two unchanged cores, option C; `MODE` 0 both / 1 dense / 2 2:4), `conv_runner.v` (one conv layer on one core; since Phase 4 two activation banks, loading overlaps compute), `fc_runner.v` (FC layer 400 -> NOUT + first argmax), `patch_gen.v` (im2col addresses, 2x2-pool-window order), `requant_pool.v` (IntNet-exact requant + 2x2 max-pool, 1 DSP) |
 | `rtl/` | `mac_array_top.v` only: Phase-4 MAC-array power benchmark |
 | `tb/` | Self-checking testbenches: `tb_nn24.v` (2:4), `tb_nn.v` (dense), `tb_accel_top.v`, `tb_pe_array_replay.v`, `tb_read_path.v`, `tb_top.v`, GUI/wave demos (`tb_nn_gui.v`, `tb_wave_demo.v`) |
-| `tb/` Stage C | `tb_stagec_cores.v` (step 2: conv layouts on the unchanged cores), `tb_requant_pool.v` (step 3), `tb_patch_gen.v` (step 4), `tb_conv_runner.v` (step 5a: one layer at a time vs step-1 dumps), `tb_stagec_top.v` (step 5b: pixels in, scores out, both models), `tb_stagec_power.v` (step 6p: energy runs of one model, MODE 1/2) |
-| `board/` | Basys-3 demo: `rtl/basys3_top.v` (Stage A/B, protocol v3) + uart_rx/tx, seg7, bin2bcd; `rtl/basys3_stagec.v` (Stage C: whole CNN from pixels, protocol v4); `basys3.xdc`; `build_board.tcl` / `build_board_stagec.tcl`; `mem/` ROMs (Stage C: `sc_*.mem`); `tb/tb_board.v`, `tb_board_uart.v`, `tb_board_stagec.v` (stand-alone), `tb_board_stagec_uart.v` (PC side over UART); `out/` (ignored) |
-| `python/` | `golden_model.py`, `gen_24.py` (2:4 pruning + golden vectors), `gen_sparse.py`, `gen_vectors.py`, `cnn_24.py` (MNIST/mix20 CNN, IntNet, `--board`/`--web`/`--stagec` export), `check_stagec.py` (step-1 done-check: recompute every layer, numpy only), `gen_patch_ref.py` (step 4: expected patch_gen streams), `requirements.txt` |
+| `tb/` Stage C | `tb_stagec_cores.v` (step 2: conv layouts on the unchanged cores), `tb_requant_pool.v` (step 3), `tb_patch_gen.v` (step 4), `tb_conv_runner.v` (step 5a: one layer at a time vs step-1 dumps), `tb_stagec_top.v` (step 5b: pixels in, scores out, both models), `tb_stagec_power.v` (step 6p: energy runs of one model, MODE 1/2), `act_bank_mon.v` (Phase 4: activation bank and row-2047 monitors on the core pins) |
+| `board/` | Basys-3 demo: `rtl/basys3_top.v` (Stage A/B, protocol v3) + uart_rx/tx, seg7, bin2bcd; `rtl/basys3_stagec.v` (Stage C: whole CNN from pixels, protocol v4); `basys3.xdc`; `build_board.tcl` / `build_board_stagec.tcl` / `build_board_phase4.tcl` (Phase 4 bitstream -> `out/phase4/`); `mem/` ROMs (Stage C: `sc_*.mem`); `tb/tb_board.v`, `tb_board_uart.v`, `tb_board_stagec.v` (stand-alone), `tb_board_stagec_uart.v` (PC side over UART); `out/` (ignored) |
+| `python/` | `golden_model.py`, `gen_24.py` (2:4 pruning + golden vectors), `gen_sparse.py`, `gen_vectors.py`, `cnn_24.py` (MNIST/mix20 CNN, IntNet, `--board`/`--web`/`--stagec` export), `check_stagec.py` (step-1 done-check: recompute every layer, numpy only), `gen_patch_ref.py` (step 4: expected patch_gen streams), `exp_conv1_24.py` (Phase 4: conv1 pruning accuracy experiment), `requirements.txt` |
 | `scripts/` | `regress.py` (one-command regression); `synth_nn24.tcl`, `power_nn24.tcl`, `signoff_nn24.tcl` (Phase 3 flow); `export_dash.py` (writes `dashboard/data/hw.js`); older flows `synth_nn.tcl`, `synth_top.tcl`, `power_nn.tcl`, `power_top.tcl`, `measure_power.tcl`, `power_demo_*.tcl`; SAIF repair `fix_saif.py`, `check_saif_fix.tcl`; `synth_check.tcl` |
 | `scripts/` Stage C | `power_stagec.tcl` (step 6p: whole-CNN energy, dense vs 2:4), `saif_prep.py` (fast SAIF pre-pass for it), `check_saif_prep.tcl` (proves saif_prep.py == the old Tcl steps), `time_saif_steps.tcl` (times the old steps), `synth_ooc.tcl` (OOC synthesis of one Stage C module, 10 ns) |
+| `scripts/` Phase 4 energy | `power_phase4_gated.tcl` (whole-CNN energy with cell delays, gated: use this one), `signoff_nn24_sdf.tcl` (FC layer, same idea), `power_phase4.tcl` (first Phase 4 run, no cell delays, superseded; its routed designs are the input of the gated flow) |
+| `scripts/` SDF tools | `sdf_flat_names.py` (prepares netlist + SDF for xsim: cell names, carry model), `carry4_td.v` (CARRY4 delay model, simulation only), delay gates `check_sdf_cnn.py` (whole CNN), `check_sdf_fc.py` (FC), `check_sdf_pins.py` (input pins of clocked cells), `check_sdf_delays.py` (first FC gate; the others import it), `compare_activity.py` (proves that the SAIFs are new) |
+| `scripts/` other | `clock_trial_phase4.tcl` (Phase 4 board design at a shorter clock period, no bitstream); matched-clock copies `synth_nn24_mc.tcl`, `power_nn24_mc.tcl`, `signoff_nn24_mc.tcl`, `power_stagec_mc.tcl` with `fc_bufg_wrap.v`, `stagec_bufg_wrap.v` |
 | `scripts/` board | `board_up.py` (demo recovery: program over JTAG + ping, `BOARD READY` line; auto-detects the FTDI port), `program_board.tcl` (JTAG/SRAM programming of the single Digilent target, never flash), `board_ping.py` (A5 00 ping, decodes version / classes / checksum), `board_frame.py` (Stage C A5 02 pixel frames for the stored images vs golden scores + bad-checksum test) |
 | `scripts/` GUI | `make_project.tcl` (Vivado project `vivado_proj/sparse_nn_accel.xpr`), `sim_waves.tcl` + `sparse_nn_accel.wcfg` (sim_1 wave view), `demo_gui.tcl` (xsim GUI demo, dense vs 2:4 on mix20 conv2), `make_gui_project.tcl`, `wave_demo.tcl` (wave layout for tb_wave_demo) |
 | `scripts/` tests | `test_dashboard_v4.js` (Node: dashboard v4 frame/parser, fake board + `fakeboard.js` through `board.js`, wording, badges, whole-CNN figures, selftest 64/64), `dash_pages.js` (headless Edge page pass: every page/tab/step at one size, layout + console checks, shots; env W/H/RED/DIR) with `dash_cdp.js`, `dash_holo_shots.js` (hologram replay stages from `holo_demo.html`), `test_demo_fakeboard.js` (headless Edge over CDP: Demo hologram with `?fakeboard=`, skip/Esc/click, no reply, bad reply, different answers, USB drop, 10 drawings), `test_board_up.py` (board_up.py port picker, fake port lists), `test_program_board.tcl` (tclsh: program_board.tcl target choice with stubbed Vivado commands) |
 | `constrs/` | `accel_ooc.xdc` (out-of-context constraints) |
-| `docs/` | `STAGE_C_PLAN.md` (Stage C plan, option C, MAC table) |
+| `docs/` | `STAGE_C_PLAN.md` (Stage C plan, option C, MAC table), `BOARD_TEST_PHASE4.md` (commands, expected values and checklist for the Phase 4 board test) |
+| `.claude/agents/` | Project subagents: `coder.md`, `reviewer.md`, `tester.md` |
 | `constraints/`, `mem/` | Empty (`.gitkeep` only) |
 | `dashboard/` | Browser dashboard: `index.html`, `selftest.html`, `js/` (`cnn.js` = bit-exact IntNet, `board.js` = Web Serial link v3 + v4, `demo.js`, `holo.js` (WebGL hologram replay in the Demo), `fakeboard.js` (test-only fake Web Serial board, inert without `?fakeboard=`), `hardware.js`, `pipeline.js`, `how.js`, `app.js`, `icons.js`), `css/holo.css`, `holo_demo.html` (stand-alone hologram prototype), `data/hw.js` (from `export_dash.py`), `data/model.js` + `selftest.js` (from `cnn_24.py --web`) |
 | `results/evidence/` | Committed copies of the logs and reports every cited number comes from (Vivado, xsim, board runs) |
@@ -106,17 +121,40 @@ Stage C golden dumps + check (as run in step 1; `$s` = scratch dir, board/web ou
 & D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe python/cnn_24.py --task mix20 --stagec --board --board_out "$s\board_mem" --web --web_out "$s\web"
 & D:\Shoumik\fpga-accelerator-for-sparse-nn\.venv\Scripts\python.exe python/check_stagec.py
 ```
-Synthesis, power, sign-off (Phase 3):
+Synthesis, power, SDF simulation (Phase 3):
 ```powershell
 vivado -mode batch -source scripts/synth_nn24.tcl [-tclargs force] [-tclargs cnn]
 vivado -mode batch -source scripts/power_nn24.tcl -log vivado_nn24/power_nn24.log
 vivado -mode batch -source scripts/power_nn24.tcl -tclargs cnn       # after synth_nn24 -tclargs cnn
 vivado -mode batch -nojournal -log vivado_nn24/signoff.log -source scripts/signoff_nn24.tcl
 ```
+**Warning:** `signoff_nn24.tcl`, `signoff_nn24_mc.tcl`, `power_stagec.tcl`, `power_stagec_mc.tcl` and `power_phase4.tcl` lose the cell
+delays in their SDF simulations (`results/evidence/phase4_sdf_fix.md`, sections 2 and 6). Do not use them for energy; use the gated flows below.
+
+Whole-CNN energy with cell delays, gated (Phase 4; one Vivado at a time; needs the routed designs in `build/power_phase4`):
+```powershell
+New-Item -ItemType Directory -Force build/power_phase4_gated | Out-Null
+vivado -mode batch -nojournal -log build/power_phase4_gated/smoke_m2.log -source scripts/power_phase4_gated.tcl -tclargs smoke 2   # 1 image, no power
+vivado -mode batch -nojournal -log build/power_phase4_gated/flow_m1.log -source scripts/power_phase4_gated.tcl -tclargs mode 1     # dense, 20 images
+vivado -mode batch -nojournal -log build/power_phase4_gated/flow_m2.log -source scripts/power_phase4_gated.tcl -tclargs mode 2     # 2:4, 20 images
+vivado -mode batch -nojournal -log build/power_phase4_gated/pins_1.log -source scripts/power_phase4_gated.tcl -tclargs pins 1      # wire delays at input pins
+vivado -mode batch -nojournal -log build/power_phase4_gated/pins_2.log -source scripts/power_phase4_gated.tcl -tclargs pins 2
+vivado -mode batch -nojournal -log build/power_phase4_gated/summary.log -source scripts/power_phase4_gated.tcl -tclargs summary    # needs all of the above
+```
+FC-layer energy with cell delays, gated (needs the inputs in `build/sdf_fix/fc`):
+```powershell
+New-Item -ItemType Directory -Force build/sdf_fix/fc2 | Out-Null
+vivado -mode batch -nojournal -log build/sdf_fix/fc2/selftest.log -source scripts/signoff_nn24_sdf.tcl -tclargs selftest   # negative tests of the gate
+vivado -mode batch -nojournal -log build/sdf_fix/fc2/signoff.log -source scripts/signoff_nn24_sdf.tcl                      # full run
+vivado -mode batch -nojournal -log build/sdf_fix/fc2/summary.log -source scripts/signoff_nn24_sdf.tcl -tclargs summary     # tables again, from the files
+```
 Board bitstream (build only; programming needs explicit OK, see rules):
 ```powershell
 vivado -mode batch -nojournal -log board/build_board.log -source board/build_board.tcl
+New-Item -ItemType Directory -Force board/out/phase4 | Out-Null
+vivado -mode batch -nojournal -log board/out/phase4/build.log -source board/build_board_phase4.tcl   # Phase 4
 ```
+Programming and testing the Phase 4 bitstream: `docs/BOARD_TEST_PHASE4.md` (`board_up.py` needs `--expect-version 4` for it).
 Dashboard data from Vivado/simulation logs:
 ```powershell
 python scripts/export_dash.py
@@ -124,9 +162,11 @@ python scripts/export_dash.py --power vivado_nn24/power_cnn.log --signoff vivado
 ```
 Result sources (copies in `results/evidence/`):
 - VIVADO REPORT: `vivado_nn24/*_power.rpt`, `*_util.rpt`, `*_timing.rpt`, `*_summary.txt`, `vivado_nn24/power_*.log`,
-  `board/out/{timing,util,drc}.rpt`, `board/out/stagec/{timing,util,drc}.rpt`, `results/evidence/stagec_step6p_summary.log` (energy lines).
-- SIMULATION: `vivado_nn24/signoff.log`, `vivado_nn24/signoff/` (SDF xsim runs; their power figures are VIVADO REPORT),
-  `build/regress/` logs, `results/evidence/stagec_step*_sim.log`; mix20 accuracy `results/evidence/mix20_eval.log:7-13`
+  `board/out/{timing,util,drc}.rpt`, `board/out/stagec/{timing,util,drc}.rpt`, `board/out/phase4/{timing,util,drc}.rpt`,
+  `results/evidence/phase4_power_gated/summary.log` (whole-CNN power) and `results/evidence/phase4_sdf_fix/fc_all_delays/summary.log` (FC power); their energy lines are COMPUTED.
+- SIMULATION: `vivado_nn24/signoff.log`, `vivado_nn24/signoff/` (SDF xsim runs without cell delays; their power figures are VIVADO REPORT),
+  `build/regress/` logs, `results/evidence/phase4_step1_*.log`, `results/evidence/phase4_power_gated/gate/`,
+  `results/evidence/stagec_step*_sim.log`; mix20 accuracy `results/evidence/mix20_eval.log:7-13`
   (`python/cnn_24.py` output, not xsim).
 - MEASURED ON THE BOARD: `results/evidence/bringup_step16_stagec_hw.md`, `results/evidence/bringup_step18_uart_frames_rerun.log`
   (UTF-16), `results/evidence/board_up_test.log`.
