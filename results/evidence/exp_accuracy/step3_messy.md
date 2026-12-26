@@ -96,4 +96,52 @@ Accuracy in % (change against clean, points). B = mean of 3 seeds; min and max i
 - Thinning turns filled areas (a filled star, a thick blob) into lines, so the thick sets also lose some shape.
 
 ![stress sets](step3_stress_grid.png)
+
+## Step 6: train for messy drawings (`step3_runs.log`, `step3_eval_step6.log`)
+Networks B and W3 (W3 because step 2 recommended it), 30 + 10 epochs, seeds 0, 1, 2; everything as in step 2 except the training images:
+half of them redrawn with a random line width (1.2 / 1.8 / 2.4 / 3.0 px), then slant up to 0.25, one axis 0.8 to 1.0, wobble up to 0.7 px rms,
+1 or 2 gaps in part of the images, and a random peak brightness (0.5 to 1.0, same range for digits and doodles). No stray dots.
+Training grid `step3_train_grid.png`: **not yet checked by the user**.
+
+2:4 models, accuracy in %, mean [min, max] of 3 seeds (the dense models are in the log):
+
+| 2:4 | B plain | B messy | change | W3 plain | W3 messy | change |
+|---|---|---|---|---|---|---|
+| clean | 94.92 [94.71, 95.11] | 94.48 [94.36, 94.67] | -0.44 | 96.25 [95.82, 96.57] | 95.86 [95.73, 95.93] | -0.39 |
+| **average of the 8 rule sets** | 83.16 [82.52, 83.61] | 91.55 [91.43, 91.75] | +8.39 | 83.91 [82.85, 84.69] | 93.61 [93.50, 93.72] | +9.70 |
+| thick 1.4 | 62.02 [59.69, 64.02] | 91.66 [91.41, 91.95] | +29.64 | 57.53 [54.46, 59.98] | 93.76 [93.50, 93.99] | +36.23 |
+| thick 2.0 | 53.96 [53.23, 54.45] | 92.45 [92.38, 92.53] | +38.49 | 51.94 [50.24, 53.66] | 94.12 [93.93, 94.36] | +42.18 |
+| slant | 93.30 [93.00, 93.45] | 92.82 [92.72, 93.00] | -0.48 | 95.54 [95.24, 95.76] | 95.10 [94.92, 95.28] | -0.44 |
+| stretch | 91.62 [91.25, 91.91] | 90.96 [90.81, 91.23] | -0.66 | 94.20 [93.84, 94.53] | 93.54 [93.31, 93.70] | -0.66 |
+| wobble | 91.78 [91.46, 92.03] | 90.26 [90.01, 90.69] | -1.52 | 94.14 [93.97, 94.47] | 92.73 [92.38, 92.98] | -1.41 |
+| gaps | 90.17 [89.63, 90.50] | 90.70 [90.58, 90.80] | +0.53 | 92.02 [90.94, 92.75] | 92.93 [92.88, 92.99] | +0.91 |
+| dots | 91.02 [90.45, 91.67] | 89.11 [88.92, 89.34] | -1.91 | 93.40 [92.72, 93.94] | 90.81 [90.40, 91.21] | -2.59 |
+| bright | 91.43 [90.21, 92.15] | 94.44 [94.33, 94.66] | +3.01 | 92.52 [91.36, 93.80] | 95.86 [95.74, 95.96] | +3.34 |
+| thick 2.9 (outside the average) | 52.82 [52.25, 53.70] | 91.61 [91.53, 91.71] | +38.79 | 52.06 [51.03, 53.20] | 93.57 [93.26, 93.87] | +41.51 |
+| bright+ (my extra, outside the average) | 61.09 [60.38, 61.78] | 94.28 [94.08, 94.51] | +33.19 | 57.27 [53.09, 60.48] | 95.66 [95.57, 95.75] | +38.39 |
+| smiley -> clock of 1000, clean | 62 | 31 | -31 | 34 | 24 | -10 |
+| doodle called digit, clean | 1.41% | 0.57% | -0.84 | 1.66% | 0.40% | -1.26 |
+| doodle called digit, bright | 7.16% | 0.61% | -6.55 | 9.05% | 0.43% | -8.62 |
+| doodle called digit, thick 2.0 | 85.93% | 2.50% | -83.43 | 92.78% | 1.85% | -90.93 |
+| digit called doodle, clean | 0.01% | 1.60% | +1.59 | 0.00% | 1.32% | +1.32 |
+| digit called doodle, bright | 0.01% | 1.60% | +1.59 | 0.00% | 1.32% | +1.32 |
+| digit called doodle, thick 2.0 | 0.00% | 1.13% | +1.13 | 0.00% | 0.85% | +0.85 |
+
+| Rule, 2:4 mean of 3 seeds | average of the 8 rule sets (at least +2.0) | clean (at least -0.3) | result |
+|---|---|---|---|
+| B messy vs B plain | +8.39, yes | -0.44, **no** | **DO NOT ADOPT** |
+| W3 messy vs W3 plain | +9.70, yes | -0.39, **no** | **DO NOT ADOPT** |
+
+- **Not adopted, because of the clean limit:** missed by 0.14 points (B) and 0.09 points (W3). The rule was fixed before the runs and is applied as it stands.
+- **It does fix the brightness problem:** doodles called digits on thick 2.0 fall from 86 to 2.5% (B) and from 93 to 1.9% (W3).
+- **The whole gain comes from line width and brightness.** Over slant, stretch, wobble, gaps, dots and bright the mean change is only -0.17 (B) and -0.14 (W3)
+  points, and that includes +3 for bright. Slant, stretch, wobble and dots get slightly worse.
+- **The price is paid by the digits:** clean digits fall by 1.44 (B) and 1.12 (W3) points, clean doodles rise by 0.55 and 0.34.
+  Digits are now sometimes called doodles (1.3 to 1.6%, before 0.0%): the network can no longer use brightness to tell them apart.
+- The dense models lose nothing on clean images (+0.01 and +0.02); the loss appears in the 2:4 models.
+- Limit of this test: training and the thick sets use the same redrawing method (other widths), which may help the messy models there.
+  bright+ does not use it and gains as much (+33 and +38), but random brightness was trained too. Real dashboard drawings are the missing test.
+
+**Point for the user to decide:** the clean validation images are as dim as the training doodles, so they do not show the brightness problem at all. If bright
+dashboard drawings matter, the messy-trained W3 (clean 95.86%, messy 93.61%) looks like the better choice in spite of the rule. I did not change the rule or the result.
 <!-- NEXT -->
