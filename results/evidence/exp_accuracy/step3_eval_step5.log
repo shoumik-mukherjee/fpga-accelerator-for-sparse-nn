@@ -1,0 +1,198 @@
+Integer-only accuracy in %, 20,000 validation images per set; mean [min, max] over the seeds. No test images.
+'stress mean' = average of thick 1.4, thick 2.0, slant, stretch, wobble, gaps, dots, bright (thick 2.9 and bright+ are reported but left out)
+
+current dense
+  clean        94.72 [94.72, 94.72]   drop +0.00   smiley -> clock   92 | doodle called digit  0.77%, digit called doodle  0.02%
+  stress mean  83.95 [83.95, 83.95]   drop -10.76
+  thick 2.9    54.17 [54.17, 54.17]   drop -40.54   smiley -> clock    0 | doodle called digit 80.44%, digit called doodle  0.02%
+  thick 2.0    54.50 [54.50, 54.50]   drop -40.22   smiley -> clock    7 | doodle called digit 82.67%, digit called doodle  0.01%
+  bright+      64.50 [64.50, 64.50]   drop -30.21   smiley -> clock   73 | doodle called digit 61.18%, digit called doodle  0.01%
+  thick 1.4    67.04 [67.04, 67.04]   drop -27.67   smiley -> clock  175 | doodle called digit 55.33%, digit called doodle  0.08%
+  stretch      90.61 [90.61, 90.61]   drop -4.11   smiley -> clock   39 | doodle called digit  0.30%, digit called doodle  0.70%
+  wobble       90.66 [90.66, 90.66]   drop -4.06   smiley -> clock   43 | doodle called digit  0.09%, digit called doodle  0.62%
+  gaps         91.77 [91.77, 91.77]   drop -2.95   smiley -> clock   86 | doodle called digit  0.40%, digit called doodle  0.18%
+  slant        91.93 [91.93, 91.93]   drop -2.78   smiley -> clock   30 | doodle called digit  0.54%, digit called doodle  0.43%
+  bright       92.50 [92.50, 92.50]   drop -2.22   smiley -> clock  200 | doodle called digit  3.27%, digit called doodle  0.02%
+  dots         92.64 [92.64, 92.64]   drop -2.08   smiley -> clock   78 | doodle called digit  0.63%, digit called doodle  0.15%
+
+current s24
+  clean        94.49 [94.49, 94.49]   drop +0.00   smiley -> clock   95 | doodle called digit  0.71%, digit called doodle  0.06%
+  stress mean  84.78 [84.78, 84.78]   drop -9.72
+  thick 2.9    55.09 [55.09, 55.09]   drop -39.40   smiley -> clock    0 | doodle called digit 76.93%, digit called doodle  0.05%
+  thick 2.0    57.25 [57.25, 57.25]   drop -37.24   smiley -> clock    8 | doodle called digit 74.92%, digit called doodle  0.04%
+  bright+      70.18 [70.18, 70.18]   drop -24.31   smiley -> clock   90 | doodle called digit 48.28%, digit called doodle  0.01%
+  thick 1.4    73.00 [73.00, 73.00]   drop -21.50   smiley -> clock  170 | doodle called digit 41.60%, digit called doodle  0.28%
+  stretch      89.74 [89.74, 89.74]   drop -4.75   smiley -> clock   36 | doodle called digit  0.33%, digit called doodle  0.98%
+  wobble       90.25 [90.25, 90.25]   drop -4.24   smiley -> clock   47 | doodle called digit  0.16%, digit called doodle  0.84%
+  slant        91.41 [91.41, 91.41]   drop -3.09   smiley -> clock   32 | doodle called digit  0.51%, digit called doodle  0.71%
+  gaps         91.44 [91.44, 91.44]   drop -3.06   smiley -> clock   90 | doodle called digit  0.43%, digit called doodle  0.32%
+  dots         92.25 [92.25, 92.25]   drop -2.24   smiley -> clock   82 | doodle called digit  0.63%, digit called doodle  0.32%
+  bright       92.90 [92.90, 92.90]   drop -1.60   smiley -> clock  175 | doodle called digit  2.62%, digit called doodle  0.06%
+
+A dense
+  clean        94.43 [94.20, 94.71]   drop +0.00   smiley -> clock   78 | doodle called digit  0.66%, digit called doodle  0.12%
+  stress mean  84.83 [84.06, 86.04]   drop -9.60
+  thick 2.9    56.69 [54.93, 59.97]   drop -37.74   smiley -> clock    5 | doodle called digit 72.60%, digit called doodle  0.02%
+  thick 2.0    58.51 [55.70, 61.67]   drop -35.92   smiley -> clock   30 | doodle called digit 71.72%, digit called doodle  0.03%
+  bright+      69.80 [65.55, 75.28]   drop -24.64   smiley -> clock  122 | doodle called digit 47.48%, digit called doodle  0.04%
+  thick 1.4    72.19 [67.53, 78.70]   drop -22.25   smiley -> clock  235 | doodle called digit 40.83%, digit called doodle  0.24%
+  stretch      89.83 [89.20, 90.38]   drop -4.61   smiley -> clock   29 | doodle called digit  0.26%, digit called doodle  1.84%
+  wobble       90.69 [90.49, 90.81]   drop -3.75   smiley -> clock   40 | doodle called digit  0.13%, digit called doodle  0.91%
+  gaps         91.24 [90.90, 91.70]   drop -3.20   smiley -> clock   77 | doodle called digit  0.34%, digit called doodle  0.54%
+  dots         91.93 [91.41, 92.55]   drop -2.51   smiley -> clock   59 | doodle called digit  0.49%, digit called doodle  0.46%
+  slant        92.10 [91.99, 92.29]   drop -2.33   smiley -> clock   34 | doodle called digit  0.37%, digit called doodle  0.83%
+  bright       92.19 [91.38, 93.33]   drop -2.25   smiley -> clock  189 | doodle called digit  2.65%, digit called doodle  0.12%
+
+A s24
+  clean        94.27 [94.16, 94.45]   drop +0.00   smiley -> clock   81 | doodle called digit  0.67%, digit called doodle  0.14%
+  stress mean  85.43 [85.05, 86.03]   drop -8.84
+  thick 2.9    57.94 [56.78, 59.33]   drop -36.33   smiley -> clock    3 | doodle called digit 67.97%, digit called doodle  0.04%
+  thick 2.0    61.33 [59.37, 62.61]   drop -32.94   smiley -> clock   61 | doodle called digit 64.17%, digit called doodle  0.04%
+  bright+      74.48 [71.56, 76.98]   drop -19.79   smiley -> clock  188 | doodle called digit 36.65%, digit called doodle  0.06%
+  thick 1.4    76.34 [74.21, 79.12]   drop -17.92   smiley -> clock  297 | doodle called digit 30.72%, digit called doodle  0.34%
+  stretch      89.24 [88.61, 89.80]   drop -5.03   smiley -> clock   31 | doodle called digit  0.26%, digit called doodle  2.05%
+  wobble       90.26 [90.05, 90.48]   drop -4.01   smiley -> clock   46 | doodle called digit  0.19%, digit called doodle  1.02%
+  gaps         90.66 [90.16, 91.01]   drop -3.61   smiley -> clock   84 | doodle called digit  0.38%, digit called doodle  0.74%
+  dots         91.45 [91.00, 91.98]   drop -2.81   smiley -> clock   64 | doodle called digit  0.54%, digit called doodle  0.49%
+  slant        91.61 [91.41, 91.79]   drop -2.65   smiley -> clock   42 | doodle called digit  0.39%, digit called doodle  0.88%
+  bright       92.51 [91.99, 93.22]   drop -1.76   smiley -> clock  180 | doodle called digit  1.94%, digit called doodle  0.14%
+
+B dense
+  clean        94.86 [94.66, 95.16]   drop +0.00   smiley -> clock   77 | doodle called digit  1.85%, digit called doodle  0.00%
+  stress mean  82.06 [81.75, 82.32]   drop -12.80
+  thick 2.9    50.71 [50.25, 51.01]   drop -44.15   smiley -> clock    0 | doodle called digit 93.91%, digit called doodle  0.00%
+  thick 2.0    50.76 [50.73, 50.79]   drop -44.10   smiley -> clock    0 | doodle called digit 94.67%, digit called doodle  0.00%
+  thick 1.4    55.05 [54.72, 55.35]   drop -39.81   smiley -> clock    8 | doodle called digit 83.91%, digit called doodle  0.01%
+  bright+      55.85 [55.34, 56.22]   drop -39.01   smiley -> clock    2 | doodle called digit 83.41%, digit called doodle  0.00%
+  bright       89.15 [88.06, 89.91]   drop -5.71   smiley -> clock  112 | doodle called digit 12.09%, digit called doodle  0.00%
+  dots         91.18 [90.14, 92.11]   drop -3.68   smiley -> clock   70 | doodle called digit  2.08%, digit called doodle  0.04%
+  gaps         91.23 [90.18, 91.79]   drop -3.63   smiley -> clock   79 | doodle called digit  0.87%, digit called doodle  0.15%
+  stretch      92.59 [92.34, 92.81]   drop -2.27   smiley -> clock   40 | doodle called digit  0.39%, digit called doodle  0.22%
+  wobble       92.74 [92.62, 92.94]   drop -2.12   smiley -> clock   34 | doodle called digit  0.10%, digit called doodle  0.33%
+  slant        93.81 [93.53, 94.06]   drop -1.05   smiley -> clock   33 | doodle called digit  0.54%, digit called doodle  0.09%
+
+B s24
+  clean        94.92 [94.71, 95.11]   drop +0.00   smiley -> clock   62 | doodle called digit  1.41%, digit called doodle  0.01%
+  stress mean  83.16 [82.52, 83.61]   drop -11.76
+  thick 2.9    52.82 [52.25, 53.70]   drop -42.10   smiley -> clock    1 | doodle called digit 87.11%, digit called doodle  0.00%
+  thick 2.0    53.96 [53.23, 54.45]   drop -40.96   smiley -> clock    0 | doodle called digit 85.93%, digit called doodle  0.00%
+  bright+      61.09 [60.38, 61.78]   drop -33.83   smiley -> clock    5 | doodle called digit 70.66%, digit called doodle  0.01%
+  thick 1.4    62.02 [59.69, 64.02]   drop -32.90   smiley -> clock   27 | doodle called digit 66.72%, digit called doodle  0.07%
+  gaps         90.17 [89.63, 90.50]   drop -4.75   smiley -> clock   67 | doodle called digit  0.84%, digit called doodle  0.47%
+  dots         91.02 [90.45, 91.67]   drop -3.90   smiley -> clock   62 | doodle called digit  1.56%, digit called doodle  0.22%
+  bright       91.43 [90.21, 92.15]   drop -3.49   smiley -> clock  101 | doodle called digit  7.16%, digit called doodle  0.01%
+  stretch      91.62 [91.25, 91.91]   drop -3.30   smiley -> clock   21 | doodle called digit  0.34%, digit called doodle  0.52%
+  wobble       91.78 [91.46, 92.03]   drop -3.14   smiley -> clock   36 | doodle called digit  0.14%, digit called doodle  0.51%
+  slant        93.30 [93.00, 93.45]   drop -1.62   smiley -> clock   34 | doodle called digit  0.56%, digit called doodle  0.21%
+
+C dense
+  clean        95.08 [94.32, 96.08]   drop +0.00   smiley -> clock   72 | doodle called digit  2.70%, digit called doodle  0.00%
+  stress mean  82.59 [81.89, 83.67]   drop -12.49
+  thick 2.9    50.12 [49.66, 50.83]   drop -44.95   smiley -> clock    9 | doodle called digit 95.23%, digit called doodle  0.00%
+  thick 2.0    50.81 [49.42, 52.42]   drop -44.27   smiley -> clock   12 | doodle called digit 94.60%, digit called doodle  0.00%
+  thick 1.4    55.01 [52.58, 58.14]   drop -40.07   smiley -> clock   30 | doodle called digit 84.54%, digit called doodle  0.01%
+  bright+      56.22 [52.62, 58.15]   drop -38.85   smiley -> clock   31 | doodle called digit 83.31%, digit called doodle  0.00%
+  bright       89.61 [87.86, 92.62]   drop -5.46   smiley -> clock  100 | doodle called digit 12.86%, digit called doodle  0.00%
+  gaps         91.30 [89.92, 92.27]   drop -3.77   smiley -> clock   95 | doodle called digit  1.17%, digit called doodle  0.13%
+  dots         92.75 [91.94, 93.88]   drop -2.33   smiley -> clock   74 | doodle called digit  2.89%, digit called doodle  0.02%
+  wobble       93.04 [92.83, 93.38]   drop -2.03   smiley -> clock   41 | doodle called digit  0.14%, digit called doodle  0.33%
+  stretch      93.50 [93.27, 93.88]   drop -1.57   smiley -> clock   42 | doodle called digit  0.42%, digit called doodle  0.22%
+  slant        94.67 [94.37, 95.20]   drop -0.41   smiley -> clock   40 | doodle called digit  1.02%, digit called doodle  0.07%
+
+C s24
+  clean        94.66 [93.17, 95.50]   drop +0.00   smiley -> clock   72 | doodle called digit  2.37%, digit called doodle  0.00%
+  stress mean  82.79 [80.87, 83.94]   drop -11.87
+  thick 2.9    51.69 [49.16, 56.44]   drop -42.98   smiley -> clock   37 | doodle called digit 89.93%, digit called doodle  0.00%
+  thick 2.0    52.20 [49.20, 56.95]   drop -42.46   smiley -> clock   16 | doodle called digit 90.84%, digit called doodle  0.00%
+  thick 1.4    58.41 [53.30, 61.38]   drop -36.26   smiley -> clock   39 | doodle called digit 76.02%, digit called doodle  0.01%
+  bright+      58.82 [52.25, 64.64]   drop -35.85   smiley -> clock   30 | doodle called digit 77.02%, digit called doodle  0.00%
+  gaps         90.46 [89.64, 92.05]   drop -4.20   smiley -> clock   99 | doodle called digit  1.31%, digit called doodle  0.32%
+  bright       90.60 [87.41, 92.47]   drop -4.06   smiley -> clock  101 | doodle called digit  9.37%, digit called doodle  0.00%
+  dots         92.07 [90.72, 93.11]   drop -2.59   smiley -> clock   77 | doodle called digit  2.59%, digit called doodle  0.09%
+  wobble       92.20 [91.83, 92.38]   drop -2.46   smiley -> clock   44 | doodle called digit  0.15%, digit called doodle  0.44%
+  stretch      92.49 [91.77, 93.15]   drop -2.17   smiley -> clock   40 | doodle called digit  0.50%, digit called doodle  0.25%
+  slant        93.90 [93.00, 94.39]   drop -0.76   smiley -> clock   48 | doodle called digit  0.97%, digit called doodle  0.13%
+
+L4 dense
+  clean        94.29 [92.64, 95.59]   drop +0.00   smiley -> clock   78 | doodle called digit  3.91%, digit called doodle  0.01%
+  stress mean  81.87 [80.29, 83.24]   drop -12.41
+  thick 2.0    50.20 [49.04, 51.57]   drop -44.08   smiley -> clock    6 | doodle called digit 96.12%, digit called doodle  0.00%
+  thick 2.9    50.54 [48.88, 51.81]   drop -43.74   smiley -> clock   35 | doodle called digit 93.91%, digit called doodle  0.00%
+  thick 1.4    53.45 [50.09, 57.87]   drop -40.84   smiley -> clock   38 | doodle called digit 88.30%, digit called doodle  0.01%
+  bright+      53.69 [50.02, 57.33]   drop -40.59   smiley -> clock   21 | doodle called digit 88.90%, digit called doodle  0.01%
+  bright       87.28 [82.22, 91.62]   drop -7.01   smiley -> clock  127 | doodle called digit 17.15%, digit called doodle  0.01%
+  gaps         91.78 [91.03, 92.31]   drop -2.51   smiley -> clock   90 | doodle called digit  2.47%, digit called doodle  0.12%
+  dots         92.17 [90.13, 93.41]   drop -2.11   smiley -> clock   78 | doodle called digit  4.78%, digit called doodle  0.03%
+  wobble       92.75 [92.38, 92.94]   drop -1.54   smiley -> clock   41 | doodle called digit  0.09%, digit called doodle  0.39%
+  stretch      92.95 [92.66, 93.49]   drop -1.34   smiley -> clock   43 | doodle called digit  0.49%, digit called doodle  0.21%
+  slant        94.42 [94.21, 94.56]   drop +0.13   smiley -> clock   35 | doodle called digit  0.92%, digit called doodle  0.09%
+
+L4 s24
+  clean        94.61 [93.76, 95.06]   drop +0.00   smiley -> clock   83 | doodle called digit  2.55%, digit called doodle  0.01%
+  stress mean  82.66 [81.29, 83.36]   drop -11.95
+  thick 2.0    51.47 [50.16, 52.18]   drop -43.14   smiley -> clock    6 | doodle called digit 92.34%, digit called doodle  0.01%
+  thick 2.9    51.79 [50.62, 52.48]   drop -42.82   smiley -> clock   19 | doodle called digit 90.05%, digit called doodle  0.00%
+  bright+      57.03 [52.70, 59.52]   drop -37.57   smiley -> clock   23 | doodle called digit 80.64%, digit called doodle  0.00%
+  thick 1.4    57.85 [53.26, 61.56]   drop -36.76   smiley -> clock   50 | doodle called digit 77.25%, digit called doodle  0.04%
+  bright       89.62 [86.98, 91.06]   drop -4.99   smiley -> clock  145 | doodle called digit 11.21%, digit called doodle  0.01%
+  gaps         91.81 [91.38, 92.08]   drop -2.79   smiley -> clock   93 | doodle called digit  1.59%, digit called doodle  0.19%
+  wobble       92.03 [91.83, 92.39]   drop -2.58   smiley -> clock   42 | doodle called digit  0.12%, digit called doodle  0.49%
+  stretch      92.24 [91.94, 92.77]   drop -2.37   smiley -> clock   42 | doodle called digit  0.36%, digit called doodle  0.39%
+  dots         92.44 [91.26, 93.62]   drop -2.17   smiley -> clock   83 | doodle called digit  3.07%, digit called doodle  0.08%
+  slant        93.82 [93.48, 94.23]   drop -0.79   smiley -> clock   37 | doodle called digit  0.80%, digit called doodle  0.16%
+
+L6 dense
+  clean        95.13 [94.72, 95.50]   drop +0.00   smiley -> clock   58 | doodle called digit  2.53%, digit called doodle  0.01%
+  stress mean  83.10 [81.92, 83.75]   drop -12.04
+  thick 2.9    50.62 [50.22, 50.91]   drop -44.51   smiley -> clock    5 | doodle called digit 93.92%, digit called doodle  0.00%
+  thick 2.0    51.50 [49.73, 53.08]   drop -43.63   smiley -> clock    3 | doodle called digit 92.97%, digit called doodle  0.00%
+  bright+      57.01 [52.45, 61.26]   drop -38.12   smiley -> clock    8 | doodle called digit 81.53%, digit called doodle  0.01%
+  thick 1.4    57.94 [51.21, 61.32]   drop -37.20   smiley -> clock   24 | doodle called digit 78.28%, digit called doodle  0.05%
+  bright       90.32 [87.47, 92.50]   drop -4.81   smiley -> clock   66 | doodle called digit 11.57%, digit called doodle  0.01%
+  gaps         91.13 [91.00, 91.23]   drop -4.00   smiley -> clock   75 | doodle called digit  1.33%, digit called doodle  0.36%
+  wobble       92.39 [91.55, 93.05]   drop -2.75   smiley -> clock   45 | doodle called digit  0.09%, digit called doodle  0.56%
+  dots         93.38 [93.05, 93.66]   drop -1.75   smiley -> clock   51 | doodle called digit  2.70%, digit called doodle  0.05%
+  stretch      93.44 [92.98, 93.97]   drop -1.69   smiley -> clock   40 | doodle called digit  0.40%, digit called doodle  0.35%
+  slant        94.67 [94.01, 95.27]   drop -0.46   smiley -> clock   36 | doodle called digit  0.84%, digit called doodle  0.19%
+
+L6 s24
+  clean        94.44 [94.23, 94.70]   drop +0.00   smiley -> clock   76 | doodle called digit  3.23%, digit called doodle  0.01%
+  stress mean  82.34 [81.80, 83.25]   drop -12.10
+  thick 2.9    50.16 [49.25, 51.43]   drop -44.28   smiley -> clock    2 | doodle called digit 95.33%, digit called doodle  0.00%
+  thick 2.0    50.86 [49.80, 51.81]   drop -43.58   smiley -> clock    2 | doodle called digit 94.31%, digit called doodle  0.00%
+  bright+      55.91 [52.59, 58.49]   drop -38.53   smiley -> clock   10 | doodle called digit 84.00%, digit called doodle  0.01%
+  thick 1.4    57.26 [51.77, 62.27]   drop -37.18   smiley -> clock   31 | doodle called digit 79.74%, digit called doodle  0.06%
+  bright       89.44 [87.75, 90.94]   drop -5.00   smiley -> clock   86 | doodle called digit 12.77%, digit called doodle  0.01%
+  gaps         90.11 [89.64, 90.85]   drop -4.33   smiley -> clock   90 | doodle called digit  1.86%, digit called doodle  0.25%
+  wobble       91.86 [90.84, 92.92]   drop -2.58   smiley -> clock   48 | doodle called digit  0.18%, digit called doodle  0.45%
+  stretch      92.57 [91.93, 93.44]   drop -1.87   smiley -> clock   54 | doodle called digit  0.72%, digit called doodle  0.31%
+  dots         92.69 [91.84, 93.15]   drop -1.75   smiley -> clock   69 | doodle called digit  3.32%, digit called doodle  0.05%
+  slant        93.94 [93.20, 94.77]   drop -0.50   smiley -> clock   41 | doodle called digit  1.25%, digit called doodle  0.15%
+
+W3 dense
+  clean        96.10 [95.67, 96.49]   drop +0.00   smiley -> clock   31 | doodle called digit  2.53%, digit called doodle  0.00%
+  stress mean  82.77 [82.14, 83.37]   drop -13.32
+  thick 2.0    49.93 [49.38, 50.56]   drop -46.17   smiley -> clock    0 | doodle called digit 97.76%, digit called doodle  0.00%
+  thick 2.9    50.12 [49.53, 50.54]   drop -45.97   smiley -> clock    0 | doodle called digit 96.14%, digit called doodle  0.00%
+  thick 1.4    51.91 [50.79, 53.34]   drop -44.19   smiley -> clock    0 | doodle called digit 93.72%, digit called doodle  0.00%
+  bright+      52.49 [50.77, 54.14]   drop -43.61   smiley -> clock    0 | doodle called digit 93.08%, digit called doodle  0.00%
+  bright       89.55 [88.48, 91.31]   drop -6.55   smiley -> clock   25 | doodle called digit 15.95%, digit called doodle  0.00%
+  gaps         92.40 [91.65, 93.34]   drop -3.69   smiley -> clock   47 | doodle called digit  1.53%, digit called doodle  0.02%
+  dots         93.35 [92.42, 93.91]   drop -2.75   smiley -> clock   31 | doodle called digit  3.32%, digit called doodle  0.00%
+  wobble       94.48 [94.15, 94.88]   drop -1.62   smiley -> clock   32 | doodle called digit  0.07%, digit called doodle  0.15%
+  stretch      94.63 [94.37, 94.92]   drop -1.46   smiley -> clock   23 | doodle called digit  0.31%, digit called doodle  0.05%
+  slant        95.93 [95.64, 96.23]   drop -0.17   smiley -> clock   16 | doodle called digit  1.01%, digit called doodle  0.02%
+
+W3 s24
+  clean        96.25 [95.82, 96.57]   drop +0.00   smiley -> clock   34 | doodle called digit  1.66%, digit called doodle  0.00%
+  stress mean  83.91 [82.85, 84.69]   drop -12.33
+  thick 2.0    51.94 [50.24, 53.66]   drop -44.31   smiley -> clock    0 | doodle called digit 92.78%, digit called doodle  0.00%
+  thick 2.9    52.06 [51.03, 53.20]   drop -44.19   smiley -> clock    0 | doodle called digit 90.58%, digit called doodle  0.00%
+  bright+      57.27 [53.09, 60.48]   drop -38.98   smiley -> clock    0 | doodle called digit 82.42%, digit called doodle  0.00%
+  thick 1.4    57.53 [54.46, 59.98]   drop -38.72   smiley -> clock    5 | doodle called digit 81.41%, digit called doodle  0.00%
+  gaps         92.02 [90.94, 92.75]   drop -4.23   smiley -> clock   46 | doodle called digit  1.16%, digit called doodle  0.09%
+  bright       92.52 [91.36, 93.80]   drop -3.73   smiley -> clock   38 | doodle called digit  9.05%, digit called doodle  0.00%
+  dots         93.40 [92.72, 93.94]   drop -2.85   smiley -> clock   31 | doodle called digit  2.22%, digit called doodle  0.02%
+  wobble       94.14 [93.97, 94.47]   drop -2.10   smiley -> clock   34 | doodle called digit  0.07%, digit called doodle  0.20%
+  stretch      94.20 [93.84, 94.53]   drop -2.04   smiley -> clock   27 | doodle called digit  0.24%, digit called doodle  0.18%
+  slant        95.54 [95.24, 95.76]   drop -0.71   smiley -> clock   19 | doodle called digit  0.85%, digit called doodle  0.07%
