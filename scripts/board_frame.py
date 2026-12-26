@@ -11,11 +11,12 @@ Golden  : board/mem/scores.mem (per image 20 dense then 20 2:4 scores) + board/m
           python/cnn_24.py --board; equal to the step-1 dumps vivado_nn24/stagec/board/{dense,s24}/scores.mem.
 Cycles  : expected 43899 / 36302 (SIMULATION, results/evidence/phase4_step1_board_stagec_uart.log, overlapped activation
           loading). The Phase 3 bitstream gives 68973 / 61376: use the el-phase3 version of this script for it.
+          Job-overlap experiment (basys3_exp.bit): --cycles 33984/26386 (SIMULATION, docs/BOARD_TEST_EXP.md).
 
 Board traffic: 1 ping, one frame per --images entry, then (unless --no-neg) 1 bad-checksum frame + 1 follow-up frame.
 Stops at the first transport failure (no retries). Exit 0 only if every check passed.
 
-    python scripts/board_frame.py [--port COM15] [--baud 115200] [--images 0-19]
+    python scripts/board_frame.py [--port COM15] [--baud 115200] [--images 0-19] [--cycles D/S]
     python scripts/board_frame.py --build-only 0        # print the frame for image 0, no board access
 """
 import argparse
@@ -112,14 +113,23 @@ def compare(k, d, sc, ex):
     return se, pe, ce, first
 
 
+def cyc_pair(s):
+    d, x = s.split("/")
+    return int(d), int(x)
+
+
 def main():
+    global CYC_D, CYC_S
     ap = argparse.ArgumentParser(description="Stage C UART pixel-frame test against the golden scores.")
     ap.add_argument("--port", default="COM15")
     ap.add_argument("--baud", type=int, default=115200)
     ap.add_argument("--images", default="0-19")
     ap.add_argument("--no-neg", action="store_true", help="skip the bad-checksum + follow-up frames")
     ap.add_argument("--build-only", type=int, metavar="K", help="print the frame for image K and exit (no board)")
+    ap.add_argument("--cycles", type=cyc_pair, default=(CYC_D, CYC_S), metavar="D/S",
+                    help="expected cycle counts, dense/2:4 (default %d/%d)" % (CYC_D, CYC_S))
     a = ap.parse_args()
+    CYC_D, CYC_S = a.cycles
 
     pix, sc, ex, nimg = load_golden()
     if a.build_only is not None:

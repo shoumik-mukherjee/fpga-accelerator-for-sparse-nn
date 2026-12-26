@@ -1,0 +1,14 @@
+== m1: whole CNN, dense model alone (MODE 1), image 0
+1. simulation: ['PWR_RESULT: mode=1 images=1 errs=0 done_cycle=31026 PASS'] | timing violations 0, cells without SDF 0
+2. positive control: 840 of 840 wires monitored, 541 active, delays 296..3397 ps, pin transitions: {'with SDF delay': 64824, 'net changes arrived': 64823}
+3. activity with the delays (B) against the Phase 4 run without them (A)
+   img0_conv1.saif nets 6085 | total toggles A 6897136 B 6897136 | nets with another toggle count: 0 | with another T0/T1/TX/TZ/TB only: 0, of them connected 0
+   img0_conv2.saif nets 6085 | total toggles A 8161848 B 8161848 | nets with another toggle count: 0 | with another T0/T1/TX/TZ/TB only: 6, of them connected 0
+      \\NLW_u_core\/u_rA\/u_rq\/prod2_reg_ACOUT_UNCONNECTED\ \[1\] A (84912072, 80017928, 0, 0, 0, 907) B (84912994, 80017006, 0, 0, 0, 907) (T0 T1 TX TZ TB TC, ps)
+      \\NLW_u_core\/u_rA\/u_rq\/prod2_reg_ACOUT_UNCONNECTED\ \[11\] A (82937869, 81992131, 0, 0, 0, 887) B (82936973, 81993027, 0, 0, 0, 887) (T0 T1 TX TZ TB TC, ps)
+      \\NLW_u_core\/u_rA\/u_rq\/prod2_reg_ACOUT_UNCONNECTED\ \[3\] A (78457928, 86472072, 0, 0, 0, 899) B (78457076, 86472924, 0, 0, 0, 899) (T0 T1 TX TZ TB TC, ps)
+      \\NLW_u_core\/u_rA\/u_rq\/prod2_reg_ACOUT_UNCONNECTED\ \[5\] A (80522072, 84407928, 0, 0, 0, 887) B (80522918, 84407082, 0, 0, 0, 887) (T0 T1 TX TZ TB TC, ps)
+      \\NLW_u_core\/u_rA\/u_rq\/prod2_reg_ACOUT_UNCONNECTED\ \[7\] A (84782131, 80147869, 0, 0, 0, 895) B (84782974, 80147026, 0, 0, 0, 895) (T0 T1 TX TZ TB TC, ps)
+      \\NLW_u_core\/u_rA\/u_rq\/prod2_reg_ACOUT_UNCONNECTED\ \[10\] A (84417829, 80512171, 0, 0, 0, 875) B (84417151, 80512849, 0, 0, 0, 875) (T0 T1 TX TZ TB TC, ps)
+   img0_fc.saif    nets 6085 | total toggles A 397506 B 397506 | nets with another toggle count: 0 | with another T0/T1/TX/TZ/TB only: 0, of them connected 0
+VECPORT_RESULT: m1 VALID nets_with_changed_toggles=0

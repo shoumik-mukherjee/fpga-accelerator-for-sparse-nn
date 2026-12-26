@@ -1,0 +1,52 @@
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sat Dec 26 21:26:46 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## puts "RUNTCL: start"
+RUNTCL: start
+## run 2593.500 ns
+## set __all {}
+## foreach p {/* * /*/* */*} { if {![catch {get_scopes $p} s]} { foreach x $s { lappend __all $x } } }
+get_scopes: Time (s): cpu = 00:00:00 ; elapsed = 00:00:06 . Memory (MB): peak = 246.105 ; gain = 0.000
+get_scopes: Time (s): cpu = 00:00:01 ; elapsed = 00:00:07 . Memory (MB): peak = 246.105 ; gain = 0.000
+## catch {foreach x [get_scopes -r *] { lappend __all $x }}
+get_scopes: Time (s): cpu = 00:00:17 ; elapsed = 00:01:00 . Memory (MB): peak = 246.105 ; gain = 0.000
+## set __all [lsort -unique $__all]
+## set __dut ""
+## foreach x $__all { if {[string match -nocase {*dut} $x]} { set __dut $x; break } }
+## if {$__dut eq ""} { puts "RUNTCL: ERROR no dut scope"; quit }
+## catch {current_scope [string range $__dut 0 end-4]}
+## foreach p {PERIOD_PS LEN RST_CYC} { if {[catch {get_value -radix unsigned $p} v]} { set v "?" }; puts "PARAM $p $v" }
+PARAM PERIOD_PS 6000
+PARAM LEN 400
+PARAM RST_CYC 30
+## current_scope $__dut
+## set __every {}
+## catch {set __every [get_objects -r *]}
+## set __objs {}
+## foreach x $__every { if {![string match {*CY4TD_*} $x]} { lappend __objs $x } }
+## if {[llength $__objs] == [llength $__every]} { set __objs $__every }
+## catch { set __f [get_objects -r -filter {NAME !~ "*CY4TD_*"} *]; if {[llength $__f] == [llength $__objs]} { set __objs $__f } }
+## puts "RUNTCL: objects [llength $__every] saif [llength $__objs]"
+RUNTCL: objects 2334 saif 654
+## set __done_obj ""
+## foreach o $__objs { if {[string equal -nocase "$__dut/done" $o]} { set __done_obj $o; break } }
+## if {$__done_obj eq ""} { foreach o $__objs { if {[string match -nocase {*/done} $o]} { set __done_obj $o; break } } }
+## if {$__done_obj eq ""} { puts "RUNTCL: ERROR no done object"; quit }
+## open_saif "raw.saif"
+## log_saif $__objs
+## set __n 0
+## while {$__n < 800} {
+##     run 6.000 ns
+##     incr __n
+##     if {[string trim [get_value $__done_obj]] eq "1"} break
+## }

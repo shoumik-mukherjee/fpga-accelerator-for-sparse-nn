@@ -232,6 +232,11 @@ def tests(quick):
                   ok=r"BOARDC_RESULT: images=20 errs=0 ", bad=r"ERROR"))
     T.append(dict(name="board_stagec_uart", srcs=None, board=True, top="tb_board_stagec_uart", gens={}, rt=0,
                   ok=r"UARTC_RESULT: frames=20 runs=21 errs=0", bad=r"ERROR"))
+    # Job-overlap experiment: the same two board tests on basys3_exp (stagec_top_ov)
+    T.append(dict(name="board_exp", srcs=None, board=True, top="tb_board_exp", gens={}, rt=0,
+                  ok=r"BOARDC_RESULT: images=20 errs=0 ", bad=r"ERROR"))
+    T.append(dict(name="board_exp_uart", srcs=None, board=True, top="tb_board_exp_uart", gens={}, rt=0,
+                  ok=r"UARTC_RESULT: frames=20 runs=21 errs=0", bad=r"ERROR"))
     # Phase-4 benchmark scoreboard (GATED default changed per variant), 20 % duty
     for label, gated, hold in [("bench_base", 0, 0), ("bench_base_hold", 0, 1), ("bench_gated", 1, 0)]:
         T.append(dict(name=label, srcs=None, bench_gated=gated, top="tb_top",

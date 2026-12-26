@@ -1,0 +1,6 @@
+== fbase: FC layer, dense, image 0
+1. simulation: ['NN_RESULT: len=400 errs=0 skip_total=1268 run_cycles=408 period_ps=6000 done=1'] | timing violations 0, cells without SDF 0
+2. positive control: 424 of 424 wires monitored, 332 active, delays 482..2222 ps, pin transitions: {'with SDF delay': 50195, 'net changes arrived': 50195}
+3. activity with the delays (B) against the Phase 4 run without them (A)
+   raw.saif        nets 2766 | total toggles A 119217 B 119217 | nets with another toggle count: 0 | with another T0/T1/TX/TZ/TB only: 0, of them connected 0
+VECPORT_RESULT: fbase VALID nets_with_changed_toggles=0

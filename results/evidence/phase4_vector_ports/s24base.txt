@@ -1,0 +1,6 @@
+== s24base: FC layer, 2:4, image 0
+1. simulation: ['NN_RESULT: len=200 errs=0 skip_total=670 run_cycles=209 period_ps=6000 done=1'] | timing violations 0, cells without SDF 0
+2. positive control: 482 of 482 wires monitored, 384 active, delays 654..2749 ps, pin transitions: {'with SDF delay': 28335, 'net changes arrived': 28335}
+3. activity with the delays (B) against the Phase 4 run without them (A)
+   raw.saif        nets 2879 | total toggles A 70754 B 70754 | nets with another toggle count: 0 | with another T0/T1/TX/TZ/TB only: 0, of them connected 0
+VECPORT_RESULT: s24base VALID nets_with_changed_toggles=0
