@@ -52,7 +52,7 @@ One seed is only a first look; the rules are applied to three seeds further down
 
 - 2:4, seed 0: B is 0.95 points above A, C is 0.39 above B. Dense: +0.27 and +1.42.
 - The training set is three quarters doodles, the validation set half, so its accuracy is lower. Do not read that as "worse on seen images".
-- Accuracy jumps by up to about 1.5 points from one epoch to the next (`step2_epochs.png`, `step2_runs.log`), so single results are noisy.
+- Accuracy jumps between epochs (`step2_epochs.png`, `step2_runs.log`): up to 3.7 points early in C, still about 1 point near the end. Single results are noisy.
 - Accuracy per class: `step2_report_group1.log`. Best gain from A to C in 2:4: sun 83.2 -> 89.7%, smiley face 83.7 -> 88.4%.
 
 ![accuracy per epoch](step2_epochs.png)
