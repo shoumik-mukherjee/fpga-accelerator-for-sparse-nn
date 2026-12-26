@@ -144,4 +144,39 @@ Training grid `step3_train_grid.png`: **not yet checked by the user**.
 
 **Point for the user to decide:** the clean validation images are as dim as the training doodles, so they do not show the brightness problem at all. If bright
 dashboard drawings matter, the messy-trained W3 (clean 95.86%, messy 93.61%) looks like the better choice in spite of the rule. I did not change the rule or the result.
-<!-- NEXT -->
+
+## Step 7: a "not sure" output (`step3_unsure_W3.log`)
+Idea: if the best score is less than a limit above the second best, answer "not sure". Analysis only, nothing was built.
+Model: **plain W3, 2:4**, the network the rules recommend (messy training was not adopted). Mean of seeds 0, 1, 2, figures per 20,000 images.
+The gap is in logit units, so each model needs its own integer limit in hardware. "Stress" is the average of the 8 rule sets.
+
+| limit | clean: mistakes caught | clean: right answers rejected | clean: accuracy of answers given | stress: mistakes caught | stress: right answers rejected | stress: accuracy of answers given |
+|---|---|---|---|---|---|---|
+| 0.5 | 181 (24.1%) | 154 (0.8%) | 97.10% | 503 (15.6%) | 262 (1.6%) | 85.89% |
+| 1.0 | 330 (43.9%) | 345 (1.8%) | 97.82% | 923 (28.7%) | 568 (3.4%) | 87.60% |
+| 1.5 | 438 (58.4%) | 567 (2.9%) | 98.35% | 1266 (39.3%) | 907 (5.4%) | 89.05% |
+| 2.0 | 517 (68.8%) | 825 (4.3%) | 98.75% | 1564 (48.6%) | 1294 (7.7%) | 90.35% |
+| 3.0 | 629 (83.8%) | 1495 (7.8%) | 99.32% | 2021 (62.8%) | 2230 (13.3%) | 92.40% |
+
+Without a limit: clean 96.25% (751 wrong), stress 83.91% (3,218 wrong).
+
+- **On clean images it works well:** limit 1.0 catches 44% of the mistakes and rejects 1.8% of the right answers; limit 2.0 catches 69% and rejects 4.3%.
+- **On messy drawings it works much less well:** limit 1.0 catches 29%, limit 2.0 49%. 73% of the mistakes there are doodles called digits, and 60% of those
+  have a gap of 2.0 or more (`step3_unsure_check.log`), so "not sure" does not replace fixing the brightness problem.
+- The limits were not chosen or tuned on anything else; pick one on validation before any test-set run.
+
+![not sure, plain W3](step3_unsure.png)
+
+**Extra, not asked for: messy-trained W3** (`step3_unsure_W3_messy.log`). Without a limit: clean 95.86% (829 wrong), stress 93.61% (1,279 wrong).
+
+| limit | clean: mistakes caught | clean: right answers rejected | clean: accuracy of answers given | stress: mistakes caught | stress: right answers rejected | stress: accuracy of answers given |
+|---|---|---|---|---|---|---|
+| 0.5 | 200 (24.2%) | 157 (0.8%) | 96.80% | 316 (24.7%) | 253 (1.4%) | 95.05% |
+| 1.0 | 357 (43.1%) | 318 (1.7%) | 97.56% | 557 (43.5%) | 547 (2.9%) | 96.18% |
+| 1.5 | 469 (56.5%) | 535 (2.8%) | 98.10% | 744 (58.1%) | 895 (4.8%) | 97.08% |
+| 2.0 | 556 (67.1%) | 789 (4.1%) | 98.54% | 885 (69.2%) | 1298 (6.9%) | 97.79% |
+| 3.0 | 682 (82.2%) | 1392 (7.3%) | 99.18% | 1071 (83.7%) | 2286 (12.2%) | 98.75% |
+
+The messy-trained model is unsure when it is wrong more often: on the stress sets limit 1.0 catches 44% and limit 2.0 catches 69%, about as on clean images.
+
+![not sure, messy-trained W3](step3_unsure_messy.png)

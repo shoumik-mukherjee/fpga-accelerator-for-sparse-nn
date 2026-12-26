@@ -1,0 +1,15 @@
+2:4 model W3, mean of seeds 0 1 2: answers with a score gap below the limit become 'not sure' (gap in logit units)
+
+clean (clean): per 20,000 images 19249 right, 751 wrong = 96.25%
+  limit 0.5: mistakes caught   181 = 24.1% | right answers rejected   154 =  0.8% | 'not sure' in total  1.7% | accuracy of the answers given 97.10%
+  limit 1.0: mistakes caught   330 = 43.9% | right answers rejected   345 =  1.8% | 'not sure' in total  3.4% | accuracy of the answers given 97.82%
+  limit 1.5: mistakes caught   438 = 58.4% | right answers rejected   567 =  2.9% | 'not sure' in total  5.0% | accuracy of the answers given 98.35%
+  limit 2.0: mistakes caught   517 = 68.8% | right answers rejected   825 =  4.3% | 'not sure' in total  6.7% | accuracy of the answers given 98.75%
+  limit 3.0: mistakes caught   629 = 83.8% | right answers rejected  1495 =  7.8% | 'not sure' in total 10.6% | accuracy of the answers given 99.32%
+
+stress (thick 1.4, thick 2.0, slant, stretch, wobble, gaps, dots, bright): per 20,000 images 16782 right, 3218 wrong = 83.91%
+  limit 0.5: mistakes caught   503 = 15.6% | right answers rejected   262 =  1.6% | 'not sure' in total  3.8% | accuracy of the answers given 85.89%
+  limit 1.0: mistakes caught   923 = 28.7% | right answers rejected   568 =  3.4% | 'not sure' in total  7.5% | accuracy of the answers given 87.60%
+  limit 1.5: mistakes caught  1266 = 39.3% | right answers rejected   907 =  5.4% | 'not sure' in total 10.9% | accuracy of the answers given 89.05%
+  limit 2.0: mistakes caught  1564 = 48.6% | right answers rejected  1294 =  7.7% | 'not sure' in total 14.3% | accuracy of the answers given 90.35%
+  limit 3.0: mistakes caught  2021 = 62.8% | right answers rejected  2230 = 13.3% | 'not sure' in total 21.3% | accuracy of the answers given 92.40%
