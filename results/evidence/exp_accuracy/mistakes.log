@@ -1,0 +1,326 @@
+sha256 before  cdeee8402dca09dd80822e9cfc0a84e9295167f1002f90e7cd88982b96308ebb  data\cnn20_dense.pt
+sha256 before  2b18d66f66d45e2dd27b04adc077900bcdcdc0af281cfaaef4ef83563d50aee7  data\cnn20_24.pt
+test images 20000, training sample 20000, calibration 2000
+ink of the test images as the network gets them:
+  digits   stroke width p10/50/90 = 1.46 2.00 2.80 px | longest side p10/50/90 = 20 20 20 px
+  doodles  stroke width p10/50/90 = 0.84 1.00 1.36 px | longest side p10/50/90 = 18 19 20 px
+drawings per doodle file: house 135420 sun 133781 fish 134150 car 182764 star 137619 clock 120536 tree 144721 apple 144722 flower 144818 smiley face 124386
+dense: integer network == dashboard/data/model.js; integer-only accuracy 94.64% (18927 / 20000), expected 94.64%
+2:4: integer network == dashboard/data/model.js; integer-only accuracy 94.45% (18889 / 20000), expected 94.45%
+
+=== dense: accuracy per class, worst first (1073 mistakes: 183 digits, 890 doodles) ===
+  smiley face   78.80%  wrong  212 of 1000   (precision  97.16%, training sample  81.20%)
+  flower        83.30%  wrong  167 of 1000   (precision  94.02%, training sample  82.00%)
+  sun           88.80%  wrong  112 of 1000   (precision  95.59%, training sample  87.30%)
+  fish          91.60%  wrong   84 of 1000   (precision  91.51%, training sample  90.70%)
+  tree          91.70%  wrong   83 of 1000   (precision  90.61%, training sample  91.10%)
+  clock         94.70%  wrong   53 of 1000   (precision  85.78%, training sample  95.30%)
+  star          94.80%  wrong   52 of 1000   (precision  84.95%, training sample  94.10%)
+  apple         95.30%  wrong   47 of 1000   (precision  95.49%, training sample  94.70%)
+  house         95.40%  wrong   46 of 1000   (precision  97.05%, training sample  93.90%)
+  9             96.23%  wrong   38 of 1009   (precision  97.98%, training sample  96.22%)
+  car           96.60%  wrong   34 of 1000   (precision  89.36%, training sample  94.20%)
+  8             96.82%  wrong   31 of  974   (precision  94.11%, training sample  96.50%)
+  2             97.38%  wrong   27 of 1032   (precision  97.67%, training sample  95.16%)
+  6             97.81%  wrong   21 of  958   (precision  99.05%, training sample  98.82%)
+  4             98.47%  wrong   15 of  982   (precision  97.48%, training sample  98.16%)
+  7             98.54%  wrong   15 of 1028   (precision  97.40%, training sample  98.04%)
+  1             98.94%  wrong   12 of 1135   (precision  98.68%, training sample  98.14%)
+  5             99.10%  wrong    8 of  892   (precision  97.14%, training sample  98.96%)
+  3             99.11%  wrong    9 of 1010   (precision  97.66%, training sample  97.19%)
+  0             99.29%  wrong    7 of  980   (precision  96.72%, training sample  99.70%)
+--- dense: 10 most common mix-ups (true -> predicted)
+  smiley face  -> clock         128
+  flower       -> tree           66
+  sun          -> star           65
+  fish         -> car            40
+  flower       -> star           32
+  tree         -> flower         24
+  smiley face  -> car            22
+  fish         -> star           20
+  smiley face  -> fish           20
+  tree         -> star           19
+  together 436 = 40.6% of all mistakes
+--- dense: score gap 1st - 2nd choice, logit units
+  right answers 18927: p10/25/50/75/90 = 2.38 4.23 6.64 9.04 11.47 | close (< 1) 574 = 3.0% | middle 2167 = 11.4% | confident (>= 3) 16186 = 85.5%
+  wrong answers  1073: p10/25/50/75/90 = 0.15 0.41 1.01 1.94 3.03 | close (< 1) 532 = 49.6% | middle 430 = 40.1% | confident (>= 3) 111 = 10.3%
+  true class was the 2nd choice in 658 of 1073 mistakes = 61.3%; in the first 3: 76.7%
+--- dense: training sample (seen in training, not augmented) 94.07% vs test 94.64% | digits 97.69 / 98.17 | doodles 90.45 / 91.10
+
+=== 2:4: accuracy per class, worst first (1111 mistakes: 223 digits, 888 doodles) ===
+  smiley face   79.50%  wrong  205 of 1000   (precision  96.72%, training sample  80.90%)
+  flower        83.40%  wrong  166 of 1000   (precision  94.13%, training sample  82.30%)
+  sun           88.00%  wrong  120 of 1000   (precision  96.28%, training sample  87.60%)
+  tree          92.60%  wrong   74 of 1000   (precision  88.78%, training sample  90.80%)
+  fish          93.40%  wrong   66 of 1000   (precision  88.36%, training sample  92.40%)
+  house         93.80%  wrong   62 of 1000   (precision  97.51%, training sample  92.80%)
+  star          94.10%  wrong   59 of 1000   (precision  86.73%, training sample  93.30%)
+  apple         95.00%  wrong   50 of 1000   (precision  96.74%, training sample  94.70%)
+  clock         95.40%  wrong   46 of 1000   (precision  85.25%, training sample  96.00%)
+  car           96.00%  wrong   40 of 1000   (precision  90.40%, training sample  93.80%)
+  9             96.13%  wrong   39 of 1009   (precision  96.52%, training sample  96.22%)
+  8             96.71%  wrong   32 of  974   (precision  94.48%, training sample  95.23%)
+  4             97.15%  wrong   28 of  982   (precision  97.95%, training sample  97.65%)
+  7             97.37%  wrong   27 of 1028   (precision  97.18%, training sample  97.85%)
+  2             97.58%  wrong   25 of 1032   (precision  96.73%, training sample  95.46%)
+  6             97.91%  wrong   20 of  958   (precision  98.74%, training sample  98.82%)
+  5             98.21%  wrong   16 of  892   (precision  97.23%, training sample  97.91%)
+  3             98.51%  wrong   15 of 1010   (precision  96.79%, training sample  96.41%)
+  1             98.68%  wrong   15 of 1135   (precision  98.77%, training sample  97.96%)
+  0             99.39%  wrong    6 of  980   (precision  96.63%, training sample  99.50%)
+--- 2:4: 10 most common mix-ups (true -> predicted)
+  smiley face  -> clock         131
+  flower       -> tree           77
+  sun          -> star           65
+  fish         -> car            32
+  flower       -> star           24
+  smiley face  -> fish           23
+  tree         -> flower         22
+  car          -> fish           21
+  smiley face  -> car            18
+  star         -> fish           16
+  together 429 = 38.6% of all mistakes
+--- 2:4: score gap 1st - 2nd choice, logit units
+  right answers 18889: p10/25/50/75/90 = 2.31 4.09 6.34 8.54 10.80 | close (< 1) 594 = 3.1% | middle 2314 = 12.3% | confident (>= 3) 15981 = 84.6%
+  wrong answers  1111: p10/25/50/75/90 = 0.16 0.42 0.95 1.90 3.00 | close (< 1) 581 = 52.3% | middle 419 = 37.7% | confident (>= 3) 111 = 10.0%
+  true class was the 2nd choice in 681 of 1111 mistakes = 61.3%; in the first 3: 75.9%
+--- 2:4: training sample (seen in training, not augmented) 93.89% vs test 94.45% | digits 97.32 / 97.77 | doodles 90.46 / 91.12
+
+=== Both models ===
+  both wrong 886 (same wrong answer 797) | only dense wrong 187 | only 2:4 wrong 225 | at least one wrong 1298
+
+results/evidence/exp_accuracy/random40_dense.png  (tile: test index, true -> predicted, gap)
+   1: #16946 tree -> star  4.22
+   2: #18040 flower -> apple  0.65
+   3: #12368 fish -> tree  2.44
+   4: #10103 house -> tree  1.87
+   5: #17786 apple -> star  1.93
+   6: #17550 apple -> house  0.95
+   7: #18453 flower -> 8  0.42
+   8: #7928  1 -> 0  1.11
+   9: #17485 apple -> clock  0.27
+  10: #18622 flower -> tree  0.64
+  11: #3985  9 -> 4  0.16
+  12: #1192  9 -> 7  0.39
+  13: #17774 apple -> flower  0.63
+  14: #11154 sun -> star  0.04
+  15: #18831 flower -> 8  0.13
+  16: #9530  9 -> 8  1.38
+  17: #19773 smiley face -> clock  1.46
+  18: #19203 smiley face -> clock  6.12
+  19: #11582 sun -> star  1.46
+  20: #11728 sun -> 0  1.48
+  21: #3337  2 -> 7  1.09
+  22: #11587 sun -> 0  1.30
+  23: #14461 star -> 5  4.65
+  24: #12601 fish -> car  0.09
+  25: #19103 smiley face -> 0  0.72
+  26: #18226 flower -> tree  0.52
+  27: #14517 star -> sun  2.84
+  28: #12549 fish -> car  0.82
+  29: #19022 smiley face -> car  0.48
+  30: #15639 clock -> smiley face  0.25
+  31: #19429 smiley face -> 0  0.12
+  32: #18342 flower -> sun  0.20
+  33: #19104 smiley face -> clock  4.09
+  34: #4879  8 -> 6  4.98
+  35: #19544 smiley face -> clock  0.39
+  36: #12506 fish -> car  2.49
+  37: #10116 house -> star  3.91
+  38: #17337 apple -> fish  0.17
+  39: #9740  9 -> 7  0.08
+  40: #14621 star -> flower  1.00
+
+results/evidence/exp_accuracy/confident40_dense.png  (tile: test index, true -> predicted, gap)
+   1: #11692 sun -> star  9.17
+   2: #14852 star -> sun  8.62
+   3: #14802 star -> sun  7.68
+   4: #326   2 -> 1  7.37
+   5: #1014  6 -> 5  6.96
+   6: #16153 tree -> 7  6.60
+   7: #19765 smiley face -> car  6.42
+   8: #19203 smiley face -> clock  6.12
+   9: #2488  2 -> 4  5.72
+  10: #15103 clock -> car  5.61
+  11: #11472 sun -> star  5.49
+  12: #19003 smiley face -> clock  5.46
+  13: #19191 smiley face -> clock  5.35
+  14: #4176  2 -> 7  5.29
+  15: #17979 apple -> 1  5.27
+  16: #15516 clock -> flower  5.26
+  17: #18931 flower -> star  5.13
+  18: #19432 smiley face -> clock  5.10
+  19: #14710 star -> sun  5.06
+  20: #10881 house -> fish  5.05
+  21: #4879  8 -> 6  4.98
+  22: #18637 flower -> house  4.96
+  23: #19886 smiley face -> clock  4.96
+  24: #18917 flower -> tree  4.91
+  25: #19148 smiley face -> car  4.76
+  26: #1878  8 -> 3  4.72
+  27: #18701 flower -> tree  4.72
+  28: #19607 smiley face -> clock  4.71
+  29: #16534 tree -> flower  4.69
+  30: #16662 tree -> star  4.65
+  31: #14461 star -> 5  4.65
+  32: #12580 fish -> star  4.64
+  33: #15357 clock -> apple  4.62
+  34: #17970 apple -> sun  4.60
+  35: #15202 clock -> tree  4.54
+  36: #11213 sun -> star  4.48
+  37: #16256 tree -> flower  4.46
+  38: #11366 sun -> star  4.43
+  39: #19452 smiley face -> clock  4.39
+  40: #16729 tree -> sun  4.37
+
+results/evidence/exp_accuracy/worst3_dense.png  (tile: test index, true -> predicted, gap)
+   1: #19445 smiley face -> clock  0.14
+   2: #19410 smiley face -> clock  0.84
+   3: #19708 smiley face -> clock  0.06
+   4: #19323 smiley face -> clock  1.86
+   5: #19086 smiley face -> clock  3.61
+   6: #19264 smiley face -> fish  0.18
+   7: #19115 smiley face -> fish  0.24
+   8: #19412 smiley face -> clock  1.27
+   9: #19980 smiley face -> clock  0.05
+  10: #19694 smiley face -> clock  3.42
+  11: #18410 flower -> tree  1.81
+  12: #18339 flower -> tree  1.76
+  13: #18505 flower -> car  0.56
+  14: #18595 flower -> star  0.53
+  15: #18437 flower -> tree  0.41
+  16: #18323 flower -> star  1.28
+  17: #18479 flower -> 8  0.51
+  18: #18931 flower -> star  5.13
+  19: #18040 flower -> apple  0.65
+  20: #18750 flower -> star  3.03
+  21: #11504 sun -> star  0.02
+  22: #11719 sun -> star  0.13
+  23: #11340 sun -> clock  1.41
+  24: #11332 sun -> tree  0.68
+  25: #11986 sun -> star  0.33
+  26: #11692 sun -> star  9.17
+  27: #11826 sun -> star  2.58
+  28: #11659 sun -> tree  2.19
+  29: #11031 sun -> star  0.88
+  30: #11003 sun -> star  0.13
+
+results/evidence/exp_accuracy/random40_s24.png  (tile: test index, true -> predicted, gap)
+   1: #16626 tree -> star  2.01
+   2: #17629 apple -> tree  0.11
+   3: #11784 sun -> house  0.46
+   4: #7902  7 -> 9  0.79
+   5: #17368 apple -> 0  0.26
+   6: #17130 apple -> clock  0.07
+   7: #18310 flower -> tree  0.12
+   8: #5985  5 -> 8  2.64
+   9: #17043 apple -> star  0.45
+  10: #18482 flower -> tree  0.14
+  11: #3337  2 -> 7  0.26
+  12: #1033  8 -> 1  1.48
+  13: #19959 smiley face -> clock  0.29
+  14: #10410 house -> car  2.28
+  15: #18725 flower -> tree  0.95
+  16: #6166  9 -> 3  1.34
+  17: #19759 smiley face -> clock  0.35
+  18: #19154 smiley face -> clock  1.02
+  19: #11207 sun -> fish  0.79
+  20: #11344 sun -> smiley face  1.89
+  21: #2720  9 -> 4  1.05
+  22: #11209 sun -> tree  2.62
+  23: #13689 car -> fish  1.55
+  24: #11957 sun -> star  0.34
+  25: #19012 smiley face -> clock  1.45
+  26: #18114 flower -> tree  1.06
+  27: #13906 car -> house  0.30
+  28: #11910 sun -> fish  1.24
+  29: #18954 flower -> tree  0.17
+  30: #14972 star -> fish  1.06
+  31: #19401 smiley face -> 5  0.28
+  32: #18209 flower -> tree  0.48
+  33: #19050 smiley face -> clock  2.81
+  34: #4007  7 -> 3  1.66
+  35: #19514 smiley face -> apple  0.89
+  36: #11827 sun -> clock  1.23
+  37: #7915  7 -> 3  0.12
+  38: #16971 tree -> flower  0.38
+  39: #6576  7 -> 1  0.06
+  40: #13993 car -> fish  0.42
+
+results/evidence/exp_accuracy/confident40_s24.png  (tile: test index, true -> predicted, gap)
+   1: #14852 star -> sun  9.77
+   2: #11692 sun -> star  9.15
+   3: #16153 tree -> 7  6.73
+   4: #14802 star -> sun  6.52
+   5: #326   2 -> 1  6.09
+   6: #10283 house -> sun  5.70
+   7: #15103 clock -> car  5.65
+   8: #19432 smiley face -> clock  5.57
+   9: #19765 smiley face -> car  5.48
+  10: #18917 flower -> tree  5.41
+  11: #16534 tree -> flower  5.40
+  12: #15516 clock -> flower  5.37
+  13: #10881 house -> fish  5.33
+  14: #19886 smiley face -> clock  5.07
+  15: #11366 sun -> star  5.03
+  16: #4879  8 -> 6  4.99
+  17: #2488  2 -> 4  4.97
+  18: #18764 flower -> tree  4.96
+  19: #11239 sun -> tree  4.93
+  20: #19148 smiley face -> car  4.91
+  21: #16256 tree -> flower  4.89
+  22: #11870 sun -> star  4.88
+  23: #18701 flower -> tree  4.87
+  24: #16729 tree -> sun  4.77
+  25: #19086 smiley face -> clock  4.70
+  26: #19203 smiley face -> clock  4.64
+  27: #18131 flower -> 8  4.58
+  28: #3520  6 -> 4  4.55
+  29: #15202 clock -> tree  4.53
+  30: #11787 sun -> star  4.47
+  31: #11213 sun -> star  4.41
+  32: #19096 smiley face -> clock  4.40
+  33: #17979 apple -> 1  4.39
+  34: #19003 smiley face -> clock  4.36
+  35: #18931 flower -> star  4.35
+  36: #3850  9 -> 4  4.33
+  37: #1014  6 -> 5  4.32
+  38: #19465 smiley face -> clock  4.30
+  39: #10639 house -> fish  4.27
+  40: #19191 smiley face -> clock  4.22
+
+results/evidence/exp_accuracy/worst3_s24.png  (tile: test index, true -> predicted, gap)
+   1: #19444 smiley face -> clock  3.07
+   2: #19412 smiley face -> clock  3.66
+   3: #19704 smiley face -> car  1.66
+   4: #19339 smiley face -> clock  2.80
+   5: #19096 smiley face -> clock  4.40
+   6: #19266 smiley face -> clock  0.24
+   7: #19118 smiley face -> clock  2.31
+   8: #19419 smiley face -> clock  0.18
+   9: #19977 smiley face -> car  0.99
+  10: #19681 smiley face -> tree  1.83
+  11: #18390 flower -> tree  0.63
+  12: #18329 flower -> 8  0.29
+  13: #18480 flower -> apple  0.08
+  14: #18595 flower -> tree  0.08
+  15: #18404 flower -> tree  0.56
+  16: #18318 flower -> 8  1.65
+  17: #18469 flower -> 8  1.56
+  18: #18927 flower -> star  1.98
+  19: #18040 flower -> clock  0.46
+  20: #18761 flower -> tree  2.69
+  21: #11523 sun -> fish  2.60
+  22: #11761 sun -> star  0.19
+  23: #11340 sun -> clock  0.08
+  24: #11317 sun -> car  0.91
+  25: #11986 sun -> star  0.69
+  26: #11728 sun -> 0  0.77
+  27: #11837 sun -> car  1.13
+  28: #11722 sun -> star  0.54
+  29: #11028 sun -> tree  0.70
+  30: #11003 sun -> smiley face  0.18
+
+sha256 after   cdeee8402dca09dd80822e9cfc0a84e9295167f1002f90e7cd88982b96308ebb  data\cnn20_dense.pt  unchanged
+sha256 after   2b18d66f66d45e2dd27b04adc077900bcdcdc0af281cfaaef4ef83563d50aee7  data\cnn20_24.pt  unchanged
+run time 64 s
