@@ -33,7 +33,11 @@ Tests
 Numbers and docs
 - Each number has exactly one CLAUDE.md label, and the cited file:line really contains it. Open the file and check.
 - Dense and 2:4 are compared under the same conditions (clock modelling, windows, images).
-- "SDF sign-off" or "glitch-aware" claims: `results/evidence/phase4_audit.md` shows those simulations skipped all cell delays. Flag new text that repeats the claim without that limit.
+- "SDF sign-off" or "glitch-aware" claims:
+  - Accept "SDF sign-off" only for runs made by the gated scripts (`scripts/signoff_nn24_sdf.tcl`, or another script that calls `scripts/check_sdf_delays.py` and stops on failure), with an `SDF_GATE: PASS` line for every simulation cited. "SDF backannotation was successful" is never proof.
+  - Still flag every older run (`signoff_nn24.tcl`, `signoff_nn24_mc.tcl`, `power_stagec.tcl`, `power_stagec_mc.tcl`, `power_phase4.tcl`), its energy figures and its "glitch-aware" wording: they skipped all cell delays (`results/evidence/phase4_audit.md`).
+  - Even for gated runs, flag "all delays applied", "full timing proof" or "setup/hold proven by simulation": xsim ignores wire delays into clocked cells (including clock wires) and does not follow the CARRY4 values; setup and hold come from static timing. See `results/evidence/phase4_sdf_fix.md`.
+  - Flag new scripts that use `xelab -sdfmax` together with `-generic_top`, and new scripts that run SDF timing simulations without `-pulse_e 0 -pulse_int_e 0`. Exception: the deliberate negative test (`selftest`) in `scripts/signoff_nn24_sdf.tcl`.
 
 ## Reporting bar
 Before reporting a finding, trace the concrete inputs or cycle sequence that make it fail. Mark it "unconfirmed" if you could not. Skip style and naming. If nothing is wrong, say so; do not invent findings.

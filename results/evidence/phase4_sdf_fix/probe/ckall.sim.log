@@ -1,0 +1,36 @@
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sat Dec 26 11:41:36 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {v.tcl}
+Time resolution is 1 ps
+source v.tcl
+## puts "TOPS [get_scopes /*]"
+TOPS /tb_nn24 /glbl
+## set t ""
+## foreach x [get_scopes /*] {if {[string match *tb_nn24* $x]} {set t $x}}
+## puts "T=$t"
+T=/tb_nn24
+## set o [get_objects -r $t/*]
+## puts "NOBJ [llength $o]"
+NOBJ 733
+## open_vcd w.vcd
+## log_vcd $o
+INFO: HDL object /tb_nn24/wmem is an unpacked array. VCD does not support unpacked array type according to IEEE LRM 1800-2009, section21.7.5.
+INFO: HDL object /tb_nn24/imem is an unpacked array. VCD does not support unpacked array type according to IEEE LRM 1800-2009, section21.7.5.
+INFO: HDL object /tb_nn24/amem is an unpacked array. VCD does not support unpacked array type according to IEEE LRM 1800-2009, section21.7.5.
+INFO: HDL object /tb_nn24/emem is an unpacked array. VCD does not support unpacked array type according to IEEE LRM 1800-2009, section21.7.5.
+## run 9000 ns
+NN_RESULT: len=200 errs=0 skip_total=670 run_cycles=209 period_ps=6000 done=1
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:06 . Memory (MB): peak = 229.695 ; gain = 0.000
+## close_vcd
+## puts "OBJS [lrange $o 0 3] ... [lrange $o 3000 3006]"
+OBJS /tb_nn24/dut/\FSM_sequential_state[0]_i_1_n_0  /tb_nn24/dut/\FSM_sequential_state[0]_i_2_n_0  /tb_nn24/dut/\FSM_sequential_state[1]_i_1_n_0  /tb_nn24/dut/\FSM_sequential_state[2]_i_1_n_0  ... 
+## quit
+INFO: [Common 17-206] Exiting xsim at Sat Dec 26 11:41:45 2026...

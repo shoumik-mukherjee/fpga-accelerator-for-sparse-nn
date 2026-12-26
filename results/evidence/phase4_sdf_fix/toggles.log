@@ -1,0 +1,11 @@
+Toggle counts (TC) in the SAIF window, all nets. old = SDF run without cell delays (Phase 3), new = gated SDF run, zero = zero delay
+fbase img0 entries=2766 old=119476 new=118735 zero=113735 new/old=-0.62% above_zero_old=+5.05% above_zero_new=+4.40% nets_changed=89
+fbase img1 entries=2766 old=124546 new=123892 zero=118847 new/old=-0.53% above_zero_old=+4.80% above_zero_new=+4.24% nets_changed=88
+fbase img2 entries=2766 old=117663 new=116774 zero=111664 new/old=-0.76% above_zero_old=+5.37% above_zero_new=+4.58% nets_changed=89
+fbase img3 entries=2766 old=124216 new=123465 zero=118584 new/old=-0.60% above_zero_old=+4.75% above_zero_new=+4.12% nets_changed=88
+fbase img4 entries=2766 old=121852 new=121160 zero=116252 new/old=-0.57% above_zero_old=+4.82% above_zero_new=+4.22% nets_changed=89
+s24base img0 entries=2879 old=71156 new=70601 zero=68649 new/old=-0.78% above_zero_old=+3.65% above_zero_new=+2.84% nets_changed=77
+s24base img1 entries=2879 old=71163 new=70631 zero=68778 new/old=-0.75% above_zero_old=+3.47% above_zero_new=+2.69% nets_changed=76
+s24base img2 entries=2879 old=70857 new=70219 zero=68227 new/old=-0.90% above_zero_old=+3.85% above_zero_new=+2.92% nets_changed=75
+s24base img3 entries=2879 old=71675 new=71126 zero=69268 new/old=-0.77% above_zero_old=+3.47% above_zero_new=+2.68% nets_changed=75
+s24base img4 entries=2879 old=70905 new=70385 zero=68527 new/old=-0.73% above_zero_old=+3.47% above_zero_new=+2.71% nets_changed=76

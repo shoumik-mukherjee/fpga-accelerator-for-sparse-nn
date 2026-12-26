@@ -1,0 +1,4 @@
+s24base img0: first switching times (ps) after 2.6 us of u_core/u_stream/grp_r_reg for three SDF files. Clock-wire delay at the flip-flop C pins:
+B_annot  original SDF, 1673..1730 ps          [2625436, 2637399, 2637436, 2649436, 2661399, 2661436, 2673436, 2685399]
+ckall    all 417 flip-flops set to 4000 ps    [2625436, 2637399, 2637436, 2649436, 2661399, 2661436, 2673436, 2685399]
+ckone    one flip-flop set to 4000 ps         [2625436, 2637399, 2637436, 2649436, 2661399, 2661436, 2673436, 2685399]

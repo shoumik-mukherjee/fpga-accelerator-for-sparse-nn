@@ -1,0 +1,7 @@
+-sdfmax "/tb_nn24/dut=s24base_timesim.sdf"
+-debug typical
+-transport_int_delays -pulse_r 0 -pulse_int_r 0
+-L simprims_ver
+-L secureip
+tb_nn24 glbl
+-s snap

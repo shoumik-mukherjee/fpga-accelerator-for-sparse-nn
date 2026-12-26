@@ -1,0 +1,79 @@
+==== SDF delay gate selftest_oldsetup ====
+   netlist  D:\Shoumik\wt-phase4\build\sdf_fix\fc\signoff\s24base_oldsetup.v
+   sdf      D:\Shoumik\wt-phase4\build\sdf_fix\fc\signoff\s24base_oldsetup.sdf
+   vcd      w.vcd
+   elab     elab.log
+   sim      vcd.log
+   t0       192000 ps
+A. Elaboration log
+      604 x WARNING [XSIM 43-3477]   first: WARNING: [XSIM 43-3477] Unable to find hierarchical path /tb_nn24/dut/FSM_sequential_state[0]_i_1 in the HDL hierarchy, annotation will be skipped.
+   XSIM 43-3452 'SDF backannotation was successful': present (not used as proof)
+   ** FAIL: elab log: 604 skipped SDF annotations (XSIM 43-3477)
+B. Cells in the SDF against cells in the netlist (top module accel24_top)
+   BUFG       SDF     1   netlist     1
+   CARRY4     SDF    64   netlist    64
+   DSP48E1    SDF     8   netlist     8
+   FDRE       SDF   417   netlist   417
+   LUT1       SDF     8   netlist     8
+   LUT2       SDF    10   netlist    10
+   LUT3       SDF    13   netlist    13
+   LUT4       SDF    16   netlist    16
+   LUT5       SDF    19   netlist    19
+   LUT6       SDF    38   netlist    38
+   RAMB18E1   SDF     9   netlist     9
+   RAMB36E1   SDF     1   netlist     1
+   total      SDF   604   netlist   604   (constants GND/VCC in the netlist: 0)
+C. Delay of every output transition after t0 (net to net, SDF MAX column, tolerance 1 ps)
+   type        cells  active  transitions      exact  bus_early  wire_drop  unexplained
+   BUFG            1       1         1640          0          0          0         1640
+   DSP48E1         8       8         5985          0          0          0         5985
+   FDRE          417     186         9826          0          0          0         9826
+   LUT1            8       8          670          0          0          0          670
+   LUT2           10      10          516          0          0          0          516
+   LUT3           13      12          594          0          0          0          594
+   LUT4           16      16         1143          0          0          0         1143
+   LUT5           19      18          905          0         62          0          843
+   LUT6           38      38         1522          0          3          0         1519
+   RAMB18E1        9       9         5473          0          0          0         5473
+   RAMB36E1        1       1         6092          0          0          0         6092
+   without BUFG: 32726 transitions, largest bus_early 53 ps, wire_drop in 0 cells
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 2596500 ps, observed 0 ps after I5, SDF 124
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 2601983 ps, observed 883 ps after I0, SDF 1008
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 2607682 ps, no input transition fits
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 3825550 ps, observed 450 ps after I4, SDF 575
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 3831550 ps, no input transition fits
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 3831682 ps, no input transition fits
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 3832362 ps, no input transition fits
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 3832536 ps, no input transition fits
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 3844536 ps, observed 811 ps after I3, SDF 936
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 3849983 ps, observed 883 ps after I0, SDF 1008
+   ** FAIL: 34301 transitions do not match the SDF delays
+   CARRY4 (INFORMATION ONLY, not part of the result): 2777 transitions, 0 match the SDF, 2777 do not.
+   xsim does not use the per-bit CARRY4 delays, so CARRY4 delays are NOT verified. Most common, one input edge:
+         501 x S[0]->O[0] SDF 252 observed 0 ps
+         253 x S[0]->O[1] SDF 427 observed 0 ps
+         169 x S[0]->O[0] SDF 247 observed 0 ps
+         127 x S[1]->O[1] SDF 895 observed 0 ps
+         125 x S[0]->O[2] SDF 544 observed 0 ps
+          85 x S[0]->O[1] SDF 424 observed 0 ps
+D. Strict sample: cells with a scalar output net that switch after t0 (delays in ps, LUT: wire + cell)
+   flip-flops: 0 of 84 all exact, 0 different SDF clock-to-Q values: 
+   LUTs:       0 of 74 all exact, types: 
+   type   instance                                             pin: SDF / observed             trans  exact
+   ** FAIL: strict sample: 0 exact flip-flops with 0 delay values (need 5 and 3)
+   ** FAIL: strict sample: 0 exact LUTs of 0 types (need 5 and 3)
+   ** FAIL: 84 scalar-output flip-flops are not exact, first u_core/u_pe/g_pe[0].u_mac/clr1_reg
+E. Timing violations in the simulation log
+   total 0: 0 up to t0 (reported only), 0 after t0
+   (VCD ends at 5112000 ps)
+F. X and Z on the nets of dut
+   net bits X or Z at t0: 0
+   net bits going to X or Z after t0: 0
+   net bits X or Z at t0 and still at the end: 0
+   excluded, X or Z on unconnected outputs (NLW_*_UNCONNECTED): 32 bits
+G. What this gate does NOT prove
+   xsim 2026.1 ignores the wire delays that end at clocked cells: 445 at clock pins (1604 to 1730 ps), 1548 at other pins.
+   So clock skew and the last wire of every register path are missing in the simulation, and an empty list
+   of timing violations is not a setup or hold proof. Setup at 6 ns is proven by static timing, not by this
+   simulation. CARRY4 delays are not verified. bus_early and wire_drop are known xsim deviations, counted in C.
+SDF_GATE: FAIL elab log: 604 skipped SDF annotations (XSIM 43-3477); 34301 transitions do not match the SDF delays; strict sample: 0 exact flip-flops with 0 delay values (need 5 and 3); strict sample: 0 exact LUTs of 0 types (need 5 and 3); 84 scalar-output flip-flops are not exact, first u_core/u_pe/g_pe[0].u_mac/clr1_reg

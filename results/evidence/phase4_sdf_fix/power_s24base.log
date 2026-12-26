@@ -1,0 +1,1031 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 01-oct-2027.
+#-----------------------------------------------------------
+# Vivado v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Sat Dec 26 12:44:31 2026
+# Process ID         : 20476
+# Current directory  : D:/Shoumik/wt-phase4
+# Command line       : vivado.exe -mode batch -nojournal -log build/sdf_fix/fc/power_s24base.log -source scripts/signoff_nn24_sdf.tcl -tclargs power s24base
+# Log file           : D:/Shoumik/wt-phase4/build/sdf_fix/fc/power_s24base.log
+# Journal file       : 
+# Running On         : LAPTOP-VM089JVN
+# Platform           : Windows 11
+# Operating System   : 26300
+# Processor Detail   : Intel(R) Core(TM) Ultra 5 125H
+# CPU Frequency      : 2995 MHz
+# CPU Physical cores : 14
+# CPU Logical cores  : 18
+# Host memory        : 16766 MB
+# Swap memory        : 8053 MB
+# Total Virtual      : 24819 MB
+# Available Virtual  : 5559 MB
+#-----------------------------------------------------------
+source scripts/signoff_nn24_sdf.tcl
+# set in_dir   build/sdf_fix/fc
+# set len      400
+# set imgs     {0 1 2 3 4}
+# set ref_ns   10.0
+# set sim_ns   6.0                   
+# set mar_ns   5.0                   
+# set ana_ns   0.6                   
+# set comp     10                    
+# set scale    [expr {$ana_ns / $ref_ns}]
+# set rst_cyc  30                    
+# set tj_c     40.0
+# set comps    {Dyn Clocks Logic Signals BRAM DSP}
+# set designs {
+#     {fbase    pbase    tb_nn    {wfull.mem:w.mem dfull.mem:d.mem expfull.mem:exp.mem}}
+#     {s24base  s24base  tb_nn24  {w24.mem idx24.mem d.mem exp24.mem}}
+# }
+# set selftest 0
+# set only {}                        
+# set mode full                      
+# set pdesign ""
+# if {$argv eq "selftest"} {
+#     set selftest 1
+# } elseif {[llength $argv] == 3 && [lindex $argv 0] eq "only"} {
+#     set only [lrange $argv 1 2]
+#     if {[lsearch -exact -index 0 $designs [lindex $only 0]] < 0 || [lindex $only 1] ni $imgs} {
+#         error "only <design> <img>: design is fbase or s24base, img is one of $imgs"
+#     }
+# } elseif {[llength $argv] == 2 && [lindex $argv 0] eq "power"} {
+#     set mode power
+#     set pdesign [lindex $argv 1]
+#     if {[lsearch -exact -index 0 $designs $pdesign] < 0} { error "power <design>: design is fbase or s24base" }
+# } elseif {$argv eq "summary"} {
+#     set mode summary
+# } elseif {[llength $argv]} {
+#     error "unknown arguments '$argv' (use: selftest | only <design> <img> | power <design> | summary)"
+# }
+# if {$::tcl_platform(platform) ne "windows"} { error "this script writes .bat files and runs on Windows only" }
+# set root [file normalize [pwd]]
+# for {set i 0} {$i < 5 && ![file exists $root/rtl_nn/accel24_top.v]} {incr i} { set root [file dirname $root] }
+# if {![file exists $root/rtl_nn/accel24_top.v]} { error "project root not found from [pwd]" }
+# cd $root
+# set IN   [file normalize $root/$in_dir]
+# set SO   $IN/signoff
+# set GATE [file normalize $root/scripts/check_sdf_delays.py]
+# set PY   "D:/Shoumik/fpga-accelerator-for-sparse-nn/.venv/Scripts/python.exe"
+# if {[info exists ::env(PYTHON_EXE)] && $::env(PYTHON_EXE) ne ""} { set PY $::env(PYTHON_EXE) }
+# foreach f [list $PY $GATE] { if {![file exists $f]} { error "missing $f" } }
+# file mkdir $SO
+# proc nat {p} { return [file nativename [file normalize $p]] }
+# proc read_file {p} { if {![file exists $p]} { return "" }; set fh [open $p r]; set t [read $fh]; close $fh; return $t }
+# proc tail_of {p n} { return [join [lrange [split [read_file $p] "\n"] end-$n end] "\n"] }
+# proc tool_path {name} {
+#     if {[info exists ::env(XILINX_VIVADO)]} {
+#         set p [file join $::env(XILINX_VIVADO) bin ${name}.bat]
+#         if {[file exists $p]} { return [nat $p] }
+#     }
+#     return ${name}.bat
+# }
+# proc saif_div {s f} {
+#     set out ""; set pos 0
+#     while {[regexp -start $pos -indices {\((?:T0|T1|TX|TZ|TB|DURATION) +(\d+)\)} $s -> n]} {
+#         lassign $n a b
+#         append out [string range $s $pos [expr {$a - 1}]] [expr {[string range $s $a $b] / $f}]
+#         set pos [expr {$b + 1}]
+#     }
+#     append out [string range $s $pos end]
+#     return $out
+# }
+# proc saif_fix {s} {
+#     regsub -all {(INSTANCE\s+[^\s\\]+)\\\([^)]*\)} $s {\1} s
+#     regsub -all {\(\\\\(\S+?)\\ (\\\[[0-9]+\\\])?(\s+\(T0 )} $s {(\1\2\3} s
+#     return $s
+# }
+# set RUNTPL {
+# puts "RUNTCL: start"
+# run @OPEN@ ns
+# set __all {}
+# foreach p {/* * /*/* */*} { if {![catch {get_scopes $p} s]} { foreach x $s { lappend __all $x } } }
+# catch {foreach x [get_scopes -r *] { lappend __all $x }}
+# set __all [lsort -unique $__all]
+# set __dut ""
+# foreach x $__all { if {[string match -nocase {*dut} $x]} { set __dut $x; break } }
+# if {$__dut eq ""} { puts "RUNTCL: ERROR no dut scope"; quit }
+# current_scope $__dut
+# set __objs {}
+# catch {set __objs [get_objects -r *]}
+# set __done_obj ""
+# foreach o $__objs { if {[string equal -nocase "$__dut/done" $o]} { set __done_obj $o; break } }
+# if {$__done_obj eq ""} { foreach o $__objs { if {[string match -nocase {*/done} $o]} { set __done_obj $o; break } } }
+# if {$__done_obj eq ""} { puts "RUNTCL: ERROR no done object"; quit }
+# open_saif "@SAIF@"
+# log_saif $__objs
+# set __n 0
+# while {$__n < @MAXN@} {
+#     run @STEP@ ns
+#     incr __n
+#     if {[string trim [get_value $__done_obj]] eq "1"} break
+# }
+# puts "RUNTCL: window_cycles=$__n"
+# close_saif
+# run 300 ns
+# puts "RUNTCL: done"
+# quit
+# }
+# set VCDTPL {
+# set __t ""
+# foreach x [get_scopes /*] { if {[string match *@TB@* $x]} { set __t $x } }
+# if {$__t eq ""} { puts "VCDTCL: ERROR no testbench scope"; quit }
+# open_vcd w.vcd
+# log_vcd [get_objects -r $__t/*]
+# run @NS@ ns
+# close_vcd
+# puts "VCDTCL: done"
+# quit
+# }
+# proc write_timesim {v sdf rt anno} {
+#     write_sdf -mode timesim -rename_top $rt -force $sdf
+#     if {$anno} {
+#         write_verilog -mode timesim -sdf_anno true -sdf_file $sdf -rename_top $rt -force $v
+#     } else {
+#         write_verilog -mode timesim -sdf_anno false -rename_top $rt -force $v
+#     }
+#     set found [regexp {\$sdf_annotate\s*\(} [read_file $v]]
+#     if {$found != $anno} { error "$v: \$sdf_annotate [expr {$found ? {found} : {missing}}], expected the opposite" }
+# }
+# proc nn_result {log} {
+#     if {![regexp {NN_RESULT: len=\d+ errs=(\d+) skip_total=\d+ run_cycles=(\d+) period_ps=\d+ done=(\d)} \
+#             [read_file $log] -> e rc dn]} { return {} }
+#     return [list $e $rc $dn]
+# }
+# proc run_sim {tag kind net sdf tbmod mems img period_ns} {
+#     global IN SO GATE PY root len rst_cyc sim_ns comp RUNTPL VCDTPL ELS
+#     set t_start [clock seconds]
+#     set ELS($tag) 0                ;# early returns below must leave a value for must_pass
+#     set sdir [file normalize $SO/sim_$tag]
+#     file delete -force $sdir
+#     file mkdir $sdir
+#     set src $IN/cnn/img$img
+#     foreach f $mems {
+#         lassign [split $f :] fs fd
+#         if {$fd eq ""} { set fd $fs }
+#         if {![file exists $src/$fs]} { return [list 0 "missing $src/$fs" 0 "" ""] }
+#         file copy -force $src/$fs $sdir/$fd
+#     }
+#     set tb   [file normalize $root/tb/${tbmod}.v]
+#     set glbl [file normalize [file join $::env(XILINX_VIVADO) data verilog src glbl.v]]
+#     set saif $sdir/raw.saif
+#     set pps  [expr {int(round($period_ns * 1000))}]
+#     set fh [open $sdir/run.tcl w]
+#     puts $fh [string map [list @OPEN@ [format %.3f [expr {($rst_cyc + $len + 2) * $period_ns}]] \
+#                                @STEP@ [format %.3f $period_ns] @SAIF@ $saif @MAXN@ [expr {$len + 400}]] $RUNTPL]
+#     close $fh
+#     set fh [open $sdir/vcd.tcl w]
+#     puts $fh [string map [list @TB@ $tbmod @NS@ [format %.3f [expr {($rst_cyc + $len + 2 + 420) * $period_ns}]]] $VCDTPL]
+#     close $fh
+#     # xelab.bat splits unquoted arguments at '=', so every NAME=value stays in quotes
+#     set gens "-generic_top \"PERIOD_PS=$pps\" -generic_top \"LEN=$len\" -generic_top \"RST_CYC=$rst_cyc\""
+#     switch -- $kind {
+#         timesim { set opts "--maxdelay -L simprims_ver -L secureip -transport_int_delays -pulse_r 0 -pulse_int_r 0 -pulse_e 0 -pulse_int_e 0" }
+#         oldsdf  { set opts "-L simprims_ver -L secureip -transport_int_delays -pulse_r 0 -pulse_int_r 0 -sdfmax \"/$tbmod/dut=[nat $sdf]\"" }
+#         funcsim { set opts "-L unisims_ver -L secureip" }
+#         default { error "unknown simulation kind $kind" }
+#     }
+#     set xsim "\"[tool_path xsim]\" snap -onerror quit -onfinish quit"
+#     set steps [list \
+#         [list 11 compile.log "\"[tool_path xvlog]\" \"[nat $net]\" \"[nat $tb]\" \"[nat $glbl]\""] \
+#         [list 12 elab.log    "\"[tool_path xelab]\" -debug typical $opts $gens $tbmod glbl -s snap"] \
+#         [list 13 sim.log     "$xsim -tclbatch run.tcl -log xsim_saif.log"]]
+#     if {$kind ne "funcsim"} {
+#         lappend steps [list 14 vcd.log "$xsim -tclbatch vcd.tcl -log xsim_vcd.log"]
+#         set t0 [expr {($rst_cyc + 2) * $pps}]
+#         lappend steps [list 15 gate.log "\"[nat $PY]\" \"[nat $GATE]\" --netlist \"[nat $net]\" --sdf \"[nat $sdf]\" --vcd w.vcd --elab elab.log --sim vcd.log --t0 $t0 --label $tag --report gate_report.txt"]
+#     }
+#     set wrap $sdir/run.bat
+#     set fh [open $wrap w]; fconfigure $fh -translation crlf
+#     puts $fh "@echo off"
+#     puts $fh "cd /d \"[nat $sdir]\""
+#     foreach s $steps {
+#         lassign $s c log cmd
+#         if {$c == 15} {
+#             # Vivado sets these for its own Python; they break any other Python
+#             puts $fh "set PYTHONHOME="
+#             puts $fh "set PYTHONPATH="
+#         }
+#         puts $fh "call $cmd < nul > $log 2>&1"
+#         puts $fh "if %errorlevel% neq 0 exit /b $c"      ;# "if errorlevel 1" misses negative codes
+#         if {$c == 14} {
+#             # the gate only sees a VCD that was closed; /b skips the command echo, which starts with "## "
+#             puts $fh "\"%SystemRoot%\\System32\\findstr.exe\" /b /c:\"VCDTCL: done\" $log > nul"
+#             puts $fh "if %errorlevel% neq 0 exit /b $c"
+#         }
+#     }
+#     puts $fh "exit /b 0"
+#     close $fh
+#     set rc 0
+#     if {[catch {exec cmd /c [nat $wrap]} out opt]} {
+#         set ec [dict get $opt -errorcode]
+#         set rc [expr {[lindex $ec 0] eq "CHILDSTATUS" ? [lindex $ec 2] : -1}]
+#     }
+#     set ELS($tag) [expr {[clock seconds] - $t_start}]
+# 
+#     # a gate FAIL (15) is judged below; every other non-zero code is a failed tool
+#     if {$rc != 0 && $rc != 15} {
+#         set log run.bat
+#         foreach s $steps { if {[lindex $s 0] == $rc} { set log [lindex $s 1] } }
+#         puts "---- $tag FAILED (code $rc): $out"
+#         puts "---- tail of $sdir/$log ----\n[tail_of $sdir/$log 30]"
+#         return [list 0 "simulation flow failed (see $sdir/$log)" 0 "" ""]
+#     }
+#     set gate ""
+#     if {$kind ne "funcsim"} {
+#         regexp -line {^SDF_GATE: .*$} [read_file $sdir/gate.log] gate
+#         if {$rc == 15 || ![string match "SDF_GATE: PASS*" $gate]} {
+#             puts "---- $tag: gate report ----\n[read_file $sdir/gate.log]"
+#             if {$gate eq ""} { set gate "SDF_GATE: no result (see $sdir/gate.log)" }
+#             return [list 0 $gate 0 "" $gate]
+#         }
+#     }
+#     foreach log [expr {$kind eq "funcsim" ? {sim.log} : {sim.log vcd.log}}] {
+#         set r [nn_result $sdir/$log]
+#         if {$r eq {}} {
+#             puts "---- tail of $sdir/$log ----\n[tail_of $sdir/$log 25]"
+#             return [list 0 "no NN_RESULT in $sdir/$log" 0 "" $gate]
+#         }
+#         lassign $r e cyc dn
+#         if {$e != 0 || $dn != 1} { return [list 0 "MISMATCH in $log: errs=$e run_cycles=$cyc done=$dn" 0 "" $gate] }
+#     }
+#     set wc 0; regexp {window_cycles=(\d+)} [read_file $sdir/sim.log] -> wc
+#     set msg "errs=$e run_cycles=$cyc window=$wc done=$dn"
+#     if {$wc == 0 || ![file exists $saif]} { return [list 0 "$msg, but no SAIF window" $wc "" $gate] }
+#     if {$period_ns != $sim_ns} { return [list 1 $msg $wc "" $gate] }
+#     # repair names, compress time 10x for the 0.6 ns analysis
+#     set fh [open $saif r]; fconfigure $fh -translation binary; set s [read $fh]; close $fh
+#     set s [saif_div [saif_fix $s] $comp]
+#     set ps $SO/${tag}.saif
+#     set fh [open $ps w]; fconfigure $fh -translation binary; puts -nonewline $fh $s; close $fh
+#     return [list 1 $msg $wc $ps $gate]
+# }
+# array set ELS {}
+# array set ELP {}
+# foreach d $designs {
+#     set f $IN/impl_[lindex $d 1].dcp
+#     if {![file exists $f]} { error "missing $f" }
+# }
+# if {$selftest} {
+#     lassign [lindex $designs 1] name impl tbmod mems
+#     puts "== SELFTEST: $name img0 with the old setup (-sdf_anno false, -sdfmax, no pulse_e options); the gate must FAIL"
+#     set v $SO/${name}_oldsetup.v; set sdf $SO/${name}_oldsetup.sdf
+#     open_checkpoint $IN/impl_${impl}.dcp
+#     write_timesim $v $sdf accel24_top 0
+#     close_design
+#     lassign [run_sim selftest_oldsetup oldsdf $v $sdf $tbmod $mems 0 $sim_ns] ok msg wc ps gate
+#     puts "   gate: $gate"
+#     # both known reasons and complete data are needed, so that a missing file or a broken tool is not a rejection
+#     set sdir $SO/sim_selftest_oldsetup
+#     set miss {}
+#     if {![string match "SDF_GATE: FAIL*" $gate]} { lappend miss "no gate FAIL" }
+#     if {![string match "*43-3477*" $gate]} { lappend miss "reason 43-3477 (skipped annotation)" }
+#     if {![string match "*transitions do not match the SDF delays*" $gate]} { lappend miss "reason 'transitions do not match'" }
+#     foreach log {sim.log vcd.log} {
+#         lassign [nn_result $sdir/$log] e cyc dn
+#         if {$e ne "0" || $dn ne "1"} { lappend miss "NN_RESULT errs=0 done=1 in $log" }
+#     }
+#     if {![regexp {\(VCD ends at [1-9]\d* ps\)} [read_file $sdir/gate.log]]} { lappend miss "a parsed VCD" }
+#     if {[llength $miss]} { error "SELFTEST: FAIL, missing: [join $miss {; }] ($msg)" }
+#     puts "SELFTEST: PASS (gate rejected the old setup)"
+#     return
+# }
+# proc must_pass {label tag result} {
+#     lassign $result ok msg wc ps gate
+#     puts [format "   %-20s %s  %s  (%d s)" $label [expr {$ok ? {PASS} : {FAIL}}] $msg $::ELS($tag)]
+#     if {$gate ne ""} { puts "      $gate" }
+#     if {!$ok} { error "$tag failed: $msg" }
+# }
+# if {[llength $only]} {
+#     lassign $only name img
+#     lassign [lindex $designs [lsearch -exact -index 0 $designs $name]] name impl tbmod mems
+#     set v $SO/${name}_only.v; set sdf $SO/${name}_only.sdf
+#     set tag only_${name}_img$img
+#     puts "== TRIAL: $name img$img, one gated 6.0 ns SDF simulation, no power"
+#     open_checkpoint $IN/impl_${impl}.dcp
+#     write_timesim $v $sdf [expr {$tbmod eq "tb_nn" ? "accel_top" : "accel24_top"}] 1
+#     close_design
+#     must_pass "SDF  6.0 ns img$img" $tag [run_sim $tag timesim $v $sdf $tbmod $mems $img $sim_ns]
+#     puts "TRIAL: PASS in $ELS($tag) s (compile, elaborate, 2 simulations, gate); not a sign-off"
+#     return
+# }
+# proc verify_run {name tag kind period_ns} {
+#     global SO
+#     set sdir $SO/sim_$tag
+#     set saif $SO/${tag}.saif
+#     set src  [expr {$kind eq "zd6" ? [list $SO/${name}_funcsim.v] : [list $SO/${name}_timesim.v $SO/${name}_timesim.sdf]}]
+#     set nn   [expr {$kind eq "zd6" ? [list $sdir/sim.log] : [list $sdir/sim.log $sdir/vcd.log]}]
+#     set made [concat $nn [list $sdir/raw.saif]]
+#     if {$kind ne "zd6"} { lappend made $sdir/gate.log }
+#     if {$kind ne "margin"} { lappend made $saif }        ;# the margin run is not used for power
+#     set bad {}
+#     foreach f [concat $src $made] {
+#         if {![file exists $f] || [file size $f] == 0} { lappend bad "missing or empty $f" }
+#     }
+#     if {[llength $bad]} { return $bad }
+#     foreach f $made {
+#         foreach s $src { if {[file mtime $s] > [file mtime $f]} { lappend bad "$f is older than $s" } }
+#     }
+#     if {$kind ne "margin" && [file mtime $sdir/raw.saif] > [file mtime $saif]} { lappend bad "$saif is older than its raw.saif" }
+#     set pps [expr {int(round($period_ns * 1000))}]
+#     foreach log $nn {
+#         lassign [nn_result $log] e cyc dn
+#         if {$e ne "0" || $dn ne "1"} { lappend bad "no NN_RESULT errs=0 done=1 in $log" }
+#         if {![regexp "NN_RESULT: .* period_ps=$pps " [read_file $log]]} { lappend bad "$log is not a $pps ps run" }
+#     }
+#     if {$kind ne "zd6"} {
+#         set t [string trimright [read_file $sdir/gate.log]]
+#         if {[regexp -all -line {^SDF_GATE:} $t] != 1 || ![string match "SDF_GATE: PASS *" [lindex [split $t "\n"] end]]} {
+#             lappend bad "$sdir/gate.log does not end in exactly one SDF_GATE: PASS line"
+#         }
+#     }
+#     if {![regexp {window_cycles=[1-9]\d*} [read_file $sdir/sim.log]]} { lappend bad "no window_cycles in $sdir/sim.log" }
+#     return $bad
+# }
+# proc verify_all {} {
+#     global designs imgs SO sim_ns mar_ns SAIF WC ELS
+#     set bad {}; set n 0
+#     foreach d $designs {
+#         set name [lindex $d 0]
+#         set runs {}
+#         foreach img $imgs {
+#             lappend runs [list ${name}_sdf_6ns_img$img sdf $img $sim_ns] [list ${name}_zd_6ns_img$img zd6 $img $sim_ns]
+#         }
+#         if {$name eq "s24base"} { lappend runs [list ${name}_sdf_5ns_img0 margin 0 $mar_ns] }
+#         foreach r $runs {
+#             lassign $r tag kind img period
+#             incr n
+#             set ELS($tag) "-"
+#             set b [verify_run $name $tag $kind $period]
+#             foreach x $b { lappend bad "$tag: $x" }
+#             if {[llength $b] || $kind eq "margin"} { continue }
+#             set SAIF($name,$kind,$img) $SO/${tag}.saif
+#             if {$kind eq "sdf"} {
+#                 regexp {window_cycles=(\d+)} [read_file $SO/sim_$tag/sim.log] -> WC($name,$img)
+#             }
+#         }
+#     }
+#     if {[llength $bad]} {
+#         foreach x $bad { puts "   FAIL $x" }
+#         error "[llength $bad] problems in the simulation files; run the full script again"
+#     }
+#     puts "== verified from the files: $n simulations, all errs=0 done=1, every SDF run accepted by the gate"
+# }
+# array set SAIF {}
+# array set WC {}
+# if {$mode ne "full"} { verify_all }
+== verified from the files: 21 simulations, all errs=0 done=1, every SDF run accepted by the gate
+# foreach d [expr {$mode eq "full" ? $designs : {}}] {
+#     lassign $d name impl tbmod mems
+#     puts "== \[$name\] timing netlist + SDF from impl_${impl}.dcp"
+#     set tnet $SO/${name}_timesim.v
+#     set sdf  $SO/${name}_timesim.sdf
+#     set fnet $SO/${name}_funcsim.v
+#     set rt [expr {$tbmod eq "tb_nn" ? "accel_top" : "accel24_top"}]
+#     open_checkpoint $IN/impl_${impl}.dcp
+#     write_timesim $tnet $sdf $rt 1
+#     write_verilog -mode funcsim -rename_top $rt -force $fnet
+#     close_design
+# 
+#     foreach img $imgs {
+#         set tag ${name}_sdf_6ns_img$img
+#         set r [run_sim $tag timesim $tnet $sdf $tbmod $mems $img $sim_ns]
+#         must_pass "SDF  6.0 ns img$img" $tag $r
+#         set WC($name,$img) [lindex $r 2]; set SAIF($name,sdf,$img) [lindex $r 3]
+#     }
+#     foreach img $imgs {
+#         set tag ${name}_zd_6ns_img$img
+#         set r [run_sim $tag funcsim $fnet "" $tbmod $mems $img $sim_ns]
+#         must_pass "ZERO 6.0 ns img$img" $tag $r
+#         set SAIF($name,zd6,$img) [lindex $r 3]
+#     }
+#     if {$name eq "s24base"} {
+#         set tag ${name}_sdf_5ns_img0
+#         must_pass "SDF  5.0 ns img0" $tag [run_sim $tag timesim $tnet $sdf $tbmod $mems 0 $mar_ns]
+#     }
+# }
+# if {$mode eq "full"} {
+#     puts "== all simulations PASS (bit-exact, SDF runs accepted by the gate); power analysis starts"
+# }
+# proc dyn_of {txt} {
+#     array set r {}
+#     foreach {k row} {Dyn {Dynamic \(W\)} Clocks Clocks Logic {Slice Logic} Signals Signals BRAM {Block RAM} DSP DSPs} {
+#         set r($k) 0.0
+#         if {[regexp "\\|\\s*$row\\s*\\|\\s*(<?)\\s*(\[0-9.\]+)" $txt -> lt v]} { set r($k) [expr {$lt eq "<" ? 0.0005 : $v}] }
+#     }
+#     return [array get r]
+# }
+# proc scaled {txt what} {
+#     global scale
+#     set r {}
+#     foreach {k v} [dyn_of $txt] { lappend r $k [expr {$v * 1000.0 * $scale}] }
+#     if {[dict get $r Dyn] <= 0} { error "no dynamic power in $what" }
+#     return $r
+# }
+# proc power_of {dcp saif strip} {
+#     global ana_ns tj_c
+#     open_checkpoint $dcp
+#     create_clock -period $ana_ns -name clk [get_ports clk]
+#     catch {set_operating_conditions -junction_temp $tj_c}
+#     reset_switching_activity -all
+#     read_saif -strip_path $strip $saif
+#     set txt [report_power -return_string]
+#     close_design
+#     if {![regexp {Design Nets Matched\s*\|\s*[0-9.<]+%\s*\((\d+)/(\d+)\)} $txt -> a b] || $b == 0} {
+#         error "no 'Design Nets Matched' counts in the power report for $saif"
+#     }
+#     return [list $a $b [scaled $txt $saif] $txt]
+# }
+# proc stamp {f} { return [list [file tail $f] [file size $f] [file mtime $f]] }
+# proc power_design {d} {
+#     global IN SO imgs SAIF P ELP MATCHED STAMP
+#     lassign $d name impl tbmod mems
+#     set dcp $IN/impl_${impl}.dcp
+#     foreach kind {sdf zd6} {
+#         foreach img $imgs {
+#             set t_start [clock seconds]
+#             set STAMP($name,$kind,$img) [stamp $SAIF($name,$kind,$img)]
+#             lassign [power_of $dcp $SAIF($name,$kind,$img) $tbmod/dut] a b r txt
+#             set MATCHED($name,$kind,$img) [list $a $b]
+#             set ELP($name,$kind,$img) [expr {[clock seconds] - $t_start}]
+#             set fh [open $SO/${name}_${kind}_img${img}_power.rpt w]; puts $fh $txt; close $fh
+#             set P($name,$kind,$img) $r
+#             puts [format "== power %s %s img%s: matched nets %d/%d (%.2f%)  dyn %.2f mW  (%d s)" $name $kind $img \
+#                 $a $b [expr {100.0 * $a / $b}] [dict get $r Dyn] $ELP($name,$kind,$img)]
+#             if {$a != $b} { error "$name $kind img$img: only $a of $b nets matched, power not usable" }
+#         }
+#     }
+#     # zero-delay 0.6 ns SAIF of the older run (reference for the compression check)
+#     set z $IN/old/${name}_sc0.saif
+#     if {![file exists $z]} { error "missing $z" }
+#     set t_start [clock seconds]
+#     set STAMP($name,sc0,0) [stamp $z]
+#     lassign [power_of $dcp $z $tbmod/dut] a b r txt
+#     set MATCHED($name,sc0,0) [list $a $b]
+#     set ELP($name,sc0,0) [expr {[clock seconds] - $t_start}]
+#     set P($name,zd06,0) $r
+#     puts [format "== power %s sc0 (0.6 ns zero delay): matched nets %d/%d  dyn %.2f mW" $name $a $b [dict get $r Dyn]]
+#     if {$a != $b} { error "$name sc0: only $a of $b nets matched, compression check not usable" }
+# }
+# proc load_old {name} {
+#     global IN imgs P
+#     foreach {kind list} [list sdf $imgs zd6 0] {
+#         foreach img $list {
+#             set f $IN/old/${name}_${kind}_img${img}_power.rpt
+#             if {![file exists $f]} { error "missing $f" }
+#             set P($name,old_$kind,$img) [scaled [read_file $f] $f]
+#         }
+#     }
+# }
+# proc windows_of {name} {
+#     global IN SAIF imgs
+#     set w {}
+#     foreach kind {sdf zd6} { foreach img $imgs { lappend w [list $kind $img $SAIF($name,$kind,$img)] } }
+#     lappend w [list sc0 0 $IN/old/${name}_sc0.saif]
+#     return $w
+# }
+# proc pkey {name kind img} { return $name,[expr {$kind eq "sc0" ? "zd06" : $kind}],$img }
+# proc write_power {name} {
+#     global SO P WC ELP MATCHED STAMP
+#     set out {}
+#     foreach w [windows_of $name] {
+#         lassign $w kind img f
+#         if {[stamp $f] ne $STAMP($name,$kind,$img)} { error "$f changed during the power analysis" }
+#         lappend out [list window $kind $img cycles [expr {$kind eq "sc0" ? "-" : $WC($name,$img)}] \
+#             matched $MATCHED($name,$kind,$img) seconds $ELP($name,$kind,$img) \
+#             saif $STAMP($name,$kind,$img) mW $P([pkey $name $kind $img])]
+#     }
+#     set f $SO/power_${name}.txt
+#     set fh [open $f.tmp w]
+#     puts $fh "# written by scripts/signoff_nn24_sdf.tcl -tclargs power $name; VIVADO REPORT power in mW, scaled to 100 MHz"
+#     puts $fh "# matched = {matched nets, all nets}; saif = {name, size in bytes, mtime}"
+#     puts $fh [list design $name]
+#     foreach line $out { puts $fh $line }
+#     puts $fh [list end [llength $out]]
+#     close $fh
+#     file rename -force $f.tmp $f
+#     return $f
+# }
+# proc read_power {name} {
+#     global SO P WC ELP comps
+#     set f $SO/power_${name}.txt
+#     if {![file exists $f]} { error "missing $f (run -tclargs power $name first)" }
+#     array set got {}
+#     set design ""; set end ""
+#     foreach line [split [string trim [read_file $f]] "\n"] {
+#         if {[string match "#*" $line]} { continue }
+#         switch -- [lindex $line 0] {
+#             design  { set design [lindex $line 1] }
+#             end     { set end [lindex $line 1] }
+#             window  { set got([lindex $line 1],[lindex $line 2]) [lrange $line 3 end] }
+#             default { error "$f: line not understood: $line" }
+#         }
+#     }
+#     set need [windows_of $name]
+#     if {$design ne $name || $end ne [llength $need] || [array size got] != [llength $need]} {
+#         error "$f is incomplete or belongs to another design"
+#     }
+#     foreach w $need {
+#         lassign $w kind img saif
+#         set what "$f, window $kind img$img"
+#         if {![info exists got($kind,$img)]} { error "$what: missing" }
+#         set r $got($kind,$img)
+#         if {![file exists $saif]} { error "$what: $saif does not exist" }
+#         if {[dict get $r saif] ne [stamp $saif]} { error "$what: made from another SAIF than the current $saif" }
+#         if {$kind ne "sc0" && [dict get $r cycles] != $WC($name,$img)} { error "$what: other window cycles than sim.log" }
+#         lassign [dict get $r matched] a b
+#         if {![string is integer -strict $a] || $a <= 0 || $a != $b} { error "$what: nets matched $a of $b" }
+#         foreach k $comps {
+#             if {![string is double -strict [dict get $r mW $k]]} { error "$what: no value for $k" }
+#         }
+#         set P([pkey $name $kind $img]) [dict get $r mW]
+#         set ELP($name,$kind,$img) [dict get $r seconds]
+#     }
+#     puts "== power results read: $f ([llength $need] windows, all SAIF files unchanged)"
+# }
+# array set P {}
+# array set MATCHED {}
+# array set STAMP {}
+# if {$mode eq "power"} {
+#     file delete -force $SO/power_${pdesign}.txt
+#     power_design [lindex $designs [lsearch -exact -index 0 $designs $pdesign]]
+#     puts "POWER: DONE $pdesign -> [write_power $pdesign] (tables: -tclargs summary)"
+#     return
+# }
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.058 . Memory (MB): peak = 327.254 ; gain = 0.293
+INFO: [Device 21-403] Loading part xc7a35tcpg236-1
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 788.840 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 905.219 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1454.023 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1454.023 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1454.023 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.029 . Memory (MB): peak = 1464.824 ; gain = 10.801
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1464.824 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.021 . Memory (MB): peak = 1464.824 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.121 . Memory (MB): peak = 1464.824 ; gain = 10.801
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.350 . Memory (MB): peak = 1464.824 ; gain = 20.168
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1464.824 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:15 ; elapsed = 00:00:29 . Memory (MB): peak = 1464.824 ; gain = 1145.461
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img0.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+15 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base sdf img0: matched nets 1429/1429 (100.00%)  dyn 19.50 mW  (30 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1464.824 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1464.824 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1464.824 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1464.824 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.017 . Memory (MB): peak = 1464.824 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1464.824 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.051 . Memory (MB): peak = 1476.699 ; gain = 11.875
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1476.699 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.058 . Memory (MB): peak = 1476.699 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.163 . Memory (MB): peak = 1476.699 ; gain = 11.875
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.166 . Memory (MB): peak = 1476.699 ; gain = 11.875
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1476.699 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:10 . Memory (MB): peak = 1476.699 ; gain = 11.875
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img1.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img1.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base sdf img1: matched nets 1429/1429 (100.00%)  dyn 19.62 mW  (11 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1476.699 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1476.699 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1476.699 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1476.699 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1476.699 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1476.699 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.073 . Memory (MB): peak = 1485.719 ; gain = 9.020
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1485.719 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.088 . Memory (MB): peak = 1485.719 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.230 . Memory (MB): peak = 1485.719 ; gain = 9.020
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.235 . Memory (MB): peak = 1485.719 ; gain = 9.020
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1485.719 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:06 ; elapsed = 00:00:11 . Memory (MB): peak = 1485.719 ; gain = 9.020
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img2.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img2.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base sdf img2: matched nets 1429/1429 (100.00%)  dyn 19.32 mW  (12 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1485.719 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1485.719 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1485.719 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1485.719 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1485.719 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1485.719 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.025 . Memory (MB): peak = 1495.293 ; gain = 9.574
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1495.293 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1495.293 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.064 . Memory (MB): peak = 1495.293 ; gain = 9.574
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.064 . Memory (MB): peak = 1495.293 ; gain = 9.574
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1495.293 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:07 ; elapsed = 00:00:13 . Memory (MB): peak = 1495.293 ; gain = 9.574
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img3.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img3.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base sdf img3: matched nets 1429/1429 (100.00%)  dyn 19.62 mW  (14 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1495.293 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1495.293 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1495.293 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1495.293 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1495.293 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1495.293 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.023 . Memory (MB): peak = 1502.020 ; gain = 6.727
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1502.020 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.022 . Memory (MB): peak = 1502.020 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.066 . Memory (MB): peak = 1502.020 ; gain = 6.727
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.068 . Memory (MB): peak = 1502.020 ; gain = 6.727
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1502.020 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:07 ; elapsed = 00:00:11 . Memory (MB): peak = 1502.020 ; gain = 6.727
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img4.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_sdf_6ns_img4.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base sdf img4: matched nets 1429/1429 (100.00%)  dyn 19.56 mW  (12 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1502.020 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1502.020 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1502.020 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1502.020 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.007 . Memory (MB): peak = 1502.020 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1502.020 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.021 . Memory (MB): peak = 1508.250 ; gain = 6.230
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1508.250 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.014 . Memory (MB): peak = 1508.250 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.056 . Memory (MB): peak = 1508.250 ; gain = 6.230
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.056 . Memory (MB): peak = 1508.250 ; gain = 6.230
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1508.250 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:07 ; elapsed = 00:00:09 . Memory (MB): peak = 1508.250 ; gain = 6.230
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img0.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base zd6 img0: matched nets 1429/1429 (100.00%)  dyn 19.44 mW  (10 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1508.250 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1508.250 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1508.250 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1508.250 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1508.250 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1508.250 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.019 . Memory (MB): peak = 1511.676 ; gain = 3.426
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1511.676 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1511.676 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.054 . Memory (MB): peak = 1511.676 ; gain = 3.426
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.055 . Memory (MB): peak = 1511.676 ; gain = 3.426
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1511.676 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:08 ; elapsed = 00:00:10 . Memory (MB): peak = 1511.676 ; gain = 3.426
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img1.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img1.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base zd6 img1: matched nets 1429/1429 (100.00%)  dyn 19.56 mW  (11 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1511.676 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1511.676 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1511.676 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1511.676 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1511.676 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1511.676 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.021 . Memory (MB): peak = 1518.871 ; gain = 7.195
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1518.871 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.015 . Memory (MB): peak = 1518.871 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.058 . Memory (MB): peak = 1518.871 ; gain = 7.195
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.059 . Memory (MB): peak = 1518.871 ; gain = 7.195
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1518.871 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:08 ; elapsed = 00:00:10 . Memory (MB): peak = 1518.871 ; gain = 7.195
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img2.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img2.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base zd6 img2: matched nets 1429/1429 (100.00%)  dyn 19.26 mW  (10 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1518.871 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1518.871 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1518.871 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1518.871 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1518.871 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1518.871 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.021 . Memory (MB): peak = 1526.758 ; gain = 7.887
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1526.758 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.016 . Memory (MB): peak = 1526.758 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.059 . Memory (MB): peak = 1526.758 ; gain = 7.887
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.060 . Memory (MB): peak = 1526.758 ; gain = 7.887
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1526.758 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:07 ; elapsed = 00:00:09 . Memory (MB): peak = 1526.758 ; gain = 7.887
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img3.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img3.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base zd6 img3: matched nets 1429/1429 (100.00%)  dyn 19.56 mW  (10 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1526.758 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 1526.758 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1526.758 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1526.758 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.009 . Memory (MB): peak = 1526.758 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1526.758 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.038 . Memory (MB): peak = 1531.910 ; gain = 5.152
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1531.910 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.024 . Memory (MB): peak = 1531.910 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.087 . Memory (MB): peak = 1531.910 ; gain = 5.152
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.088 . Memory (MB): peak = 1531.910 ; gain = 5.152
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1531.910 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:08 ; elapsed = 00:00:09 . Memory (MB): peak = 1531.910 ; gain = 5.152
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img4.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/s24base_zd_6ns_img4.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base zd6 img4: matched nets 1429/1429 (100.00%)  dyn 19.50 mW  (10 s)
+Command: open_checkpoint D:/Shoumik/wt-phase4/build/sdf_fix/fc/impl_s24base.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1531.910 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.005 . Memory (MB): peak = 1531.910 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 82 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2026.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1531.910 ; gain = 0.000
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1531.910 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1531.910 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1531.910 ; gain = 0.000
+Read placeStorage: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.038 . Memory (MB): peak = 1543.258 ; gain = 11.348
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1543.258 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.021 . Memory (MB): peak = 1543.258 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.084 . Memory (MB): peak = 1543.258 ; gain = 11.348
+Restored from archive | CPU: 1.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.084 . Memory (MB): peak = 1543.258 ; gain = 11.348
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1543.258 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2026.1 (64-bit) build 6511674
+open_checkpoint: Time (s): cpu = 00:00:08 ; elapsed = 00:00:11 . Memory (MB): peak = 1543.258 ; gain = 11.348
+WARNING: [Constraints 18-619] A clock with name 'clk' already exists, overwriting the previous clock with the same name.
+INFO: [Power 33-167] Parsing SAIF file D:/Shoumik/wt-phase4/build/sdf_fix/fc/old/s24base_sc0.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file D:/Shoumik/wt-phase4/build/sdf_fix/fc/old/s24base_sc0.saif
+INFO: [Power 33-26] Design nets matched = 1429 of 1429
+Command: report_power -return_string
+14 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+== power s24base sc0 (0.6 ns zero delay): matched nets 1429/1429  dyn 19.44 mW
+POWER: DONE s24base -> D:/Shoumik/wt-phase4/build/sdf_fix/fc/signoff/power_s24base.txt (tables: -tclargs summary)
+INFO: [Common 17-206] Exiting Vivado at Sat Dec 26 12:46:58 2026...

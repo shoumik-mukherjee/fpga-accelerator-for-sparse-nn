@@ -1,0 +1,7 @@
+SHA-256 of the routed checkpoints: copies used here, then the Phase 3 originals
+acf5ead7a034205b0f76465967b5f58025faaec7eaa3a80cc8ce02eff509269f *build/sdf_fix/fc/impl_pbase.dcp
+241bc9980133d92460d9527af497a2db2ee8c847fbac253a20cd77d254371483 *build/sdf_fix/fc/impl_s24base.dcp
+acf5ead7a034205b0f76465967b5f58025faaec7eaa3a80cc8ce02eff509269f *build/fc_mc/impl_pbase.dcp
+241bc9980133d92460d9527af497a2db2ee8c847fbac253a20cd77d254371483 *build/fc_mc/impl_s24base.dcp
+fbase_timesim.sdf: min:typ:max triples 15529, typ different from max: 0
+s24base_timesim.sdf: min:typ:max triples 17293, typ different from max: 0

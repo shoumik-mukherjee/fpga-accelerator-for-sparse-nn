@@ -1,0 +1,84 @@
+==== SDF delay gate wrong_sdf ====
+   netlist  build/sdf_fix/probe/s24base_annot.v
+   sdf      build/sdf_fix/probe/tag/s24base_timesim.sdf
+   vcd      build/sdf_fix/probe/B_annot/w.vcd
+   elab     build/sdf_fix/probe/B_annot/e.log
+   sim      build/sdf_fix/probe/B_annot/s.log
+   t0       192000 ps
+A. Elaboration log
+   no WARNING or ERROR lines
+   XSIM 43-3452 'SDF backannotation was successful': present (not used as proof)
+B. Cells in the SDF against cells in the netlist (top module accel24_top)
+   BUFG       SDF     1   netlist     1
+   CARRY4     SDF    64   netlist    64
+   DSP48E1    SDF     8   netlist     8
+   FDRE       SDF   417   netlist   417
+   LUT1       SDF     8   netlist     8
+   LUT2       SDF    10   netlist    10
+   LUT3       SDF    13   netlist    13
+   LUT4       SDF    16   netlist    16
+   LUT5       SDF    19   netlist    19
+   LUT6       SDF    38   netlist    38
+   RAMB18E1   SDF     9   netlist     9
+   RAMB36E1   SDF     1   netlist     1
+   total      SDF   604   netlist   604   (constants GND/VCC in the netlist: 0)
+C. Delay of every output transition after t0 (net to net, SDF MAX column, tolerance 1 ps)
+   type        cells  active  transitions      exact  bus_early  wire_drop  unexplained
+   BUFG            1       1         2936       2936          0          0            0
+   DSP48E1         8       8         5985       5985          0          0            0
+   FDRE          417     186         9826       9235        591          0            0
+   LUT1            8       8          670          0          0          0          670
+   LUT2           10      10          516          0          0          0          516
+   LUT3           13      12          592          0          0          0          592
+   LUT4           16      16         1045          0          0         14         1031
+   LUT5           19      18          879          0          1          0          878
+   LUT6           38      38         1524          0          1          0         1523
+   RAMB18E1        9       9         5473       5473          0          0            0
+   RAMB36E1        1       1         6092       6092          0          0            0
+   without BUFG: 32602 transitions, largest bus_early 59 ps, wire_drop in 1 cells: rem_r[5]_i_2
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 2596624 ps, observed 124 ps after I5, SDF 205
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 2602443 ps, observed 1007 ps after I0, SDF 1084
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 2608142 ps, no input transition fits
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 3826010 ps, observed 574 ps after I4, SDF 655
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 3832010 ps, no input transition fits
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 3832142 ps, no input transition fits
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 3832785 ps, no input transition fits
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 3833083 ps, observed 935 ps after I3, SDF 1015
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 1 at 3845083 ps, observed 935 ps after I3, SDF 1015
+      unexplained: LUT6 FSM_sequential_state[0]_i_1/O[0] net FSM_sequential_state[0]_i_1_n_0[0] -> 0 at 3850443 ps, observed 1007 ps after I0, SDF 1084
+   ** FAIL: 5210 transitions do not match the SDF delays
+   CARRY4 (INFORMATION ONLY, not part of the result): 2929 transitions, 8 match the SDF, 2921 do not.
+   xsim does not use the per-bit CARRY4 delays, so CARRY4 delays are NOT verified. Most common, one input edge:
+         501 x S[0]->O[1] SDF 427 observed 584 ps
+         169 x S[0]->O[1] SDF 424 observed 582 ps
+         127 x S[1]->O[1] SDF 895 observed 584 ps
+         125 x S[0]->O[2] SDF 544 observed 584 ps
+          78 x S[1]->O[1] SDF 969 observed 584 ps
+          64 x S[1]->O[2] SDF 1243 observed 584 ps
+D. Strict sample: cells with a scalar output net that switch after t0 (delays in ps, LUT: wire + cell)
+   flip-flops: 84 of 84 all exact, 4 different SDF clock-to-Q values: 303 322 340 362
+   LUTs:       0 of 74 all exact, types: 
+   type   instance                                             pin: SDF / observed             trans  exact
+   FDRE   u_core/u_pe/g_pe[0].u_mac/clr1_reg                   C: 362 / 362                        2      2
+   FDRE   u_core/u_pe/g_pe[0].u_mac/clr_q_reg                  C: 362 / 362                        2      2
+   FDRE   u_core/u_pe/g_pe[0].u_mac/skip1_reg                  C: 340 / 340                       68     68
+   FDRE   u_core/u_pe/g_pe[0].u_mac/v1_reg                     C: 340 / 340                        2      2
+   FDRE   u_core/u_pe/g_pe[1].u_mac/skip1_reg                  C: 303 / 303                       68     68
+   FDRE   u_core/u_pe/g_pe[3].u_mac/skip1_reg                  C: 303 / 303                       66     66
+   FDRE   u_core/u_pe/g_pe[5].u_mac/skip1_reg                  C: 322 / 322                       70     70
+   FDRE   u_core/u_stream/last2_reg                            C: 322 / 322                        2      2
+   ** FAIL: strict sample: 0 exact LUTs of 0 types (need 5 and 3)
+E. Timing violations in the simulation log
+   total 0: 0 up to t0 (reported only), 0 after t0
+   (VCD ends at 9000000 ps)
+F. X and Z on the nets of dut
+   net bits X or Z at t0: 0
+   net bits going to X or Z after t0: 0
+   net bits X or Z at t0 and still at the end: 0
+   excluded, X or Z on unconnected outputs (NLW_*_UNCONNECTED): 32 bits
+G. What this gate does NOT prove
+   xsim 2026.1 ignores the wire delays that end at clocked cells: 445 at clock pins (1604 to 1730 ps), 1548 at other pins.
+   So clock skew and the last wire of every register path are missing in the simulation, and an empty list
+   of timing violations is not a setup or hold proof. Setup at 6 ns is proven by static timing, not by this
+   simulation. CARRY4 delays are not verified. bus_early and wire_drop are known xsim deviations, counted in C.
+SDF_GATE: FAIL 5210 transitions do not match the SDF delays; strict sample: 0 exact LUTs of 0 types (need 5 and 3)

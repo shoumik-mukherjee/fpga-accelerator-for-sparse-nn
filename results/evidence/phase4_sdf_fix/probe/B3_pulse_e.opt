@@ -1,0 +1,9 @@
+-debug typical
+-transport_int_delays -pulse_r 0 -pulse_int_r 0 -pulse_e 0 -pulse_int_e 0
+-L simprims_ver
+-L secureip
+-generic_top "PERIOD_PS=6000"
+-generic_top "LEN=400"
+-generic_top "RST_CYC=30"
+tb_nn24 glbl
+-s snap
