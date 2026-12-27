@@ -104,7 +104,7 @@ Keep: `board_frame_edge.log`, the text of step 2, photos of `13`, `0339`, `0263.
 | What you see | Do this |
 |---|---|
 | `another Vivado is running` | an energy run may still be going: see the morning report. Else close Vivado |
-| `no JTAG target found` | SW2 on USB? cable in U9? Replug. Then the cable drivers: `install_drivers_wrapper.bat` in the Vivado folder |
+| `no JTAG target found` | SW2 on USB? cable in U9? Replug. Then install the cable drivers: right-click `D:\vivado\2026.1\Vivado\data\xicom\cable_drivers\nt64\install_drivers_wrapper.bat`, Run as administrator, replug |
 | `wrong board ... xc7a35t` | the Basys 3 is connected: unplug it |
 | `no FTDI serial port found` | Device Manager > USB Serial Converter B > Properties > Advanced > tick **Load VCP**, replug |
 | `more than one FTDI board` | unplug the others, or add `--port COMn` |
@@ -112,6 +112,7 @@ Keep: `board_frame_edge.log`, the text of step 2, photos of `13`, `0339`, `0263.
 | Display stays dark after programming | switch the board off and on, program again. Still dark and no ping: write it down, stop |
 | Display shows wrong shapes or order | photo; go on with step 7 |
 | Button does nothing | hold it for a quarter of a second; use the centre button, not the top one |
+| Step 2 passes but stored images are wrong, after a power dip or cable knock | program again (a clock fault can damage the stored weights; the reset button does not restore them) |
 | D17 off after a stored image | D13 lit? Then the result came from the PC: press the centre button. Else a real FAIL |
 | Many scores differ | `--mem board/mem_phase5` missing, or another bitstream: do step 2 again |
 | Cycles 33984 / 26386 "expected 43899" | `--cycles 33984/26386` missing |
