@@ -1,39 +1,34 @@
 #!/usr/bin/env python3
-# scripts/export_dash.py -- copy the measured Vivado results into the dashboard.
+# scripts/export_dash.py -- copy the results of the phase5 board design into the dashboard.
 #
-# Reads the logs and reports the flow already wrote, and writes dashboard/data/hw.js
-# (window.GK_HW) for the Hardware page. Nothing is re-run or re-computed by Vivado here;
-# every number on the page is parsed from these files, so the page and the GUI always agree.
+# Reads the logs and reports the flow already wrote, and writes dashboard/data/hw.js (window.GK_HW).
+# Nothing is re-run here. Every value is parsed from a file and carries its file:line ("src"); the few percentages and
+# differences computed here say how. If a file or line is missing, nothing is written and the exit code is 1.
 #
 # Usage (project root):  python scripts/export_dash.py
-#   optional:            python scripts/export_dash.py --power vivado_nn24/power_cnn.log --signoff vivado_nn24/signoff.log
+#   optional:            --ev <folder with the logs and reports>   default results/evidence/phase5
+#                        --mem <folder with the board ROM files>   default board/mem_phase5
 #
-# Inputs (first file found is used; a missing file only drops its section):
-#   power   : vivado_nn24/power_cnn_v1.log, vivado_nn24/power_cnn.log    (power_nn24.tcl -tclargs cnn)
-#   signoff : vivado_nn24/signoff_v1.log,  vivado_nn24/signoff.log       (signoff_nn24.tcl)
-#   board   : board/out/timing.rpt, board/out/util.rpt                   (board/build_board.tcl, Stage B board)
-#   stagec  : results/evidence/stagec_step* (whole CNN: bit-exactness, latency, board design, per-layer energy);
-#             each value is stored with its file:line ("src")
+# Inputs in --ev (SIMULATION logs, then VIVADO REPORTs of the routed board build):
+#   ov_top.log, ov_top_mode1.log, ov_top_mode2.log, board_exp.log, board_exp_uart.log
+#   board_build_util.rpt, board_build_timing.rpt
+# Accuracy is not in hw.js: the pages read it from dashboard/data/model.js (python/cnn_24.py --web).
 import argparse, datetime, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Accuracy is measured in Python (python/cnn_24.py), not in Vivado; copied here from its output.
-ACCURACY = {
-    "source": "python/cnn_24.py, INT8 integer model (IntNet) on the held-out test set",
-    "mnist": {"dense": 97.58, "s24": 97.83},
-    "mix20": {"dense": 94.64, "s24": 94.45, "kind": 99.59},
-    "src": {"mnist": "results/evidence/mnist_eval.log:10", "mix20": "results/evidence/mix20_eval.log:10",
-            "kind": "results/evidence/mix20_eval.log:13"},
-}
 
+def energy():
+    """Whole-CNN energy of this design. There is no result yet, so the pages show the words "being updated".
 
-def first(paths):
-    for p in paths:
-        q = os.path.join(ROOT, p)
-        if os.path.isfile(q):
-            return q
-    return None
+    To show a result later, return this instead (all values parsed with grab(), never typed in):
+      {"layers": [{"name": "conv1", "dense": {"nj": .., "src": ..}, "s24": {"nj": .., "src": ..}, "d_pct": .., "table_src": ..},
+                  .. conv2, fc ..],
+       "total": {"dense": .., "s24": .., "d_pct": .., "src": ..},        dynamic energy per inference, nJ
+       "with_static": {"d_pct": .., "how": ..},
+       "note": "one sentence: which build, which simulation, how many images"}
+    The Hardware, How it works and Pipeline pages switch to the numbers as soon as "total" is there."""
+    return {"status": "being updated"}
 
 
 def read(p):
@@ -45,238 +40,96 @@ def rel(p):
     return os.path.relpath(p, ROOT).replace("\\", "/")
 
 
-def table_after(text, title):
-    """Rows 'name | v1 v2 ...' of the first table whose title line contains `title` (skips '#' echo lines)."""
-    lines = [l for l in text.splitlines() if not l.lstrip().startswith("#")]
-    for i, l in enumerate(lines):
-        if title in l:
-            head, rows = None, []
-            for l2 in lines[i + 1:i + 40]:
-                if l2.startswith("===") and rows:
-                    break
-                if "|" not in l2:
-                    continue
-                left, right = [s.strip() for s in l2.split("|", 1)]
-                cells = right.replace("|", " ").split()
-                if head is None and not re.match(r"^-?[\d.]+%?$", cells[0] if cells else ""):
-                    head = cells
-                    continue
-                rows.append((left, cells))
-            return head, rows
-    return None, []
-
-
-def num(s):
-    return float(s.rstrip("%"))
-
-
-def parse_power(p):
-    t = read(p)
-    out = {"file": rel(p)}
-    # 1. dynamic power, 2. energy per job
-    for key, title in (("power_mw", "1. Dynamic power"), ("energy_nj", "2. Energy per job")):
-        head, rows = table_after(t, title)
-        if not head:
-            continue
-        variants = [h for h in head if not h.startswith("d_")]
-        imgs = {}
-        cyc = None
-        for name, cells in rows:
-            if name == "cyc":
-                cyc = dict(zip(variants, [int(c) for c in cells]))
-            elif name.startswith("img"):
-                imgs[name] = dict(zip(variants, [num(c) for c in cells[:len(variants)]]))
-        out[key] = {"variants": variants, "images": imgs}
-        if cyc:
-            out["cycles"] = cyc
-    # 3. breakdown
-    head, rows = table_after(t, "3. Dynamic breakdown")
-    if head:
-        out["breakdown_mw"] = {name: dict(zip(head, [num(c) for c in cells])) for name, cells in rows}
-    # 4. area
-    head, rows = table_after(t, "4. Area")
-    if rows:
-        area = {}
-        for name, cells in rows:
-            # LUT d_LUT FF d_FF DSP BRAMtile WNS
-            if len(cells) >= 7:
-                area[name] = {"lut": int(cells[0]), "ff": int(cells[2]), "dsp": int(cells[4]),
-                              "bram": num(cells[5]), "wns": num(cells[6])}
-        out["area"] = area
-    m = re.search(r"mW @ ([\d.]+) MHz", t)
-    out["clock_mhz"] = float(m.group(1)) if m else 100.0
-    return out
-
-
-def parse_signoff(p):
-    t = read(p)
-    out = {"file": rel(p), "images": {}}
-    for l in t.splitlines():
+def grab(p, pattern):
+    """First non-echo line of file `p` matching `pattern` -> (match, 'file:line')."""
+    rx = re.compile(pattern)
+    q = os.path.join(ROOT, p)
+    if not os.path.isfile(q):
+        raise ValueError("missing file %s" % p)
+    for i, l in enumerate(read(q).splitlines(), 1):
         if l.lstrip().startswith("#"):
             continue
-        m = re.match(r"\s*(img\d+)\s*\|\s*([\d.]+)\s+([\d.]+)\s+[-+\d.]+%\s*\|\s*([\d.]+)\s+([\d.]+)\s+([-+\d.]+)%", l)
+        m = rx.search(l)
         if m:
-            out["images"][m.group(1)] = {"fbase_mw": float(m.group(2)), "s24_mw": float(m.group(3)),
-                                         "fbase_nj": float(m.group(4)), "s24_nj": float(m.group(5)),
-                                         "d_energy": float(m.group(6))}
-    m = re.search(r"^\s*mean energy saving s24base vs fbase \(with glitches\):\s*([-+\d.]+)%", t, re.M)
-    if m:
-        out["mean_saving"] = float(m.group(1))
-    out["sdf_matched"] = sorted(set(re.findall(r"sdf img\d+: matched (\d+)%", t)))
-    return out
+            return m, "%s:%d" % (rel(q), i)
+    raise ValueError("no line matching %r in %s" % (pattern, p))
 
 
-def parse_timing(p):
-    t = read(p)
-    out = {"file": rel(p)}
-    m = re.search(r"WNS\(ns\).*?\n\s*-+.*?\n\s*([-\d.]+)\s+([-\d.]+)\s+(\d+)\s+(\d+)\s+([-\d.]+)\s+([-\d.]+)", t)
-    if m:
-        out.update(wns=float(m.group(1)), tns=float(m.group(2)), failing=int(m.group(3)),
-                   endpoints=int(m.group(4)), whs=float(m.group(5)), ths=float(m.group(6)))
-    m = re.search(r"^(\w+)\s+\{[\d. ]+\}\s+([\d.]+)\s+([\d.]+)", t, re.M)
-    if m:
-        out.update(clock=m.group(1), period_ns=float(m.group(2)), freq_mhz=float(m.group(3)))
-    return out
+def need(ok, what):
+    if not ok:
+        raise ValueError("check failed: " + what)
 
 
-def parse_util(p):
-    t = read(p)
-    out = {"file": rel(p)}
-    for key, label in (("lut", "Slice LUTs"), ("ff", "Slice Registers"), ("bram", "Block RAM Tile"), ("dsp", "DSPs")):
-        m = re.search(r"\|\s*" + re.escape(label) + r"\*?\s*\|\s*([\d.]+)\s*\|\s*\d+\s*\|\s*\d+\s*\|\s*(\d+)\s*\|\s*([\d.<]+)", t)
-        if m:
-            out[key] = {"used": float(m.group(1)), "avail": int(m.group(2)), "pct": m.group(3)}
-    return out
-
-
-# ---------------------------------------------------------------- Stage C: the whole CNN on the FPGA design
-# Every value below is parsed from results/evidence (committed copies of the Stage C logs) and carries the
-# file:line it came from. Two percentages are computed here from those values (labelled "computed" on the page).
-EV = "results/evidence"
-
-
-def grab(paths, pattern):
-    """First non-echo line matching `pattern` in the first file of `paths` that has one -> (match, 'file:line')."""
-    rx = re.compile(pattern)
-    for p in paths:
-        q = os.path.join(ROOT, p)
-        if not os.path.isfile(q):
-            continue
-        for i, l in enumerate(read(q).splitlines(), 1):
-            if l.lstrip().startswith("#"):
-                continue
-            m = rx.search(l)
-            if m:
-                return m, "%s:%d" % (rel(q), i)
-    raise ValueError("no line matching %r in %s" % (pattern, ", ".join(paths)))
-
-
-def parse_stagec():
+# ---------------------------------------------------------------- the whole CNN on the FPGA design
+def parse_stagec(ev):
     sc = {"layers": ["conv1", "pool", "conv2", "pool", "fc"], "clock_ns": 10.0}
-    # 1. whole CNN, both models, bit-exact vs the Python model (RTL simulation of the full Stage C top)
-    m, s = grab([EV + "/stagec_step5b_sim.log"], r"TOP_RESULT: images=(\d+) scores=(\d+) preds=(\d+) errs=(\d+) (PASS|FAIL)")
-    m2, s2 = grab([EV + "/stagec_step5b_sim.log"], r"TOP_SCORES:.*correct vs label: dense (\d+)/(\d+) 2:4 (\d+)/(\d+)")
+    top, one = ev + "/ov_top.log", {"dense": ev + "/ov_top_mode1.log", "s24": ev + "/ov_top_mode2.log"}
+    mode = {"dense": 1, "s24": 2}
+    # 1. both models running, bit-exact vs the Python model (RTL simulation of the whole CNN)
+    m, s = grab(top, r"TOP_RESULT: mode=0 images=(\d+) scores=(\d+) preds=(\d+) errs=(\d+) (PASS|FAIL)")
+    m2, s2 = grab(top, r"TOP_SCORES:.*correct vs label: dense (\d+)/(\d+) 2:4 (\d+)/(\d+)")
     sc["bitexact"] = {"images": int(m.group(1)), "scores": int(m.group(2)), "preds": int(m.group(3)),
                       "errs": int(m.group(4)), "pass": m.group(5) == "PASS", "src": s,
                       "correct": {"dense": int(m2.group(1)), "s24": int(m2.group(3)), "of": int(m2.group(2))}, "src_correct": s2}
-    # 2. latency, one model alone (SIMULATION: cycle where the last layer is done; 10 ns clock), from the step-6p
-    #    summary line "layer windows (cycles, c1 c2 fc done): MODE=1: ... | MODE=2: ..."
-    lat = {}
-    for mode, key in ((1, "dense"), (2, "s24")):
-        m, s = grab([EV + "/stagec_step6p_summary.log"],
-                    r"layer windows \(cycles, c1 c2 fc done\):.*MODE=%d: (\d+) (\d+) (\d+) (\d+)" % mode)
-        cyc = int(m.group(4))
-        lat[key] = {"cycles": cyc, "ms": cyc * sc["clock_ns"] * 1e-6, "src": s}
+    need(sc["bitexact"]["pass"] and sc["bitexact"]["errs"] == 0, s)
+    # 2. cycles until each model finishes, both running: whole-CNN log, board top (stand-alone) and board top over UART
+    m, s = grab(top, r"TOP_CYCLES .*: dense img0 (\d+) min (\d+) max (\d+) mean \d+ \| 2:4 img0 (\d+) min (\d+) max (\d+) ")
+    d, x = int(m.group(1)), int(m.group(4))
+    need(m.group(2) == m.group(3) == m.group(1) and m.group(5) == m.group(6) == m.group(4), "same cycles for every image, " + s)
+    m, sb = grab(ev + "/board_exp.log", r"BOARDC_RESULT: images=(\d+) errs=(\d+) dense_cycles=(\d+) s24_cycles=(\d+)")
+    need(m.group(2) == "0" and (int(m.group(3)), int(m.group(4))) == (d, x), "errs=0 and the cycles of ov_top.log, " + sb)
+    mu, su = grab(ev + "/board_exp_uart.log", r"UARTC_RESULT: frames=(\d+) runs=(\d+) errs=(\d+)")
+    need(mu.group(3) == "0", "errs=0, " + su)
+    sc["both_cycles"] = {"dense": d, "s24": x, "src": sb + ", " + s}
+    sc["board_sim"] = {"images": int(m.group(1)), "src": sb, "uart_frames": int(mu.group(1)), "uart_src": su}
+    # 3. one model alone (run .. done), and its layers (runner start .. done); fc + control = the rest
+    lat, conv = {}, {}
+    for k in ("dense", "s24"):
+        m, s = grab(one[k], r"TOP_RESULT: mode=%d .*errs=(\d+) (PASS|FAIL)" % mode[k])
+        need(m.group(1) == "0" and m.group(2) == "PASS", s)
+        m, s = grab(one[k], r"TOP_DONE .*: mode=%d min=(\d+) max=(\d+)" % mode[k])
+        need(m.group(1) == m.group(2), "same cycles for every image, " + s)
+        cyc = int(m.group(1))
+        lat[k] = {"cycles": cyc, "ms": cyc * sc["clock_ns"] * 1e-6, "src": s}
+        m, s = grab(one[k], r"TOP_LAYER_CYCLES \(MODE=%d,.*conv1_%s=(\d+) .*conv2_%s=(\d+)" % (mode[k], k, k))
+        conv[k] = (int(m.group(1)), int(m.group(2)), s)
     sc["latency"] = lat
-    m, s = grab([EV + "/stagec_step5a_sim.log"], r"CR_CYCLES.*conv2_dense=(\d+) conv2_s24=(\d+)")
-    sc["conv2_cycles"] = {"dense": int(m.group(1)), "s24": int(m.group(2)), "src": s}
-    m, s = grab([EV + "/stagec_step2_sim.log"], r"STAGEC_CORES_CYCLES.*conv2_dense=(\d+) conv2_s24=(\d+)")
-    sc["job_cycles"] = {"dense": int(m.group(1)), "s24": int(m.group(2)), "src": s}
-    # 3. board design (both cores + whole-CNN control, UART, display), routed at 100 MHz
-    u = EV + "/stagec_step6_util.rpt"
-    b = {}
+    rows = []
+    for i, name in enumerate(("conv1", "conv2", "fc")):
+        v = {k: conv[k][i] if i < 2 else lat[k]["cycles"] - conv[k][0] - conv[k][1] for k in ("dense", "s24")}
+        rows.append({"name": name, "dense": v["dense"], "s24": v["s24"], "kind": "sim" if i < 2 else "computed",
+                     "src": conv["dense"][2] + ", " + conv["s24"][2] + ("" if i < 2 else "; one model alone minus conv1 and conv2")})
+    sc["layer_cycles"] = rows
+    need(rows[0]["dense"] == rows[0]["s24"], "conv1 takes the same time in both models")
+    c1 = rows[0]["dense"]
+    sc["pruned_cycles"] = {"dense": lat["dense"]["cycles"] - c1, "s24": lat["s24"]["cycles"] - c1, "conv1": c1,
+                           "src": rows[0]["src"], "how": "one model alone minus conv1 (conv1 is not pruned)"}
+    # 4. distance between two job starts, both models running
+    m, s = grab(top, r"TOP_PERIODS .*conv1_dense=(\d+)\.\.(\d+) .*conv2_dense=(\d+)\.\.(\d+) .*conv2_s24=(\d+)\.\.(\d+) ")
+    g = [int(v) for v in m.groups()]
+    sc["period"] = {"conv1": g[0:2], "conv2_dense": g[2:4], "conv2_s24": g[4:6], "src": s}
+    # 5. board design (both cores + whole-CNN control, UART, display), routed at 100 MHz
+    u, b = ev + "/board_build_util.rpt", {}
     for key, label in (("lut", "Slice LUTs"), ("ff", "Slice Registers"), ("bram", "Block RAM Tile"), ("dsp", "DSPs")):
-        m, s = grab([u], r"^\|\s*" + re.escape(label) + r"\s*\|\s*([\d.]+)\s*\|\s*\d+\s*\|\s*\d+\s*\|\s*(\d+)\s*\|\s*([\d.]+)")
+        m, s = grab(u, r"^\|\s*" + re.escape(label) + r"\s*\|\s*([\d.]+)\s*\|\s*\d+\s*\|\s*\d+\s*\|\s*(\d+)\s*\|\s*([\d.]+)")
         b[key] = {"used": float(m.group(1)), "avail": int(m.group(2)), "pct": m.group(3), "src": s}
-    m, s = grab([EV + "/stagec_step6_timing.rpt"], r"^\s*([-\d.]+)\s+([-\d.]+)\s+(\d+)\s+(\d+)\s+([-\d.]+)\s+([-\d.]+)\s+(\d+)\s+(\d+)")
-    b["wns"], b["whs"], b["failing"], b["endpoints"], b["timing_src"] = float(m.group(1)), float(m.group(5)), int(m.group(3)), int(m.group(4)), s
+    m, s = grab(ev + "/board_build_timing.rpt", r"^\s*([-\d.]+)\s+([-\d.]+)\s+(\d+)\s+(\d+)\s+([-\d.]+)\s+([-\d.]+)\s+(\d+)\s+(\d+)")
+    b["wns"], b["whs"] = float(m.group(1)), float(m.group(5))
+    b["failing"], b["endpoints"], b["timing_src"] = int(m.group(3)) + int(m.group(7)), int(m.group(4)), s
     sc["board"] = b
-    # 4. dynamic energy per layer, matched-clock rerun of step 6p (both builds with one BUFG, scripts/power_stagec_mc.tcl;
-    # SDF timing simulation, glitches included, mean over 20 images); see results/evidence/stagec_power_matched_clock.md
-    MC = EV + "/stagec_power_mc"
-    sm = MC + "/summary.log"
-    layers = []
-    for L in ("conv1", "conv2", "fc"):
-        row = {"name": L}
-        for mode, key in ((1, "dense"), (2, "s24")):
-            m, s = grab([sm], r"MODE=%d %s\s+P\s+([\d.]+) mW\s+x\s+(\d+) cycles\s+->\s+E\s+([\d.]+) nJ" % (mode, L))
-            m2, s2 = grab([sm], r"^\s*MODE=%d %s\s+([\d.]+)\s+\(\s*([\d.]+)\)\s*$" % (mode, L))   # C5: mean Clocks row
-            row[key] = {"p_mw": float(m.group(1)), "cycles": int(m.group(2)), "nj": float(m.group(3)), "src": s,
-                        "clocks_mw": float(m2.group(1)), "clocks_src": s2}
-        m, s = grab([sm], r"^\s*%s\s+dense\s+([\d.]+)\s+2:4\s+([\d.]+)\s+([-+\d.]+)%%" % L)
-        row["d_pct"], row["table_src"] = float(m.group(3)), s
-        layers.append(row)
-    m, s = grab([sm], r"TOTAL\s+dense\s+([\d.]+)\s+2:4\s+([\d.]+)\s+([-+\d.]+)%")
-    en = {"layers": layers, "total": {"dense": float(m.group(1)), "s24": float(m.group(2)), "d_pct": float(m.group(3)), "src": s},
-          "doc": "results/evidence/stagec_power_matched_clock.md",
-          "build": "routed out-of-context builds of the same CNN RTL, one per model, each with one global clock buffer (BUFG)"}
-    # static power from the Vivado power reports (img0 conv2 of each model; same value in all 60 SDF reports of a model)
-    st = {}
-    for mode, key in ((1, "dense"), (2, "s24")):
-        m, s = grab([MC + "/m%d_sdf_img0_conv2_power.rpt" % mode], r"Device Static \(W\)\s*\|\s*([\d.]+)")
-        st[key] = {"mw": 1000.0 * float(m.group(1)), "src": s}
-    en["static"] = st
-    # cycles per model = sum of the three layer windows (SIMULATION, same windows as the energy lines)
-    cyc = {k: sum(r[k]["cycles"] for r in layers) for k in ("dense", "s24")}
-    T = sc["clock_ns"] * 1e-3                                       # mW x cycles x ns = pJ; x1e-3 -> nJ
-    e1, e2 = en["total"]["dense"], en["total"]["s24"]
-    t1 = e1 + st["dense"]["mw"] * cyc["dense"] * T
-    t2 = e2 + st["s24"]["mw"] * cyc["s24"] * T
-    p1, p2 = e1 / (cyc["dense"] * T), e2 / (cyc["s24"] * T)         # average dynamic power, mW = nJ / (cycles x 10 ns)
-    en["computed"] = {
-        "with_static": {"dense_nj": t1, "s24_nj": t2, "d_pct": 100.0 * (t2 - t1) / t1,
-                        "how": "dynamic energy + Device Static power x cycles x 10 ns, 2:4 vs dense (%.1f vs %.1f nJ)" % (t2, t1)},
-        "ratio": {"p_dense_mw": p1, "p_s24_mw": p2, "power_x": p2 / p1, "time_x": cyc["s24"] / cyc["dense"],
-                  "energy_x": e2 / e1, "cycles": cyc,
-                  "how": "power = energy / time (%.2f nJ / %d cycles = %.3f mW; %.2f nJ / %d cycles = %.3f mW); "
-                         "time = %d / %d cycles; energy = %.2f / %.2f nJ; power x time = energy"
-                         % (e1, cyc["dense"], p1, e2, cyc["s24"], p2, cyc["s24"], cyc["dense"], e2, e1)}}
-    assert abs(en["computed"]["ratio"]["power_x"] * en["computed"]["ratio"]["time_x"] - en["computed"]["ratio"]["energy_x"]) < 1e-9
-    en["clocks"] = {"dense_mw": layers[0]["dense"]["clocks_mw"], "s24_mw": layers[0]["s24"]["clocks_mw"],
-                    "src": layers[0]["dense"]["clocks_src"] + ", " + layers[0]["s24"]["clocks_src"]}
-    sc["energy"] = en
-    # Phase I/II result (FC layer only), kept as a separate line
-    m, s = grab([EV + "/signoff.log", "vivado_nn24/signoff.log"], r"mean energy saving s24base vs fbase \(with glitches\):\s*([-+\d.]+)%")
-    sc["fc_result"] = {"d_pct": float(m.group(1)), "src": s}
-    # cycles of the pruned layers (conv2 + fc) = latency - conv1 window (SIMULATION windows, step-6p summary)
-    m, s = grab([sm], r"layer windows \(cycles, c1 c2 fc done\):.*MODE=1: (\d+) \d+ \d+ (\d+) \| MODE=2: (\d+) \d+ \d+ (\d+)")
-    sc["pruned_cycles"] = {"dense": int(m.group(2)) - int(m.group(1)), "s24": int(m.group(4)) - int(m.group(3)),
-                           "conv1": int(m.group(1)), "src": s, "how": "latency - conv1 window (conv1 is not pruned)"}
-    sc["live_board"] = "The Demo page talks to the board over USB-UART: with the Stage C bitstream (v4) the whole CNN runs " \
-                       "on the FPGA from the pixels; a Stage A/B bitstream (v3) runs only the fc layer."
+    sc["energy"] = energy()
     return sc
 
 
-# ---------------------------------------------------------------- earlier test of the FC cores alone: clock-enable gating
+# ---------------------------------------------------------------- earlier test of the FC cores alone: clock-enable gating (area only)
 def parse_gating():
-    # energy: matched-clock rerun, gating compared on the SAME weights (pgated vs pbase, s24gated vs s24base, img0..4),
-    # the bold "matched clock" column of fc_power_matched_clock.md section 3 (the old pgated-vs-fbase figure mixed weights)
-    md = EV + "/fc_power_matched_clock.md"
-    vals, srcs = [], []
-    for name in ("pgated vs pbase", "s24gated vs s24base"):
-        m, s = grab([md], r"^\|\s*\*\*%s\*\*.*\|\s*\*\*([-+\d.]+(?:\s*/\s*[-+\d.]+){4})%%\*\*\s*\|\s*$" % name)
-        vals += [float(x) for x in m.group(1).split("/")]; srcs.append(s)
-    p = EV + "/power_cnn.log"
-    m, s = grab([p], r"^pgated\s*\|\s*\d+\s+([-+\d.]+)%")
-    return {"energy_min_pct": min(vals), "energy_max_pct": max(vals),
-            "energy_src": "%s, %s (gated / ungated - 1, same weights, img0..4, both builds with a BUFG)" % (srcs[0], srcs[1].split(":")[-1]),
-            "energy_doc": md, "lut_pct": float(m.group(1)), "lut_src": s,
-            "what": "gated vs ungated energy per job on the same weights (FC cores alone, 5 test images, matched clock); pgated vs pbase LUTs"}
+    m, s = grab("results/evidence/power_cnn.log", r"^pgated\s*\|\s*\d+\s+([-+\d.]+)%")
+    return {"lut_pct": float(m.group(1)), "lut_src": s}
 
 
 # ---------------------------------------------------------------- Pipeline tab: facts for the animated flow
-# "design" = a constant in the RTL (file:line); "measured" = from a simulation log or the bit-exact ROM the hardware
-# matched; "computed" = arithmetic on those (the formula is stored in "how").
+# "design" = a constant in the RTL (file:line); "simulation" = from an xsim log or the ROM files the simulation was checked
+# against; "computed" = arithmetic on those (the formula is stored in "how").
 def mem_lines(p, a, n):
     """n hex values from 1-based line a of a $readmemh file -> (values, 'file:a-b')."""
     q = os.path.join(ROOT, p)
@@ -288,137 +141,86 @@ def signed32(v):
     return v - (1 << 32) if v & 0x80000000 else v
 
 
-def parse_pipeline(sc):
-    top, st, pe, pg = "board/rtl/basys3_stagec.v", "rtl_nn/stagec_top.v", "rtl_nn/pe_array.v", "rtl_nn/patch_gen.v"
+def parse_pipeline(sc, ev, mem):
+    top, st, pe, pg = "board/rtl/basys3_exp.v", "rtl_nn/stagec_top_ov.v", "rtl_nn/pe_array.v", "rtl_nn/patch_gen.v"
     pl = {}
-    m, s = grab([top], r"classify\s*:\s*A5 02 <(\d+) pixels.*<chk>")
+    m, s = grab(top, r"classify\s*:\s*A5 02 <(\d+) pixels.*<chk>")
     npx = int(m.group(1))
-    m2, s2 = grab([top], r"USB-UART (\d+) 8N1")
+    m2, s2 = grab(top, r"USB-UART (\d+) 8N1")
     baud = int(m2.group(1))
     nbytes = 1 + 1 + npx + 1                                          # A5, cmd 02, pixels, checksum
     pl["frame"] = {"marker": "A5", "cmd": "02", "pixels": npx, "bytes": nbytes, "src": s,
                    "baud": baud, "baud_src": s2, "bits_per_byte": 10,
                    "ms": 1000.0 * nbytes * 10 / baud, "how": "%d bytes x 10 bits (8N1) / %d baud" % (nbytes, baud)}
-    m, s = grab([top], r"Stand-alone:\s+SW4\.\.0 stored image 0\.\.(\d+).*BTNC run")
+    m, s = grab(top, r"Stand-alone:\s+SW4\.\.0 stored image 0\.\.(\d+).*BTNC run")
     pl["select"] = {"nimg": int(m.group(1)) + 1, "src": s}
-    m, s = grab([top], r"SW14 display: 0 class, 1 microseconds")
+    m, s = grab(top, r"SW14 display: 0 class, 1 microseconds")
     pl["display_src"] = s
-    m, s = grab([top], r"reg \[10:0\] us_d, us_s;.*cycles / (\d+)")
+    m, s = grab(top, r"reg \[10:0\] us_d, us_s;.*cycles / (\d+)")
     pl["us_div"], pl["us_src"] = int(m.group(1)), s
-    m, s = grab([pe], r"parameter N_PE\s*=\s*(\d+)")
+    m, s = grab(pe, r"parameter N_PE\s*=\s*(\d+)")
     pl["lanes"] = {"n": int(m.group(1)), "src": s}
-    m, s = grab([st], r"\.len\(ph == 2'd2 \? 8'd(\d+) : 8'd(\d+)\)")
-    m2, s2 = grab([st], r"\.len\(8'd(\d+)\), \.rq_m")
+    m, s = grab(st, r"\.len\(ph == 2'd2 \? 8'd(\d+) : 8'd(\d+)\)")
+    m2, s2 = grab(st, r"\.len\(8'd(\d+)\), \.rq_m")
     pl["beats"] = {"conv1": int(m.group(2)), "conv2_dense": int(m.group(1)), "src": s, "conv2_s24": int(m2.group(1)), "s24_src": s2}
-    m, s = grab([pg], r"conv1 input q0: 1 x (\d+) x (\d+).*-> (\d+) x (\d+) output positions")
-    m2, s2 = grab([pg], r"conv2 input q1: (\d+) x (\d+) x (\d+).*-> (\d+) x (\d+) output positions used")
-    m3, s3 = grab([pg], r"Positions advance in 2x2-pool-window order")
+    m, s = grab(pg, r"conv1 input q0: 1 x (\d+) x (\d+).*-> (\d+) x (\d+) output positions")
+    m2, s2 = grab(pg, r"conv2 input q1: (\d+) x (\d+) x (\d+).*-> (\d+) x (\d+) output positions used")
+    m3, s3 = grab(pg, r"Positions advance in 2x2-pool-window order")
     pl["patch"] = {"in": int(m.group(1)), "c1_out": int(m.group(3)), "c1_src": s,
                    "c1_ch": int(m2.group(1)), "pool1": int(m2.group(2)), "c2_used": int(m2.group(4)), "c2_src": s2, "order_src": s3}
-    m, s = grab(["python/cnn_24.py"], r"self\.conv2 = nn\.Conv2d\((\d+), (\d+), 3\)")
-    m2, s2 = grab(["python/cnn_24.py"], r"self\.fc = nn\.Linear\((\d+), NCLS\)")
+    m, s = grab("python/cnn_24.py", r"self\.conv2 = nn\.Conv2d\((\d+), (\d+), 3\)")
+    m2, s2 = grab("python/cnn_24.py", r"self\.fc = nn\.Linear\((\d+), NCLS\)")
     pl["net"] = {"c2_ch": int(m.group(2)), "src": s, "fc_in": int(m2.group(1)), "fc_src": s2}
-    # stored image 0: pixels, its board-simulation result, and the 20 + 20 scores the hardware produced bit-exactly
-    px, s = mem_lines("board/mem/sc_pix.mem", 1, npx)
+    # stored image 0: pixels, its result in the board simulation, and the 20 + 20 scores that simulation matched bit for bit
+    px, s = mem_lines(mem + "/sc_pix.mem", 1, npx)
     pl["image"] = {"k": 0, "pixels": px, "src": s}
-    m, s = grab([EV + "/stagec_step6_sim.log"], r"img 0 label\s+(\d+) \| dense pred\s+(\d+) cycles (\d+) \| 2:4 pred\s+(\d+) cycles (\d+)")
+    m, s = grab(ev + "/board_exp.log", r"img 0 label\s+(\d+) \| dense pred\s+(\d+) cycles (\d+) \| 2:4 pred\s+(\d+) cycles (\d+)")
     cd, cs = int(m.group(3)), int(m.group(5))
     pl["board_run"] = {"label": int(m.group(1)), "pred_d": int(m.group(2)), "pred_s": int(m.group(4)), "cyc_d": cd, "cyc_s": cs, "src": s,
                        "us_d": cd // pl["us_div"], "us_s": cs // pl["us_div"], "us_how": "floor(cycles / %d)" % pl["us_div"],
                        "extra": cd - sc["latency"]["dense"]["cycles"], "extra_s": cs - sc["latency"]["s24"]["cycles"]}
-    m, s = grab(["board/mem/board_info.txt"], r"class names: (.*)$")
+    m, s = grab(mem + "/board_info.txt", r"class names: (.*)$")
     pl["classes"] = {"names": [x.split("=", 1)[1] for x in m.group(1).split(", ")], "src": s}
     ncls = len(pl["classes"]["names"])                                # scores.mem: per image NCLS dense, then NCLS 2:4
-    sd, s1 = mem_lines("board/mem/scores.mem", 1, ncls)
-    ss, s2 = mem_lines("board/mem/scores.mem", ncls + 1, ncls)
+    sd, s1 = mem_lines(mem + "/scores.mem", 1, ncls)
+    ss, s2 = mem_lines(mem + "/scores.mem", ncls + 1, ncls)
     pl["scores"] = {"dense": [signed32(v) for v in sd], "s24": [signed32(v) for v in ss], "src_d": s1, "src_s": s2,
                     "check_src": sc["bitexact"]["src"]}
+    need(len(px) == npx and len(sd) == len(ss) == ncls, "file sizes in " + mem)
     return pl
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--power"); ap.add_argument("--signoff")
-    ap.add_argument("--timing"); ap.add_argument("--util")
+    ap = argparse.ArgumentParser(description="Write dashboard/data/hw.js from the logs and reports of the phase5 design.")
+    ap.add_argument("--ev", default="results/evidence/phase5")
+    ap.add_argument("--mem", default="board/mem_phase5")
     ap.add_argument("--out", default=os.path.join(ROOT, "dashboard", "data", "hw.js"))
     a = ap.parse_args()
-
-    src = {
-        "power":   a.power   or first(["vivado_nn24/power_cnn_v1.log", "vivado_nn24/power_cnn.log"]),
-        "signoff": a.signoff or first(["vivado_nn24/signoff_v1.log", "vivado_nn24/signoff.log"]),
-        "timing":  a.timing  or first(["board/out/timing.rpt"]),
-        "util":    a.util    or first(["board/out/util.rpt"]),
-    }
-    hw = {"generated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "device": "xc7a35tcpg236-1 (Basys-3)",
-          "accuracy": ACCURACY}
-    parsers = {"power": parse_power, "signoff": parse_signoff, "timing": parse_timing, "util": parse_util}
-    for k, p in src.items():
-        if not p or not os.path.isfile(p):
-            print("  %-8s missing  (section left out)" % k)
-            continue
-        try:
-            hw[k if k not in ("timing", "util") else "board_" + k] = parsers[k](p)
-            print("  %-8s %s" % (k, rel(p)))
-        except Exception as e:                                    # a malformed file must not stop the others
-            print("  %-8s could not parse %s: %s" % (k, rel(p), e))
-
+    hw = {"generated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "device": "xc7a35tcpg236-1 (Basys-3)", "evidence": a.ev}
     try:
-        hw["gating"] = g = parse_gating()
-        print("  gating   %+.1f..%+.1f%% energy, %+.1f%% LUTs (%s)" % (g["energy_min_pct"], g["energy_max_pct"], g["lut_pct"], g["energy_src"]))
-    except Exception as e:
-        print("  gating   could not parse: %s (section left out)" % e)
-    try:
-        hw["stagec"] = parse_stagec()
-        print("  stagec   %s/stagec_step* (whole CNN)" % EV)
-    except Exception as e:                                        # missing evidence only drops the Stage C section
-        print("  stagec   could not parse: %s (section left out)" % e)
-    if "stagec" in hw:
-        try:
-            hw["pipeline"] = parse_pipeline(hw["stagec"])
-            p = hw["pipeline"]
-            print("  pipeline frame %d B, %.1f ms @ %d baud; beats %d/%d; image 0 label %d -> dense %d, 2:4 %d; display %d / %d us"
-                  % (p["frame"]["bytes"], p["frame"]["ms"], p["frame"]["baud"], p["beats"]["conv2_dense"], p["beats"]["conv2_s24"],
-                     p["board_run"]["label"], p["board_run"]["pred_d"], p["board_run"]["pred_s"], p["board_run"]["us_d"], p["board_run"]["us_s"]))
-        except Exception as e:
-            print("  pipeline could not parse: %s (section left out)" % e)
-
-    # sanity checks: the page must never show a number the logs do not support
-    pw = hw.get("power", {})
-    if "energy_nj" in pw and not pw["energy_nj"]["images"]:
-        print("  warning: energy table found but no image rows")
-    so = hw.get("signoff", {})
-    if so and "mean_saving" not in so:
-        print("  warning: sign-off log has no 'mean energy saving' line (did Step 6 finish?)")
-
-    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+        hw["stagec"] = sc = parse_stagec(a.ev)
+        hw["pipeline"] = p = parse_pipeline(sc, a.ev, a.mem)
+        hw["gating"] = parse_gating()
+    except (ValueError, OSError) as e:                                # the page must never show a number the logs do not support
+        print("ERROR: %s\nnothing written" % e)
+        return 1
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", newline="\n") as f:
         f.write("// generated by scripts/export_dash.py on %s -- do not edit by hand\n" % hw["generated"])
         f.write("window.GK_HW = %s;\n" % json.dumps(hw, separators=(",", ":")))
-    print("wrote %s" % rel(a.out))
-    if so.get("mean_saving") is not None:
-        print("  energy per inference, 2:4 vs dense (sign-off, with glitches): %+.1f%%" % so["mean_saving"])
-    if "area" in pw and "s24base" in pw["area"] and "fbase" in pw["area"]:
-        f0, s = pw["area"]["fbase"]["lut"], pw["area"]["s24base"]["lut"]
-        print("  LUT, 2:4 vs dense: %d -> %d (%+.1f%%)" % (f0, s, 100.0 * (s - f0) / f0))
-    sc = hw.get("stagec")
-    if sc:
-        en, lat, b = sc["energy"], sc["latency"], sc["board"]
-        print("  whole CNN bit-exact: %d images, %d scores + %d preds, errs=%d  (%s)"
-              % (sc["bitexact"]["images"], sc["bitexact"]["scores"], sc["bitexact"]["preds"], sc["bitexact"]["errs"], sc["bitexact"]["src"]))
-        print("  latency: dense %d cycles (%.3f ms), 2:4 %d cycles (%.3f ms)"
-              % (lat["dense"]["cycles"], lat["dense"]["ms"], lat["s24"]["cycles"], lat["s24"]["ms"]))
-        for r in en["layers"]:
-            print("  energy %-5s dense %8.2f nJ  2:4 %8.2f nJ  %+.1f%%" % (r["name"], r["dense"]["nj"], r["s24"]["nj"], r["d_pct"]))
-        print("  energy TOTAL dense %8.2f nJ  2:4 %8.2f nJ  %+.1f%% matched clock (%s)" % (en["total"]["dense"], en["total"]["s24"], en["total"]["d_pct"], en["total"]["src"]))
-        r = en["computed"]["ratio"]
-        print("  computed: power x%.3f, time x%.3f, energy x%.3f; total incl. static (%.0f/%.0f mW) %+.1f%%"
-              % (r["power_x"], r["time_x"], r["energy_x"], en["static"]["dense"]["mw"], en["static"]["s24"]["mw"], en["computed"]["with_static"]["d_pct"]))
-        print("  board design: %d LUTs, %d FFs, %d DSPs, %.1f BRAM, WNS %+.3f / WHS %+.3f ns"
-              % (b["lut"]["used"], b["ff"]["used"], b["dsp"]["used"], b["bram"]["used"], b["wns"], b["whs"]))
-    bt = hw.get("board_timing", {})
-    if "wns" in bt:
-        print("  board bitstream: WNS %+.3f ns, WHS %+.3f ns at %.0f MHz" % (bt["wns"], bt["whs"], bt.get("freq_mhz", 100)))
+    bx, lat, bc, b = sc["bitexact"], sc["latency"], sc["both_cycles"], sc["board"]
+    pc = lambda r: 100.0 * (r["s24"] / r["dense"] - 1)
+    print("  bit-exact  %d images, %d scores + %d preds, errs=%d  (%s)" % (bx["images"], bx["scores"], bx["preds"], bx["errs"], bx["src"]))
+    print("  one alone  %d / %d cycles, %+.1f%%" % (lat["dense"]["cycles"], lat["s24"]["cycles"], 100.0 * (lat["s24"]["cycles"] / lat["dense"]["cycles"] - 1)))
+    print("  both       %d / %d cycles, %+.1f%%  display %04d / %04d us" % (bc["dense"], bc["s24"], pc(bc), p["board_run"]["us_d"], p["board_run"]["us_s"]))
+    for r in sc["layer_cycles"]:
+        print("  %-5s      %d / %d cycles" % (r["name"], r["dense"], r["s24"]))
+    print("  board      %d LUTs, %d FFs, %d DSPs, %.1f BRAM, WNS %+.3f / WHS %+.3f ns, %d failing"
+          % (b["lut"]["used"], b["ff"]["used"], b["dsp"]["used"], b["bram"]["used"], b["wns"], b["whs"], b["failing"]))
+    print("  energy     %s" % sc["energy"].get("status", "from the logs"))
+    print("wrote %s" % a.out)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

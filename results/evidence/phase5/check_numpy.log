@@ -1,0 +1,25 @@
+1. checkpoints -> integers
+  dense conv1: 72 weights, B, M=10643, S=20                                                            OK
+  dense conv2: 1152 weights, B, M=15665, S=21                                                          OK
+  dense fc: 8000 weights, B                                                                            OK
+  s24 conv1: 72 weights, B, M=10193, S=20                                                              OK
+  s24 conv2: 1152 weights, B, M=9966, S=20                                                             OK
+  s24 fc: 8000 weights, B                                                                              OK
+  2:4 pattern: conv2 and fc have at most 2 weights other than 0 in every group of 4                    OK
+2. FC memory files, read as the cores read them
+  rows: wd 1200, w24 600, idx24 600                                                                    OK
+  dense: 400 scores == scores.mem                                                                      OK
+  2:4: 400 scores == scores.mem                                                                        OK
+  first highest score == expect.mem, and image k is class k for both models                            OK
+  actd.mem == FC inputs of the 20 images                                                               OK
+  acts.mem == FC inputs of the 20 images                                                               OK
+3. requant_pool.v (needs 2^13 <= M <= 2^14, 1 <= S <= 30)
+  dense conv1: M=10643 S=20 in range; B -6..2145; largest possible |acc+B| = 55866 < 2^24; every sum exact, product fits 40 bits OK
+        same M, S, B in the sc_ memory files                                                           OK
+  dense conv2: M=15665 S=21 in range; B -709..497; largest possible |acc+B| = 169565 < 2^24; every sum exact, product fits 40 bits OK
+        same M, S, B in the sc_ memory files                                                           OK
+  s24   conv1: M=10193 S=20 in range; B -1..2081; largest possible |acc+B| = 51738 < 2^24; every sum exact, product fits 40 bits OK
+        same M, S, B in the sc_ memory files                                                           OK
+  s24   conv2: M=9966 S=20 in range; B -594..514; largest possible |acc+B| = 128988 < 2^24; every sum exact, product fits 40 bits OK
+        same M, S, B in the sc_ memory files                                                           OK
+CHECK_PHASE5: PASS (0 wrong)

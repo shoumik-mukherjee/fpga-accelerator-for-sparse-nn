@@ -11,9 +11,20 @@
   const reduce = root.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const PAD = 560;                       // drawing resolution (CSS scales it)
   const STROKE = 40;                     // pen width at PAD resolution (MNIST-like after scaling to 20 px)
-  // simulation mode: whole CNN, one model alone (SIMULATION, results/evidence/stagec_step6p_summary.log:345 via data/hw.js)
+  // simulation mode: whole CNN, one model alone (SIMULATION, results/evidence/phase5/ov_top_mode1.log and _mode2.log via data/hw.js)
   const SIM_CYCLES = (() => { const l = root.GK_HW && root.GK_HW.stagec && root.GK_HW.stagec.latency;
-                              return l ? { dense: l.dense.cycles, sparse: l.s24.cycles } : { dense: 47325, sparse: 39728 }; })();
+                              return l ? { dense: l.dense.cycles, sparse: l.s24.cycles } : { dense: 25165, sparse: 17567 }; })();
+  // All whole-CNN bitstreams answer the ping with version 4. When the scores differ from this page's model, the cycle counts
+  // (dense, 2:4) tell which bitstream is probably loaded.
+  const KNOWN_V4 = [[68973, 61376, "the older bitstream of Phase 3"], [43899, 36302, "the older bitstream of Phase 4"],
+                    [33984, 26386, "the older bitstream of the job-overlap experiment (same speed as the current one)"]];
+  function olderBitstream(cd, cs) {
+    const k = KNOWN_V4.find(e => e[0] === cd && e[1] === cs), n = (v) => v.toLocaleString("en-US");
+    return (k ? `The cycle counts ${n(cd)} / ${n(cs)} fit ${k[2]}, which holds the weights of an earlier network. `
+              : `Its cycle counts ${n(cd)} / ${n(cs)} fit no design this page knows; it may be an older bitstream with other weights. `) +
+           "Load the phase5 bitstream (docs/BOARD_TEST_PHASE5.md) and connect again.";
+  }
+  const V3_NOTE = "The Stage A/B bitstream holds the last layer of an earlier network, so its answers do not fit this page's new weights.";
   let ctx = null, drawing = false, last = null, inked = false, lastResult = null, unsub = null;
   let holo = null, entering = false, replay = null, req = 0, inflight = false, revealT = 0;
   const fake = () => !!root.GKFAKEBOARD;                           // ?fakeboard=3|4 (js/fakeboard.js): test mode
@@ -190,12 +201,13 @@
     try {
       const inf = await B.connect();
       const n = classes().length;
-      note(inf.classes === n ? `Connected to the ${fake() ? "FAKE BOARD (test mode, not hardware)" : "board"}: ${inf.stage}, ${inf.classes} classes.`
+      if (inf.classes === n && inf.protocol === 3 && !fake()) note(`Connected to the board: ${inf.stage}. ${V3_NOTE} Load the phase5 bitstream for a real comparison.`, true);
+      else note(inf.classes === n ? `Connected to the ${fake() ? "FAKE BOARD (test mode, not hardware)" : "board"}: ${inf.stage}, ${inf.classes} classes.`
                              : `Connected (${inf.stage}), but the board was built for ${inf.classes} classes and this page expects ${n}. Rebuild the bitstream from the same training run.`, inf.classes !== n);
     } catch (e) {
       const why = { "unsupported": "This browser cannot talk to the board. Use Chrome or Edge.",
                     "no-answer": "That port did not answer like the board. Check that the design is programmed, then try the other port.",
-                    "not-board": "Something answered, but it is not this design. Run python scripts/board_up.py to load the whole-CNN design, then try again.",
+                    "not-board": "Something answered, but it is not this design. Load the phase5 bitstream (docs/BOARD_TEST_PHASE5.md), then try again.",
                     "bad-version": `The board runs design version ${e.version}, which this page does not support (only 3 = Stage A/B and 4 = Stage C). Not connected; answers come from the simulation.`,
                     "checksum": "The board's reply was garbled. Unplug and replug the cable, then connect again." }[e.message];
       if (e.name === "NotFoundError") note("No port chosen. Press Connect board again when the board is plugged in.");
@@ -304,9 +316,12 @@
     const sim = res.src !== "board";                              // simulation: whole CNN in this browser, one model alone
     const answer = answerLine(res);                               // "Same answer." only when both predictions agree
     const fk = res.src === "board" && res.fake;
-    const srcLine = fk ? "FAKE BOARD: test mode, not hardware. " + (res.verified ? "Its scores match this page's model." : "Its scores differ from this page's model (a test reply).")
+    const by = wholeCnn ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ";
+    const srcLine = fk ? "FAKE BOARD: test mode, not hardware. " + (res.verified ? "Its scores match this page's model." : "Its scores differ from this page's model (a test reply).") +
+                         (wholeCnn ? "" : " A real Stage A/B bitstream holds the weights of an earlier network and would not match.")
       : res.src === "board"
-      ? (res.verified ? (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its 40 scores match this page's model bit for bit." : (res.proto === 4 ? "Read by the FPGA, whole CNN from the pixels. " : "Read by the FPGA. ") + "Its scores differ from this page's model: check that both come from the same training run.")
+      ? by + (res.verified ? "Its 40 scores match this page's model bit for bit."
+                           : "Its scores differ from this page's model. " + (wholeCnn ? olderBitstream(res.cyclesDense, res.cyclesSparse) : V3_NOTE + " Do not trust this answer."))
       : "Simulation: the same integer arithmetic as the FPGA, computed in this browser.";
     return `
       <div class="rv-grid">
@@ -328,7 +343,8 @@
                    its conv2 and FC layer on its own core. At 100 MHz: ${Math.floor(res.cyclesDense / 100)} µs vs ${Math.floor(res.cyclesSparse / 100)} µs.
                    ${fk ? `<span class="mtag fake">FAKE BOARD</span>` : `<span class="mtag board" title="cycle counts returned by the board in its reply">measured on the board</span>`}</span></p>`
               : sim ? `<p class="rv-claim">Whole CNN. ${answer} <span>${Math.round(100 * (1 - res.cyclesSparse / res.cyclesDense))}% fewer cycles.</span></p>
-                 <p class="rv-src">Cycle counts from the simulation of the hardware at 100 MHz, the same for every drawing.</p>`
+                 <p class="rv-src"><span>Cycle counts from the simulation of the hardware at 100 MHz, the same for every drawing.
+                   <span class="mtag sim">simulation</span></span></p>`
               : `<p class="rv-claim">Half the work. ${answer} <span>${pct}% fewer cycles.</span></p>`}
           </div>
           ${top ? `<div class="rv-block">
@@ -341,7 +357,7 @@
       </div>
       <div class="rv-actions">
         <button class="btn btn-ghost" id="rv-again" type="button">Draw another<span class="pulse"></span></button>
-        <button class="btn" id="rv-power" type="button">View power metrics<span class="pulse"></span></button>
+        <button class="btn" id="rv-power" type="button">View hardware numbers<span class="pulse"></span></button>
       </div>`;
   }
 

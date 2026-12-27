@@ -119,17 +119,18 @@ def cyc_pair(s):
 
 
 def main():
-    global CYC_D, CYC_S
+    global CYC_D, CYC_S, MEM
     ap = argparse.ArgumentParser(description="Stage C UART pixel-frame test against the golden scores.")
     ap.add_argument("--port", default="COM15")
     ap.add_argument("--baud", type=int, default=115200)
     ap.add_argument("--images", default="0-19")
+    ap.add_argument("--mem", default=MEM, help="folder with the golden data (default board/mem; phase5: board/mem_phase5)")
     ap.add_argument("--no-neg", action="store_true", help="skip the bad-checksum + follow-up frames")
     ap.add_argument("--build-only", type=int, metavar="K", help="print the frame for image K and exit (no board)")
     ap.add_argument("--cycles", type=cyc_pair, default=(CYC_D, CYC_S), metavar="D/S",
                     help="expected cycle counts, dense/2:4 (default %d/%d)" % (CYC_D, CYC_S))
     a = ap.parse_args()
-    CYC_D, CYC_S = a.cycles
+    CYC_D, CYC_S = a.cycles; MEM = a.mem
 
     pix, sc, ex, nimg = load_golden()
     if a.build_only is not None:

@@ -1,8 +1,8 @@
 // dashboard/js/pipeline.js -- Pipeline page: an animated, step-by-step illustration of the whole-CNN flow (Stage C).
 // Every number comes from data/hw.js (window.GK_HW.pipeline and .stagec, written by scripts/export_dash.py) and is
-// shown with its badge: design (a constant in the RTL/Python), measured on the board (seen on the Basys 3, e.g. the ROM
-// scores the board returned bit for bit), Vivado report, simulation (xsim log) or computed (arithmetic on those).
-// Hover a badge for its file:line.
+// shown with its badge: design (a constant in the RTL/Python), Vivado report, simulation (xsim log) or computed (arithmetic
+// on those). Nothing here is measured on the board: this design has not run on it yet. Hover a badge for its file:line.
+// The energy step says "being updated" until GK_HW.stagec.energy has a "total" (shape: energy() in scripts/export_dash.py).
 // No libraries: SVG + canvas + CSS 3D transforms. The whole animation is a pure function of the time t, so Play,
 // Pause, Step, Restart and the speed control are exact, and prefers-reduced-motion shows still frames.
 // Deep link (also used for testing): #/pipeline?step=4&p=0.5 opens step 4 at 50% and pauses. Exposed as window.GKPIPE.
@@ -34,10 +34,10 @@
   // ---------------------------------------------------------------- data (all from GK_HW)
   function facts(hw) {
     const pl = hw && hw.pipeline, sc = hw && hw.stagec;
-    if (!pl || !sc || !sc.energy) return null;
+    if (!pl || !sc) return null;
     const px = pl.image.pixels;
     const D = { pl, sc, px, n: pl.patch.in, cls: pl.classes.names };
-    // checksum of the classify frame: sum of the bytes after the A5 marker, mod 256 (basys3_stagec.v:7)
+    // checksum of the classify frame: sum of the bytes after the A5 marker, mod 256 (basys3_exp.v:12)
     D.chk = (2 + px.reduce((s, v) => s + v, 0)) % 256;
     // drawing order: the ink pixels sorted around their centre, starting at the top, counter-clockwise
     let cx = 0, cy = 0, m = 0;
@@ -193,13 +193,14 @@
       </div>
 
       <div class="pp-scene" id="sc-c">
-        <p class="pe-title">Dynamic energy per inference, per layer</p>
+        ${!(D.sc.energy && D.sc.energy.total) ? `<div class="pe-wait"><span>Energy per drawing</span><b>being updated</b><small>The Vivado power estimate of this design is not finished yet.</small></div>`
+        : `<p class="pe-title">Dynamic energy per inference, per layer</p>
         <div class="pe-leg"><span><i class="sw std"></i>Dense</span><span><i class="sw ours"></i>2:4</span><span class="pe-src">${tag("vivado", D.sc.energy.total.src)}</span></div>
         <canvas class="pe-fx" id="pe-fx" width="${W}" height="${H}"></canvas>
         ${D.sc.energy.layers.map((r, i) => `<div class="pe-row" style="top:${130 + i * 104}px"><span class="pe-n">${r.name}</span>
           <div class="pe-bar d"><i id="pe-d${i}"></i><b id="pe-dv${i}"></b></div><div class="pe-bar s"><i id="pe-s${i}"></i><b id="pe-sv${i}"></b></div></div>`).join("")}
         <div class="pe-tot" id="pe-tot"></div>
-        <div class="pe-head" id="pe-head"></div>
+        <div class="pe-head" id="pe-head"></div>`}
       </div>`;
   }
 
@@ -220,8 +221,8 @@
 
   function caption(i) {
     const pl = D.pl, sc = D.sc, en = sc.energy, f = pl.frame, br = pl.board_run, b = pl.beats, pa = pl.patch;
-    const L = en.layers, c = en.computed;
-    const d = (v, s) => `<b>${v}</b> ${tag("design", s)}`, sim = (v, s) => `<b>${v}</b> ${tag("sim", s)}`, brd = (v, s) => `<b>${v}</b> ${tag("board", s)}`, viv = (v, s) => `<b>${v}</b> ${tag("vivado", s)}`, cp = (v, s) => `<b>${v}</b> ${tag("computed", s)}`;
+    const pe = sc.period, range = (r) => r[0] === r[1] ? String(r[0]) : r[0] + "–" + r[1];
+    const d = (v, s) => `<b>${v}</b> ${tag("design", s)}`, sim = (v, s) => `<b>${v}</b> ${tag("sim", s)}`, cp = (v, s) => `<b>${v}</b> ${tag("computed", s)}`;
     return [
       `The Demo page turns a drawing into a ${d(pa.in + " × " + pa.in, pa.c1_src)} grid of ${d(f.pixels, f.src)} pixels, 0–255.
        Shown here: stored image 0 of the board (class “${esc(D.cls[br.label])}”, <code>${esc(pl.image.src)}</code>), so every later value is the real one.`,
@@ -231,21 +232,25 @@
       `Stand-alone, switches SW4..0 pick one of the ${d(pl.select.nimg, pl.select.src)} stored images and BTNC runs it; a drawn image
        arrives over UART instead. Here SW4..0 = 00000: stored image 0.`,
       `Inside the FPGA, patch_gen cuts the image into 3 × 3 patches (im2col): ${d(pa.c1_out + " × " + pa.c1_out, pa.c1_src)} output positions,
-       ${d(b.conv1, b.src)} values each, visited in 2 × 2 pool-window order ${tag("design", pa.order_src)} so the pool can follow at once.`,
-      `conv1 on the dense core: ${d(pl.lanes.n, pl.lanes.src)} lanes = ${pl.lanes.n} output channels at once, ${d(b.conv1, b.src)} beats per job;
-       the dense core runs conv1 for both models. Then 2 × 2 max-pool: ${d(pa.c1_ch + " × " + pa.pool1 + " × " + pa.pool1, pa.c2_src)}.`,
+       ${d(b.conv1, b.src)} values each, visited in 2 × 2 pool-window order ${tag("design", pa.order_src)} so the pool can follow at once.
+       There are two memory banks for patches: the next patch is loaded into one while the core computes from the other.`,
+      `conv1 on the dense core: ${d(pl.lanes.n, pl.lanes.src)} lanes = ${pl.lanes.n} output channels at once, ${d(b.conv1, b.src)} beats per job,
+       and a new job every ${sim(range(pe.conv1) + " cycles", pe.src)}: here loading the patch sets the pace. The dense core runs conv1 for
+       both models, first dense, then 2:4. Then 2 × 2 max-pool: ${d(pa.c1_ch + " × " + pa.pool1 + " × " + pa.pool1, pa.c2_src)}.`,
       `conv2 on both cores, same clock. Per job the dense core streams ${d(b.conv2_dense, b.src)} beats, the 2:4 core ${d(b.conv2_s24, b.s24_src)}:
-       in every group of 4 weights, 2 are zero and skipped (grey). Go → done: ${sim(sc.job_cycles.dense + " vs " + sc.job_cycles.s24 + " cycles", sc.job_cycles.src)}.
+       in every group of 4 weights, 2 are zero and skipped (grey). The next job starts one clock after the last weight read, so a new one starts every
+       ${sim(range(pe.conv2_dense) + " vs " + range(pe.conv2_s24) + " cycles", pe.src)}: the 2:4 core does two jobs while the dense core does one.
        ${d(pa.c2_used + " × " + pa.c2_used, pa.c2_src)} positions used, ${d(pl.net.c2_ch, pl.net.src)} channels.`,
       `Pool → ${d(pl.net.fc_in, pl.net.fc_src)} values → fc → ${d(D.cls.length, pl.classes.src)} scores per model; argmax picks the answer:
-       both models say ${brd("“" + esc(D.cls[br.pred_d]) + "”", "results/evidence/bringup_step18_uart_frames_rerun.log:4 (img0 over UART: pred 0/0, cyc 68973/61376; UTF-16); same in simulation " + br.src)}; the scores shown are the hardware's ${tag("board", pl.scores.src_d + " and " + pl.scores.src_s + ": the board returned exactly these over UART (results/evidence/bringup_step18_uart_frames_rerun.log: score_errs=0); bit-exact in simulation per " + pl.scores.check_src)}.
+       the dense model says ${sim("“" + esc(D.cls[br.pred_d]) + "”", br.src)}, the 2:4 model ${sim("“" + esc(D.cls[br.pred_s]) + "”", br.src)}; the scores shown
+       are those of the simulated design ${tag("sim", pl.scores.src_d + " and " + pl.scores.src_s + "; matched bit for bit per " + pl.scores.check_src)}.
        With SW14 = 1 the display shows microseconds: ${cp(br.us_d + " / " + br.us_s + " µs", br.us_how + " of " + br.src + "; " + pl.us_src)}
-       from ${brd(int(br.cyc_d) + " / " + int(br.cyc_s) + " cycles", "results/evidence/bringup_step18_uart_frames_rerun.log:4 (img0 over UART: pred 0/0, cyc 68973/61376; UTF-16); same in simulation " + br.src)} on the board, which include one more conv1
-       (${cp("+" + int(br.extra), "board cycles " + br.cyc_d + " − one-model latency " + sc.latency.dense.cycles + " (" + sc.latency.dense.src + ")")}) because the dense core runs conv1 for both models.`,
-      `Dynamic energy per inference (Vivado power estimate) ${tag("vivado", L[0].table_src + ".." + L[2].table_src)}: conv1 ${int(L[0].dense.nj)} vs ${int(L[0].s24.nj)} nJ,
-       conv2 ${int(L[1].dense.nj)} vs ${int(L[1].s24.nj)}, fc ${int(L[2].dense.nj)} vs ${int(L[2].s24.nj)}; both builds with a real clock buffer.
-       Whole CNN ${cp(sgnPct(en.total.d_pct), "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)};
-       including static power ${cp(sgnPct(c.with_static.d_pct), c.with_static.how + "; static: " + en.static.dense.src + ", " + en.static.s24.src)}.`
+       from ${sim(int(br.cyc_d) + " / " + int(br.cyc_s) + " cycles", br.src)} with both models running, which include one more conv1
+       (${cp("+" + int(br.extra), "both models " + br.cyc_d + " − one model alone " + sc.latency.dense.cycles + " (" + sc.latency.dense.src + ")")}) because the dense core runs conv1 for both models.`,
+      !(en && en.total) ? `The energy of this design is <b>being updated</b>. The Basys&nbsp;3 has no power sensor, so the figure has to come from Vivado's power estimate.`
+      : `Dynamic energy per inference (Vivado power estimate): ${en.layers.map(r => `${r.name} ${int(r.dense.nj)} vs ${int(r.s24.nj)} nJ ${tag("vivado", r.table_src)}`).join(", ")}.
+       Whole CNN ${cp(sgnPct(en.total.d_pct), "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)}${en.with_static ? `;
+       including static power ${cp(sgnPct(en.with_static.d_pct), en.with_static.how)}` : ""}.`
     ][i];
   }
 
@@ -368,14 +373,14 @@
       scene(0, 1, 0); panels("out-c1"); boardLeds(0, 1);
       E.coreS.classList.add("idle"); E.coreD.classList.remove("idle");
       const n = D.pl.patch.c1_out, tot = n * n, nb = D.pl.beats.conv1, q = sub(p, 0, .8);
-      let pos, job, beat;
-      if (q < .45) { const kk = Math.floor(q / .45 * 3 * 2 * nb); pos = D.i0 + Math.floor(kk / (2 * nb)); job = Math.floor(kk / nb) % 2; beat = kk % nb; }
-      else { const a = D.i0 + 3; pos = Math.min(tot - 1, a + Math.floor(Math.pow((q - .45) / .55, 1.4) * (tot - a))); job = Math.floor(q * 900) % 2; beat = Math.floor(q * 4000) % nb; }
+      let pos, beat;                                    // the dense model's conv1: one job per output position
+      if (q < .45) { const kk = Math.floor(q / .45 * 6 * nb); pos = D.i0 + Math.floor(kk / nb); beat = kk % nb; }
+      else { const a = D.i0 + 6; pos = Math.min(tot - 1, a + Math.floor(Math.pow((q - .45) / .55, 1.4) * (tot - a))); beat = Math.floor(q * 4000) % nb; }
       if (p >= .8) { pos = tot - 1; beat = nb - 1; }
       const [y, x] = posOf(pos, n); setWindow(y, x);
       const live = p < .8;
       lanesOn("ld", live, beat); lanesOn("ls", 0, 0);
-      $("#st-d").textContent = live ? `conv1, ${job ? "2:4" : "dense"} model · beat ${beat + 1}/${nb}` : "conv1 done";
+      $("#st-d").textContent = live ? `conv1, dense model · beat ${beat + 1}/${nb}` : "conv1 done, the same again for 2:4";
       $("#st-s").textContent = "idle: conv1 of both models runs on the dense core";
       beats("bt-d", nb, { done: (i) => live && i < beat, now: (i) => live && i === beat }); beats("bt-s", 0, { done: () => false, now: () => false });
       const pooled = p >= .85;
@@ -391,15 +396,18 @@
       scene(0, 1, 0); panels("out-c2"); boardLeds(0, 1);
       E.coreS.classList.remove("idle"); E.coreD.classList.remove("idle");
       const b = D.pl.beats, used = D.pl.patch.c2_used, tot = used * used;
-      const q = sub(p, 0, .6), bd = Math.floor(q * b.conv2_dense), bs = Math.min(bd, b.conv2_s24);
+      // clock by clock: one dense job (72 beats + 1 empty) next to two 2:4 jobs (36 beats + 1 empty each); shortest job distances
+      const pd = D.sc.period.conv2_dense[0], ps = D.sc.period.conv2_s24[0];
+      const clk = Math.min(pd - 1, Math.floor(sub(p, 0, .6) * pd)), bd = Math.min(clk, b.conv2_dense), bs = Math.min(clk % ps, b.conv2_s24);
       const single = p < .6;
       if (single) {
         const ks = D.kept[Math.min(bs, D.kept.length - 1)];
         beats("bt-d", b.conv2_dense, { done: (i) => i < bd, now: (i) => i === bd });
         beats("bt-s", b.conv2_dense, { done: (i) => D.keep[i] && D.kept.indexOf(i) < bs, now: (i) => bs < b.conv2_s24 && i === ks }, D.keep);
         lanesOn("ld", bd < b.conv2_dense, bd); lanesOn("ls", bs < b.conv2_s24, bs);
-        $("#st-d").textContent = `conv2 job · beat ${Math.min(bd + 1, b.conv2_dense)}/${b.conv2_dense}`;
-        $("#st-s").textContent = bs < b.conv2_s24 ? `conv2 job · beat ${bs + 1}/${b.conv2_s24}` : `done after ${b.conv2_s24} beats · waiting`;
+        const st = (job, n, len) => n < len ? `conv2 job ${job} · beat ${n + 1}/${len}` : `conv2 job ${job} read · next one starts`;
+        $("#st-d").textContent = st(1, bd, b.conv2_dense);
+        $("#st-s").textContent = st(1 + Math.floor(clk / ps), bs, b.conv2_s24);
       } else {
         const ph = Math.floor(p * 3000);
         beats("bt-d", b.conv2_dense, { done: () => true, now: (i) => i === ph % b.conv2_dense });
@@ -455,6 +463,7 @@
     },
     energy(p) {
       const f = sub(p, 0, .12); scene(0, 1 - f, f);
+      if (!E.fx) return;                                  // no energy result yet: the scene holds only "being updated"
       const L = D.sc.energy.layers, mx = Math.max(...L.map(r => Math.max(r.dense.nj, r.s24.nj)));
       const ctx = E.fx; ctx.clearRect(0, 0, W, H);
       L.forEach((r, i) => {
@@ -465,11 +474,11 @@
         $("#pe-sv" + i).innerHTML = g > 0 ? `${int(r.s24.nj * g)} nJ` + (g >= 1 ? ` <em>${sgnPct(r.d_pct)}</em>` : "") : "";
         if (g > 0 && g < 1) particles(ctx, 130 + i * 104, wd, ws, p * 60 + i);
       });
-      const tg = sub(p, .72, .8), hg = sub(p, .82, .9), en = D.sc.energy, c = en.computed;
+      const tg = sub(p, .72, .8), hg = sub(p, .82, .9), en = D.sc.energy;
       E.tot.style.opacity = tg; E.head.style.opacity = hg;
       E.tot.innerHTML = `Total: dense <b>${int(en.total.dense)}</b> nJ, 2:4 <b>${int(en.total.s24)}</b> nJ ${tag("vivado", en.total.src)}`;
       E.head.innerHTML = `<b>${sgnPct(en.total.d_pct)}</b><span>dynamic energy per inference, 2:4 vs dense ${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)}<br>
-        <small>Both builds with a real clock buffer; including static power ${sgnPct(c.with_static.d_pct)} ${tag("computed", c.with_static.how + "; static: " + en.static.dense.src + ", " + en.static.s24.src)}</small></span>`;
+        <small>${en.with_static ? `including static power ${sgnPct(en.with_static.d_pct)} ${tag("computed", en.with_static.how)}` : ""}</small></span>`;
     }
   };
   // energy particles: dots flowing into the growing bars (positions are a pure function of the phase)
@@ -586,7 +595,7 @@
         </div>
         <p class="pp-banner" role="note">Illustration of the designed flow. Slowed down: one model alone takes
           <b>${lat.dense.ms.toFixed(3)} ms</b> (dense) / <b>${lat.s24.ms.toFixed(3)} ms</b> (2:4) ${tag("sim", lat.dense.src + ", " + lat.s24.src + "; cycles x 10 ns")}.
-          On the board both models share it; the live whole-CNN board link is the Demo page (Stage C bitstream, v4).</p>
+          In the board design both models share the chip. This design has not run on the board yet; the live board link is on the Demo page.</p>
         <div class="pp-stage" id="pp-stage" role="img" aria-label="Animated illustration of the whole-CNN flow; the caption below describes each step">
           <div class="pp-world" id="pp-world" style="width:${W}px;height:${H}px">${worldHtml(D)}</div>
         </div>
@@ -602,8 +611,8 @@
         </div>
         <div class="pp-cap" id="pp-cap" aria-live="polite"></div>
         <p class="hw-foot">Space plays or pauses, the arrow keys step.${reduce ? " Reduced motion is on: each step is shown as a still frame." : ""}
-          Feature maps are computed in this browser from the same integer model (dense model shown); scores are the hardware's.
-          ${D.agree ? "This browser's model gives the same 40 scores." : ""}</p>
+          Feature maps are computed in this browser from the same integer model (dense model shown); scores are those of the simulated design.
+          ${D.agree ? "This browser's model gives the same 40 scores." : D.agree === false ? "Warning: this browser's model gives other scores, so data/model.js and data/hw.js come from different weights." : ""}</p>
       </section>`;
     },
     enter() {
@@ -613,7 +622,7 @@
       E.draw = $("#pa-draw").getContext("2d"); E.pen = $("#pa-pen"); E.frame = $("#pa-frame"); E.count = $("#pa-count"); E.note = $("#pa-note");
       E.path = $("#pa-path"); E.tok = $("#pa-tok"); E.cableSvg = $(".pa-cable");
       E.win = $("#pc-win"); E.cells = $("#pc-cells"); E.posmap = $("#pc-posmap").getContext("2d"); E.fcin = $("#pc-fcin").getContext("2d");
-      E.coreD = $("#core-d"); E.coreS = $("#core-s"); E.fx = $("#pe-fx").getContext("2d"); E.tot = $("#pe-tot"); E.head = $("#pe-head");
+      E.coreD = $("#core-d"); E.coreS = $("#core-s"); const fx = $("#pe-fx"); E.fx = fx ? fx.getContext("2d") : null; E.tot = $("#pe-tot"); E.head = $("#pe-head");
       E.cap = $("#pp-cap"); E.fill = $("#pp-fill"); E.wire = Array.from(document.querySelectorAll(".pc-wires path"));
       const im = $("#pc-img").getContext("2d"); drawImage(im, D.order.length);
       $("#pp-play").addEventListener("click", play);

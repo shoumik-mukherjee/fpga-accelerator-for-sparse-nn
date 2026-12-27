@@ -90,7 +90,7 @@ async function main() {
   report("no parameter: fake board inactive", !N0.fb && !N0.banner && !N0.fbOn && N0.serialNative, n0);
   await draw(b); await ok(b);
   let s = await settled(b, x => x.reveal, 8000);
-  report("no parameter: simulation mode, no hologram", s.reveal && !s.holo && /The simulation read/.test(s.rvText) && /47325|47,325/.test(s.rvText), `reveal ${s.reveal}, holo ${s.holo}`);
+  report("no parameter: simulation mode, no hologram", s.reveal && !s.holo && /The simulation read/.test(s.rvText) && /25165|25,165/.test(s.rvText), `reveal ${s.reveal}, holo ${s.holo}`);
   report("no parameter: no console errors", !b.logs.length, b.logs.join(" | ") || "none");
   await b.close();
 
@@ -109,7 +109,8 @@ async function main() {
   s = await state(b);
   const heldOK = s.hstate === "upload" && !s.reveal && s.skip;
   s = await settled(b, x => x.reveal, 12000);
-  report("v4: replay, answer held, then the reveal", heldOK && s.reveal && /The FAKE BOARD \(test mode\) read/.test(s.rvText) && /FAKE BOARD/.test(s.rvText) && noMeasured(s),
+  report("v4: replay, answer held, then the reveal", heldOK && s.reveal && /The FAKE BOARD \(test mode\) read/.test(s.rvText) && /FAKE BOARD/.test(s.rvText) && noMeasured(s) &&
+         /339 µs vs 263 µs/.test(s.rvText) && /22% sooner/.test(s.rvText),
          `held during replay ${heldOK}; reveal "${s.rvText.replace(/\s+/g, " ").slice(0, 80)}"`);
   // skip: button, Esc, click on the hologram
   for (const how of ["button", "Esc", "click"]) {
@@ -163,7 +164,8 @@ async function main() {
   await draw(b, 0); await ok(b); await sleep(600);
   const s5 = await state(b);
   s = await settled(b, x => x.reveal, 8000);
-  report("v3: board forms, no whole-CNN replay, result as before", formed && s5.hstate === "idle" && s.reveal && /Half the work/.test(s.rvText) && /FAKE BOARD/.test(s.rvText) && noMeasured(s),
+  report("v3: board forms, no whole-CNN replay, result as before", formed && s5.hstate === "idle" && s.reveal && /Half the work/.test(s.rvText) && /FAKE BOARD/.test(s.rvText) && noMeasured(s) &&
+         /earlier network and would not match/.test(s.rvText),
          `formed ${formed}, hologram during read "${s5.hstate}", reveal ${s.reveal}`);
   report("v3: no console errors", !b.logs.length, b.logs.join(" | ") || "none");
   await b.close();

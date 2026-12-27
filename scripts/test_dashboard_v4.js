@@ -1,23 +1,26 @@
 // scripts/test_dashboard_v4.js -- offline tests of the dashboard's Stage C (v4) board path. No board access.
 //   node scripts/test_dashboard_v4.js        (project root; needs python on PATH or PYTHON=<exe> for test 1)
-// 1. frame   : dashboard/js/board.js buildPixelFrame(image k of board/mem/sc_pix.mem) == scripts/board_frame.py
-//              --build-only k, byte for byte, for every stored image
+// The page describes the phase5 design; its board ROM files are in board/mem_phase5 (MEM_DIR=<folder> for another set).
+// Needs dashboard/data/hw.js written by scripts/export_dash.py from results/evidence/phase5.
+// 1. frame   : dashboard/js/board.js buildPixelFrame(image k of sc_pix.mem) == scripts/board_frame.py
+//              --mem <folder> --build-only k, byte for byte, for every stored image
 // 2. q0      : page rule floor((254p+255)/510) (cnn.js:10) == board rule ((254p+255)*32897)>>24 (stagec_top.v:93-97), p=0..255
-// 3. model   : the page's cnn.js scores on the stored pixels == board/mem/scores.mem (what the board sends), so the
+// 3. model   : the page's cnn.js scores on the stored pixels == scores.mem (what the board sends), so the
 //              page's bit-exact check can say "match" on a correct board
-// 4. fake board: 171-byte v4 replies built from board/mem/scores.mem + expect.mem + cycles 68973/61376 as the RTL lays
+// 4. fake board: 171-byte v4 replies built from scores.mem + expect.mem + cycles 33984/26386 as the RTL lays
 //              them out (basys3_stagec.v:197-213) -> parsePixelReply accepts all 20 with exact values; a status-01
 //              reply and a corrupted-checksum reply are rejected
 // 5. selftest: GKCNN.selfTest(GK_MODEL, GK_SELFTEST) must be 64/64 (same call as dashboard/selftest.html)
 // 7. wording : demo.js reveal ("Same answer." only when pred_d == pred_s; "The simulation read" for sim results) and
-//              hardware.js labels (computed 23.9 % matched-clock figure as a Vivado estimate, board verification tagged, no stale Stage-B note)
+//              the older-bitstream messages; hardware.js labels (not yet run on the board, energy being updated)
 // 6. browser path with a mocked Web Serial port (fake board): connect() by version (3, 4, 5), classifyPixels() on all 20
 //    stored images through the real expect()/marker/checksum code, a dropped-byte reply, and protocol mismatches
 // 12. whole-CNN only: every page shown on screen (Guide/Welcome source, Demo render + simulation and v4 reveals, Hardware
 //     title + every tab, How it works, Pipeline) has the current whole-CNN figures and none of the old FC-only / core-only
 //     ones (1227, 630 cycles, 48.7%, 30.3%, 1.377, 88 vs 91, 23.0%, "No accuracy lost", basys3_demo.bit), and none of the
 //     superseded unmatched-clock / clock-adjusted energy figures (43.3%, 25.6%, 18.0%, -0.5/-42.2/-46.5%, 14,563, 8,251,
-//     "same clock power", "clock-adjusted", x0.886 / x0.744). v3 reveals exempt.
+//     "same clock power", "clock-adjusted", x0.886 / x0.744), and no figure of the Phase 3 / Phase 4 design (cycles, energy,
+//     accuracy). No nJ or mW value anywhere until data/hw.js has an energy result. v3 reveals exempt.
 // 11. how step 01: "How it works" step 01 says "784 pixels" and none of the v3 phrases ("comes in Phase 3", "in this
 //     browser", "400 numbers over USB"); HOW_JS=<path> checks another how.js
 "use strict";
@@ -26,9 +29,11 @@ const ROOT = path.resolve(__dirname, "..");
 const P = (...a) => path.join(ROOT, ...a);
 const codec = require(P("dashboard", "js", "board.js"));
 const CNN = require(P("dashboard", "js", "cnn.js"));
-const NCLS = 20, CYC_D = 68973, CYC_S = 61376;         // results/evidence/stagec_step6_sim.log:117
+const NCLS = 20, CYC_D = 33984, CYC_S = 26386;         // results/evidence/phase5/board_exp.log, BOARDC_RESULT
+const EV = "results/evidence/phase5";
+const MEM_DIR = path.resolve(ROOT, process.env.MEM_DIR || "board/mem_phase5");
 
-const mem = (f) => fs.readFileSync(P("board", "mem", f), "utf8").split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("//"));
+const mem = (f) => fs.readFileSync(path.join(MEM_DIR, f), "utf8").split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("//"));
 const pix = mem("sc_pix.mem").map(h => parseInt(h, 16));
 const scores = mem("scores.mem").map(h => parseInt(h, 16) | 0);
 const expect = mem("expect.mem").map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
@@ -44,7 +49,7 @@ const report = (name, ok, detail) => { if (!ok) fails++; console.log(`${ok ? "PA
   const py = process.env.PYTHON || "python";
   let same = 0, first = null;
   for (let k = 0; k < NIMG; k++) {
-    const out = cp.execFileSync(py, [P("scripts", "board_frame.py"), "--build-only", String(k)], { encoding: "utf8" });
+    const out = cp.execFileSync(py, [P("scripts", "board_frame.py"), "--mem", MEM_DIR, "--build-only", String(k)], { encoding: "utf8" });
     const lines = out.trim().split(/\r?\n/);
     const ref = lines[1].trim();
     const page = hex(codec.buildPixelFrame(img(k)));
@@ -218,12 +223,20 @@ function wordingTests() {
   const base = { pix: img(14), scoresDense: r0.scoresDense, scoresSparse: r0.scoresSparse };
   const mk = (src, proto, pd, ps, cd, cs) => Object.assign({}, base, { src, proto, verified: src === "board" ? true : null,
                                                                        predDense: pd, predSparse: ps, cyclesDense: cd, cyclesSparse: cs });
+  const mm = (proto, cd, cs) => Object.assign(mk("board", proto, 14, 14, cd, cs), { verified: false });
   const cases = [
-    ["v4 board, agree", mk("board", 4, 14, 14, CYC_D, CYC_S), { has: ["Same answer.", "Both models agree.", "11% sooner", "689 µs vs 613 µs", "The board read"], not: ["Different answers", "Half the work"] }],
+    ["v4 board, agree", mk("board", 4, 14, 14, CYC_D, CYC_S), { has: ["Same answer.", "Both models agree.", "22% sooner", "339 µs vs 263 µs", "The board read", "measured on the board", "match this page's model bit for bit"], not: ["Different answers", "Half the work", "older bitstream"] }],
     ["v4 board, differ", mk("board", 4, 3, 14, CYC_D, CYC_S), { has: ["Different answers: the 2:4 model is a slightly different model.", "The standard model read"], not: ["Same answer.", "agree."] }],
     ["v3 board, agree", mk("board", 3, 14, 14, 1227, 630), { has: ["Half the work. Same answer.", "Both cores agree."], not: ["Different answers", "sooner"] }],
     ["v3 board, differ", mk("board", 3, 3, 14, 1227, 630), { has: ["Half the work. Different answers", "The standard core read"], not: ["Same answer."] }],
-    ["sim, agree", mk("sim", null, 14, 14, 47325, 39728), { has: ["The simulation read", "Simulation: the same integer arithmetic", "Whole CNN. Same answer.", "16% fewer cycles", "one model alone", "Both models agree."], not: ["Both cores agree.", "The board read", "Read by the FPGA", "Half the work"] }],
+    // scores differ from the page's model: the message names the bitstream that fits the cycle counts
+    ["v4 mismatch, Phase 3 bitstream", mm(4, 68973, 61376), { has: ["differ from this page's model", "older bitstream of Phase 3", "earlier network", "docs/BOARD_TEST_PHASE5.md"], not: ["bit for bit", "Phase 4", "experiment"] }],
+    ["v4 mismatch, Phase 4 bitstream", mm(4, 43899, 36302), { has: ["differ from this page's model", "older bitstream of Phase 4", "earlier network", "docs/BOARD_TEST_PHASE5.md"], not: ["bit for bit", "Phase 3", "experiment"] }],
+    ["v4 mismatch, experiment bitstream", mm(4, 33984, 26386), { has: ["differ from this page's model", "older bitstream of the job-overlap experiment", "earlier network"], not: ["bit for bit", "Phase 3", "Phase 4"] }],
+    ["v4 mismatch, unknown bitstream", mm(4, 50000, 40000), { has: ["differ from this page's model", "fit no design this page knows"], not: ["bit for bit", "Phase 3", "Phase 4", "experiment"] }],
+    ["v3 mismatch", mm(3, 1227, 630), { has: ["differ from this page's model", "last layer of an earlier network", "Do not trust this answer."], not: ["bit for bit"] }],
+    ["v3 fake board", Object.assign(mk("board", 3, 14, 14, 1227, 630), { fake: true }), { has: ["FAKE BOARD: test mode, not hardware.", "earlier network and would not match"], not: ["measured on the board"] }],
+    ["sim, agree", mk("sim", null, 14, 14, 25165, 17567), { has: ["The simulation read", "Simulation: the same integer arithmetic", "Whole CNN. Same answer.", "30% fewer cycles", "one model alone", "Both models agree."], not: ["Both cores agree.", "The board read", "Read by the FPGA", "Half the work"] }],
   ];
   for (const [name, res, want] of cases) {
     const h = D.revealHTML(res).replace(/\s+/g, " ");
@@ -233,8 +246,8 @@ function wordingTests() {
   }
   const head = ctx.GKHWPAGE.render().replace(/\s+/g, " "), panel = ctx.GKHWPAGE.cnnPanelHTML().replace(/\s+/g, " ");
   const hwWant = [
-    ["headline", head, ["Whole CNN verified on the Basys 3, bit-exact.", "23.9% less energy per inference.", "real clock buffer", "is computed from the Vivado power estimate", "not measured on the board", "every energy figure is a Vivado power estimate"], ["energy is measured in Vivado", "Basys 3, same answer", "37.6%"]],
-    ["cnn tab", panel, ["a Vivado power estimate from simulated activity, not measured on the board", "Bit-exact in simulation", "Verified on the Basys 3: 20/20 stored images, 800 scores bit-exact over UART", "measured on the board", "bringup_step18_uart_frames_rerun.log", "Latency, one model alone", "68,973 cycles", "61,376 cycles", "detects the bitstream"], ["still runs the Stage B bitstream", "Latency, one inference"]],
+    ["headline", head, ["Whole CNN, bit-exact in simulation.", "30.2% fewer clock cycles with 2:4.", "This bitstream has not run on the board yet.", "Energy figures: being updated.", "any energy figure can only be a Vivado power estimate, not a board measurement"], ["energy is measured in Vivado", "erified on the Basys 3", "less energy", "37.6%"]],
+    ["cnn tab", panel, ["Bit-exact in simulation: 20/20 images, 800 scores", "Not yet run on the Basys 3", "One model alone", "33,984 cycles", "26,386 cycles", "<b>being updated</b>", "answers the ping with version 4"], ["erified on the Basys 3", "measured on the board", "still runs the Stage B bitstream", "Latency, one inference"]],
   ];
   for (const [name, h, has, not] of hwWant) {
     const miss = has.filter(t => !h.includes(t)), extra = not.filter(t => h.includes(t));
@@ -254,10 +267,14 @@ function taglineTests() {
   const inPlan = plan.includes("| 48,672 | 48,672 |") && plan.includes("needed conv2 MACs are 115,200 dense and 57,600 2:4") && plan.includes("| 8,000 (mix20)") ;
   report("tagline MACs", dense === 171872 && s24 === 110272 && d.toFixed(1) === "35.8" && inPlan,
          `on chip: conv1 ${conv1} + conv2 ${conv2} + fc ${fc} = ${dense} dense, ${s24} 2:4, -${d.toFixed(1)}% (plan rows agree: ${inPlan})`);
-  const ev = fs.readFileSync(P("results", "evidence", "mix20_eval.log"), "utf8").split(/\r?\n/)[9] || "";
-  report("tagline accuracy", ev.includes("dense 94.64%") && ev.includes("2:4 94.45%"), `mix20_eval.log:10 = "${ev.trim()}"`);
+  // accuracy: data/model.js (what the pages show) against the exact counts of the export
+  const ev = fs.readFileSync(P(...EV.split("/"), "export.log"), "utf8"), a = MODEL.accuracy;
+  const cnt = ev.match(/exact counts, integer-only: dense (\d+), 2:4 (\d+) of (\d+)/) || [];
+  report("tagline accuracy", cnt[1] === "18986" && cnt[2] === "18859" && cnt[3] === "20000" && a.test_images === 20000 &&
+         Math.abs(a.dense - 18986 / 200) < 0.0051 && Math.abs(a.s24 - 18859 / 200) < 0.0051, `model.js ${a.dense} / ${a.s24} %, export.log ${cnt.slice(1).join(" / ")}`);
+  const A = [a.dense.toFixed(2), a.s24.toFixed(2)];
 
-  const NOTE = "&minus;35.8% multiplies on the chip for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%";
+  const NOTE = '&minus;35.8% multiplies on the chip for the whole CNN (computed); accuracy ${ACC("dense")} &rarr; ${ACC("s24")}';
   const app = fs.readFileSync(P("dashboard", "js", "app.js"), "utf8");        // source check (app.js drives the DOM on load)
   const appHas = ["Half the multiplies where it counts. Almost the same accuracy.", NOTE, "They usually give the same answer, but not always",
                   "once with half the multiplies in conv2 and fc."];
@@ -269,7 +286,7 @@ function taglineTests() {
   ctx.window = ctx; vm.createContext(ctx);
   for (const f of [["dashboard", "data", "model.js"], ["dashboard", "data", "hw.js"], ["dashboard", "js", "how.js"]]) vm.runInContext(fs.readFileSync(P(...f), "utf8"), ctx);
   const how = ctx.GKHOW.render();
-  const howHas = ["Half the multiplies where it counts.<br><span>Almost the same accuracy.</span>", "&minus;35.8% multiplies on the chip for the whole CNN", "accuracy 94.64% &rarr; 94.45%"];
+  const howHas = ["Half the multiplies where it counts.<br><span>Almost the same accuracy.</span>", "&minus;35.8% multiplies on the chip for the whole CNN", `accuracy ${A[0]}% &rarr; ${A[1]}%`];
   const howNot = ["37.6%", "Half the work.<br><span>Same answer.</span>", "board design. Both cores give the same answer."];
   const m2 = howHas.filter(t => !how.includes(t)), x2 = howNot.filter(t => how.includes(t));
   report("tagline how-it-works (rendered)", !m2.length && !x2.length, m2.length || x2.length ? `missing ${JSON.stringify(m2)} stale ${JSON.stringify(x2)}` : `has ${howHas.length} phrases, none of ${howNot.length} stale`);
@@ -318,7 +335,9 @@ function badgeTests() {
     }
     if (/>measured<\/span>/.test(html)) problems.push(`${name}: plain "measured" badge`);
   }
-  report("badges rendered", !problems.length && (count.board || 0) > 0,
+  // this design has not run on the board, so these pages must have no board badge (the live v4 reveal has one, test 7)
+  if (count.board) problems.push(`${count.board} "measured on the board" badges on pages about a design that has not run on the board`);
+  report("badges rendered", !problems.length && count.sim > 0 && count.vivado > 0 && count.computed > 0,
          problems.length ? problems.slice(0, 4).join(" | ") : `${Object.keys(pages).length} views, badges ${JSON.stringify(count)}, no plain "measured", no "estimate" beside a board badge`);
 
   // 9c. the check itself catches both failure kinds
@@ -333,17 +352,17 @@ function badgeTests() {
 }
 try { badgeTests(); } catch (e) { fails++; console.log("FAIL  badge tests threw: " + e.stack); }
 
-// ---- 10. single-model latency (SIMULATION) is cited to the step-6p summary line that holds both done cycles
-{
+// ---- 10. single-model latency (SIMULATION) is cited to the TOP_DONE lines of the two one-model runs
+try {
   const ctx = { window: {} }; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(P("dashboard", "data", "hw.js"), "utf8"), ctx);
-  const lat = ctx.window.GK_HW.stagec.latency, want = "results/evidence/stagec_step6p_summary.log:345";
-  const line = fs.readFileSync(P("results", "evidence", "stagec_step6p_summary.log"), "utf8").split(/\r?\n/)[344] || "";
-  const ok = lat.dense.src === want && lat.s24.src === want && lat.dense.cycles === 47325 && lat.s24.cycles === 39728 &&
-             /MODE=1: \d+ \d+ \d+ 47325\b/.test(line) && /MODE=2: \d+ \d+ \d+ 39728\b/.test(line);
-  report("latency citation", ok, `hw.js ${lat.dense.cycles}/${lat.s24.cycles} cycles cite ${lat.dense.src}, ${lat.s24.src}; line 345 done = ` +
-         ((line.match(/MODE=1: \d+ \d+ \d+ (\d+)/) || [])[1]) + "/" + ((line.match(/MODE=2: \d+ \d+ \d+ (\d+)/) || [])[1]));
-}
+  const lat = ctx.window.GK_HW.stagec.latency;
+  const cited = (src, file) => { const m = src.match(/^(.*):(\d+)$/); return m && m[1] === `${EV}/${file}` ? fs.readFileSync(P(...m[1].split("/")), "utf8").split(/\r?\n/)[m[2] - 1] || "" : ""; };
+  const l1 = cited(lat.dense.src, "ov_top_mode1.log"), l2 = cited(lat.s24.src, "ov_top_mode2.log");
+  const ok = lat.dense.cycles === 25165 && lat.s24.cycles === 17567 &&
+             /TOP_DONE .*mode=1 min=25165 max=25165\b/.test(l1) && /TOP_DONE .*mode=2 min=17567 max=17567\b/.test(l2);
+  report("latency citation", ok, `hw.js ${lat.dense.cycles}/${lat.s24.cycles} cycles cite ${lat.dense.src}, ${lat.s24.src}`);
+} catch (e) { fails++; console.log("FAIL  latency citation threw: " + e.message); }
 
 // ---- 11. How it works, step 01 describes the v4 link (784 pixels to the board, whole CNN on the FPGA), not the v3 one
 //      HOW_JS=<path> checks another how.js (used once to show the check fails on the old v3 text)
@@ -370,14 +389,25 @@ const STALE = [[/\b1,?227\b/, "1227"], [/\b630\b/, "630 (cycles)"], [/48\.7\s*%/
                [/167 MHz|Stage B board/, "core-only timing / Stage B rows"],
                // superseded step-6p energy (unbuffered, unrouted clock; hand clock adjustment): stagec_power_matched_clock.md replaces it
                [/43\.3\s*%/, "43.3%"], [/25\.6\s*%/, "25.6%"], [/18\.0\s*%/, "18.0%"], [/[−-]0\.5\s*%/, "-0.5%"], [/42\.2\s*%/, "42.2%"],
-               [/46\.5\s*%/, "46.5%"], [/\b14,?563\b/, "14,563"], [/\b8,?251\b|\b8,?250\.7/, "8,251"], [/same clock power/i, "same clock power"],
-               [/clock[- ]adjusted/i, "clock-adjusted"], [/×0\.886|×0\.744/, "old clock-adjusted ratios"], [/equal clock power/i, "equal clock power"]];
+               [/46\.5\s*%(?! fewer cycles)/, "46.5% (energy)"], [/\b14,?563\b/, "14,563"], [/\b8,?251\b|\b8,?250\.7/, "8,251"], [/same clock power/i, "same clock power"],
+               [/clock[- ]adjusted/i, "clock-adjusted"], [/×0\.886|×0\.744/, "old clock-adjusted ratios"], [/equal clock power/i, "equal clock power"],
+               // Phase 3 design (cycles, its shares, accuracy of its weights) and Phase 4 cycles
+               [/\b68,?973\b/, "68973"], [/\b61,?376\b/, "61376"], [/\b47,?325\b/, "47325"], [/\b39,?728\b/, "39728"], [/\b43,?899\b/, "43899"], [/\b36,?302\b/, "36302"],
+               [/\b31,?026\b/, "31026"], [/\b23,?429\b/, "23429"], [/\b25,?676\b|\b18,?079\b/, "Phase 3 pruned-layer cycles"], [/(?<![\d.])(16\.1|29\.6|11\.0)\s*%/, "Phase 3 cycle shares"],
+               [/94\.64/, "94.64"], [/94\.45/, "94.45"],
+               // superseded Phase 3 energy and the Phase 4 energy: no energy figure belongs to this design yet
+               [/(?<![\d.])(23\.9|16\.9|42\.8|46\.7|7\.4)\s*%/, "Phase 3 energy share"], [/(?<![\d.])(27\.1|24\.6|46\.6|46\.3|5\.8)\s*%/, "Phase 4 energy share"],
+               [/\b10,?46[56]\b|\b7,?9(70|69)\b|\b3,?981\b|\b4,?277\b|\b6,?088\b|\b3,?481\b/, "Phase 3 nJ"], [/\b10,?120\b|\b7,?37[23]\b|\b34,?320\b|\b25,?88[12]\b/, "Phase 4 nJ"],
+               [/×0\.907|×0\.839|×0\.761/, "Phase 3 energy ratios"], [/1\.7\s*[–-]\s*3\.4\s*%/, "gating energy"], [/2\.3\s*[–-]\s*3\.1\s*%/, "old gating energy"]];
+const UNIT = /\d\s*(nJ|mW|pJ|µJ)\b/;                          // any energy or power value, also in title / data-tip / aria-label
 const staleIn = (html) => { const t = html.replace(/<[^>]*>/g, " ").replace(/&[a-z]+;/g, " "); return STALE.filter(([rx]) => rx.test(t)).map(x => x[1]); };
 function wholeCnnTests() {
   // 12a. the check itself
-  report("stale check self-test", staleIn("<p>1227 vs 630 cycles</p>").join() === "1227,630 (cycles)" && staleIn("<p>68,973 cycles, 30.5 of 50</p>").length === 0 &&
-         staleIn("<p>−30.3%</p>").length === 1 && staleIn("<p>−25.6% same clock power, 14,563 nJ</p>").length === 3 &&
-         staleIn("<p>−23.9%, −16.9%, 10,466 vs 7,970 nJ</p>").length === 0, "flags 1227/630/30.3% and 25.6%/same clock power/14,563, ignores 68,973, 30.5, 23.9%");
+  report("stale check self-test", staleIn("<p>1227 vs 630 cycles</p>").join() === "1227,630 (cycles)" && staleIn("<p>26,386 cycles, 30.5 of 50, −30.2%, −22.4%, 46.5% fewer cycles</p>").length === 0 &&
+         staleIn("<p>−30.3%</p>").length === 1 && staleIn("<p>−25.6% same clock power, 14,563 nJ</p>").length === 3 && staleIn("<p>−46.5%</p>").length === 1 &&
+         staleIn("<p>68,973 vs 61,376 cycles, 47325, 39,728</p>").length === 4 && staleIn("<p>−23.9%, 10,466 vs 7,970 nJ</p>").length === 2 &&
+         staleIn("<p>−27.1%, 7,373</p>").length === 2 && UNIT.test('title="3 nJ"') && UNIT.test("20.1 mW") && !UNIT.test("being updated"),
+         "flags the old FC, Phase 3 and Phase 4 figures and any nJ/mW value, ignores the phase5 ones");
   const ctx = { matchMedia: () => ({ matches: true }), sessionStorage: { getItem: () => null, setItem() {} },
                 GKICONS: { icon: (n) => n }, GKCNN: CNN, GKBOARD: null };
   ctx.window = ctx; vm.createContext(ctx);
@@ -391,65 +421,105 @@ function wholeCnnTests() {
   const res = (src, proto, cd, cs) => ({ pix: img(14), scoresDense: r0.scoresDense, scoresSparse: r0.scoresSparse, src, proto, verified: src === "board" ? true : null,
                                          predDense: 14, predSparse: 14, cyclesDense: cd, cyclesSparse: cs });
   const app = fs.readFileSync(P("dashboard", "js", "app.js"), "utf8").replace(/\/\/[^\n]*/g, "");
-  const views = { "welcome+guide (app.js source)": app, "demo": D.render(), "demo reveal sim": D.revealHTML(res("sim", null, 47325, 39728)),
+  const views = { "welcome+guide (app.js source)": app, "demo": D.render(), "demo reveal sim": D.revealHTML(res("sim", null, 25165, 17567)),
                   "demo reveal v4": D.revealHTML(res("board", 4, CYC_D, CYC_S)), "hardware title": head, "how it works": ctx.GKHOW.render(),
                   "pipeline": ctx.GKPIPE.render() };
   for (const k of tabs) views["hardware " + k] = H.panelHTML(k);
   ctx.GKPIPE.captionsHTML().forEach((h, i) => { views["pipeline step " + (i + 1)] = h; });
-  const hits = Object.entries(views).map(([n, h]) => [n, staleIn(h)]).filter(([, x]) => x.length);
-  report("no old FC-only figures", !hits.length, hits.length ? hits.map(([n, x]) => `${n}: ${x.join(", ")}`).join(" | ") : `${Object.keys(views).length} views clean of ${STALE.length} stale patterns`);
+  const hits = Object.entries(views).map(([n, h]) => [n, staleIn(h).concat(UNIT.test(h) ? ["energy or power value"] : [],
+    !n.includes("source") && /\bNaN\b|undefined/.test(h) ? ["NaN/undefined"] : [])]).filter(([, x]) => x.length);
+  report("no old or energy figures", !hits.length, hits.length ? hits.map(([n, x]) => `${n}: ${x.join(", ")}`).join(" | ") : `${Object.keys(views).length} views clean of ${STALE.length} stale patterns`);
   // 12b. the current figures are there (text without tags, minus sign U+2212)
   const txt = (h) => h.replace(/<[^>]*>/g, " ").replace(/&minus;/g, "−").replace(/&rarr;/g, "→").replace(/&#8209;/g, "-").replace(/\s+/g, " ").replace(/ \)/g, ")");
+  // area and timing read here directly from the Vivado reports; accuracy from data/model.js (checked in test 8)
+  const rpt = (f) => fs.readFileSync(P(...EV.split("/"), f), "utf8").split(/\r?\n/), num = (v) => Number(v).toLocaleString("en-US");
+  const utilOf = (label) => { const c = (rpt("board_build_util.rpt").find(l => l.startsWith("|") && l.split("|")[1].trim() === label) || "").split("|").map(x => x.trim()); return `${num(c[2])} of ${num(c[5])}`; };
+  const tr = rpt("board_build_timing.rpt"), ti = tr.findIndex(l => /WNS\(ns\)\s+TNS\(ns\)/.test(l)), tv = (tr[ti + 2] || "").trim().split(/\s+/);
+  const sg = (v) => (Number(v) < 0 ? "−" : "+") + Math.abs(Number(v)).toFixed(3), a = MODEL.accuracy;
   const want = {
-    "hardware cnn": ["−23.9%", "−16.9%", "+7.4%", "−42.8%", "−46.7%", "10,466 vs 7,970 nJ", "3,981", "4,277", "6,088", "3,481", "396", "211",
-                     "real clock buffer", "conv1 is not pruned", "larger clock tree runs during it", "4.10 mW dense, 5.65 mW 2:4", "out-of-context", "one per model", "not of the board bitstream"],
-    "hardware area": ["8.6", "1,797 of 20,800", "1,939 of 41,600", "18 of 90", "30.5 of 50", "both models"],
-    "hardware timing": ["+1.314", "+0.036 ns", "0 of 6,715", "100 MHz"],
-    "hardware accuracy": ["94.45", "94.64%", "Only 0.19 points lower", "97.83%", "97.58%", "separate network, not on the board"],
-    "hardware title": ["23.9% less energy per inference.", "real clock buffer", "−16.9% including static power", "out-of-context builds of the same CNN RTL, one per model"],
-    "pipeline step 8": ["3,981 vs 4,277 nJ", "−23.9%", "−16.9%", "real clock buffer"],
+    "hardware cnn": ["−30.2", "−22.4%", "8,819 · same", "14,697", "7,696 · −47.6%", "1,649", "1,052 · −36.2%", "25,165 cycles", "17,567 cycles", "33,984 vs 26,386 cycles",
+                     "339 µs", "263 µs", "73 cycles", "37–39 cycles", "second memory bank", "one clock after the last weight read", "conv1 is not pruned",
+                     "Energy per drawing being updated", "Not yet run on the Basys 3"],
+    "hardware area": [utilOf("Slice LUTs"), utilOf("Slice Registers"), utilOf("DSPs"), utilOf("Block RAM Tile"), "both models"],
+    "hardware timing": [sg(tv[0]), sg(tv[4]) + " ns", `${Number(tv[2]) + Number(tv[6])} of ${num(tv[3])}`, "100 MHz"],
+    "hardware accuracy": [a.s24.toFixed(2), a.dense.toFixed(2) + "%", (a.dense - a.s24).toFixed(2) + " points lower than dense", "20,000 test images", "messy, pen-like drawings"],
+    "hardware title": ["30.2% fewer clock cycles with 2:4.", "25,165 vs 17,567 cycles", "has not run on the board yet", "being updated"],
+    "pipeline": ["being updated", "has not run on the board yet", "This browser's model gives the same 40 scores."],
+    "pipeline step 4": ["two memory banks", "while the core computes"],
+    "pipeline step 5": ["13 cycles", "first dense, then 2:4"],
+    "pipeline step 6": ["73 vs 37–39 cycles", "one clock after the last weight read", "two jobs while the dense core does one"],
+    "pipeline step 7": ["339 / 263 µs", "33,984 / 26,386 cycles", "+8,819", "simulated design"],
+    "pipeline step 8": ["being updated", "no power sensor"],
     "how it works": ["Every drawing takes a lot of multiply-adds", "171,872", "48,672", "115,200", "8,000", "Most of them are in the second filter layer, conv2.",
-                     "conv2 and fc", "94.45%", "94.64%", "Fewer clock cycles", "47,325", "39,728", "−16.1%", "29.6% fewer cycles", "25,676 → 18,079",
-                     "68,973", "61,376", "−11.0%", "×0.907", "×0.839", "×0.761", "−23.9% per drawing", "22.1 → 20.1 mW", "47,325 → 39,728 cycles", "real clock buffer", "draws less power", "finishes sooner",
-                     "an earlier test of the fc cores alone", "22% more logic", "1.7–3.4% more energy (same weights, results/evidence/fc_power_matched_clock.md)"],
-    "welcome+guide (app.js source)": ["scripts/board_up.py", "BOARD READY (version 04, 20 classes)", "RACE = { d: 68973, s: 61376", "both models sharing the board", "mtag board"],
+                     "conv2 and fc", a.s24.toFixed(2) + "%", a.dense.toFixed(2) + "%", "messy, pen-like drawings", "Fewer clock cycles", "25,165 → 17,567", "−30.2%",
+                     "46.5% fewer cycles", "16,346 → 8,748", "33,984 and 26,386 cycles", "−22.4%", "the next patch is loaded while the current one is computed",
+                     "Energy per drawing being updated", "an earlier test of the fc cores alone", "22% more logic"],
+    "welcome+guide (app.js source)": ["scripts/board_up.py", "docs/BOARD_TEST_PHASE5.md", "BOARD READY (version 04, 20 classes)", "window.GK_HW.stagec.both_cycles", "both models sharing the board", "mtag sim"],
   };
-  const notWant = { "how it works": ["×1.36", "×0.51", "×0.70", "×0.886", "×0.744", " 3.4%", "half the cycles", "same clock power"], "hardware title": ["same design that runs on the board"],
-                    "hardware cnn": ["Phase I/II", "same design that runs on the board"], "hardware area": ["under 15%", "Stage B"], "hardware accuracy": ["No accuracy lost", "costs no accuracy"] };
+  const notWant = { "how it works": ["×1.36", "×0.51", "×0.70", "×0.886", "×0.744", "half the cycles", "same clock power", "less energy", "more energy", "saves energy"],
+                    "hardware title": ["same design that runs on the board", "less energy"],
+                    "hardware cnn": ["Phase I/II", "same design that runs on the board", "erified on the Basys 3"], "hardware area": ["under 15%", "Stage B"], "hardware accuracy": ["No accuracy lost", "costs no accuracy"],
+                    "welcome+guide (app.js source)": ["mtag board", "measured on the board"] };
   for (const [n, has] of Object.entries(want)) {
     const t = n.includes("source") ? views[n] : txt(views[n]);
     const miss = has.filter(x => !t.includes(x)), extra = (notWant[n] || []).filter(x => t.includes(x));
     report("current figures " + n, !miss.length && !extra.length, miss.length || extra.length ? `missing ${JSON.stringify(miss)} unexpected ${JSON.stringify(extra)}` : `has ${has.length}, none of ${(notWant[n] || []).length} old`);
   }
   // 12c. every new figure is backed by evidence lines
-  const hw = ctx.GK_HW, en = hw.stagec.energy, rt = en.computed.ratio;
+  const hw = ctx.GK_HW, sc = hw.stagec, near = (a, b) => Math.abs(a - b) < 1e-9;
   const line = (f, n) => fs.readFileSync(P(...f.split("/")), "utf8").split(/\r?\n/)[n - 1] || "";
   const at = (src) => { const m = src.match(/^(.*):(\d+)$/); return m ? line(m[1], Number(m[2])) : ""; };
-  // step 06 ratios recomputed here from the evidence lines: power = (E / cycles) ratio, time = cycles ratio, energy = E ratio
-  const eL = en.layers.map(r => ["dense", "s24"].map(k => at(r[k].src).match(/x\s+(\d+) cycles\s+->\s+E\s+([\d.]+) nJ/)));
-  const sum = (j, g) => eL.reduce((a, r) => a + Number(r[j][g]), 0);
-  const cD = sum(0, 1), cS = sum(1, 1), eD = sum(0, 2), eS = sum(1, 2);
-  const near = (a, b) => Math.abs(a - b) < 1e-4, nearNJ = (a, b) => Math.abs(a - b) < 0.02;   // layer nJ are rounded to 0.01
-  const ratiosOk = cD === 47325 && cS === 39728 && nearNJ(eD, en.total.dense) && nearNJ(eS, en.total.s24) &&
-                   near(rt.time_x, cS / cD) && near(rt.energy_x, eS / eD) && near(rt.power_x, (eS / cS) / (eD / cD)) &&
-                   Math.abs(rt.power_x * rt.time_x - rt.energy_x) < 1e-9 && rt.power_x < 1 && rt.time_x < 1;
-  const ok = en.total.src.startsWith("results/evidence/stagec_power_mc/") && /TOTAL\s+dense 10465\.98\s+2:4\s+7969\.79\s+-23\.9%/.test(at(en.total.src)) &&
-             /fc\s+dense\s+396\.42\s+2:4\s+211\.23\s+-46\.7%/.test(at(en.layers[2].table_src)) && /conv1\s+dense\s+3981\.25\s+2:4\s+4277\.30\s+\+7\.4%/.test(at(en.layers[0].table_src)) &&
-             at(en.static.dense.src).includes("0.078") && at(en.static.s24.src).includes("0.079") && Math.abs(en.computed.with_static.d_pct + 16.94) < 0.01 && ratiosOk &&
-             at(hw.accuracy.src.mix20).includes("dense 94.64%   2:4 94.45%") && at(hw.accuracy.src.mnist).includes("dense 97.58%   2:4 97.83%") &&
-             at(hw.gating.lut_src).includes("+22.0%") && at(hw.stagec.board.timing_src).includes("1.314") && /\b6715\b/.test(at(hw.stagec.board.timing_src)) &&
-             at(hw.stagec.board.lut.src).includes("1797") && at(hw.stagec.pruned_cycles.src).includes("MODE=1: 21649") && /^results\/evidence\/fc_power_matched_clock\.md:\d+, \d+ /.test(hw.gating.energy_src) &&
-             /\*\*pgated vs pbase\*\*.*\*\*\+2\.2 \/ \+2\.1 \/ \+1\.7 \/ \+2\.1 \/ \+2\.1%\*\*/.test(at(hw.gating.energy_src.split(",")[0])) &&
-             /\*\*s24gated vs s24base\*\*.*\*\*\+3\.1 \/ \+3\.1 \/ \+3\.4 \/ \+3\.1 \/ \+3\.1%\*\*/.test(line("results/evidence/fc_power_matched_clock.md", Number(hw.gating.energy_src.split(", ")[1].split(" ")[0]))) &&
-             hw.gating.energy_min_pct === 1.7 && hw.gating.energy_max_pct === 3.4;
-  report("new figures cite evidence", ok, `energy ${en.total.src}, static ${en.static.dense.src}, ratios power ×${rt.power_x.toFixed(4)} time ×${rt.time_x.toFixed(4)} energy ×${rt.energy_x.toFixed(4)} (ok=${ratiosOk}), accuracy ${hw.accuracy.src.mix20} + ${hw.accuracy.src.mnist}, gating ${hw.gating.energy_src}`);
-  // 12d. How it works step 06 "What we tried and dropped": matched-clock same-weights gating figure, never the old 2.3-3.1%
-  const howTxt = txt(views["how it works"]), nm = howTxt.match(/What we tried and dropped.*?is what saves energy\./);
-  const note = nm ? nm[0] : "";
-  const noteOk = !!nm && !/2\.3/.test(note) && note.includes("22% more logic") &&
-                 note.includes("1.7–3.4% more energy (same weights, results/evidence/fc_power_matched_clock.md)");
-  report("gating note (how step 06)", noteOk, !nm ? "note not found" : /2\.3/.test(note) ? `old figure "2.3" in: ${note}` : noteOk ? `"${note.slice(0, 60)}...": 1.7–3.4%, same weights, 22% logic, no "2.3"` : `wrong text: ${note}`);
-  report("gating note check self-test", /2\.3/.test("used 2.3–3.1% more energy") && !/2\.3/.test(note), "flags the old 2.3–3.1%, passes the current note");
+  const [sBoard, sTop] = sc.both_cycles.src.split(", "), [sM1, sM2] = sc.layer_cycles[0].src.split(", "), L = sc.layer_cycles;
+  const backed = {
+    "folder": hw.evidence === EV && [sBoard, sTop, sM1, sM2, sc.bitexact.src, sc.period.src, sc.board.timing_src, sc.board.lut.src].every(s => s.startsWith(EV + "/")),
+    "both models": /BOARDC_RESULT: images=20 errs=0 dense_cycles=33984 s24_cycles=26386/.test(at(sBoard)) && /TOP_CYCLES .*dense img0 33984 min 33984 max 33984 .*2:4 img0 26386 min 26386 max 26386/.test(at(sTop)) &&
+                   sc.both_cycles.dense === CYC_D && sc.both_cycles.s24 === CYC_S,
+    "layers": /conv1_dense=8819 .*conv2_dense=14697 /.test(at(sM1)) && /conv1_s24=8819 .*conv2_s24=7696\b/.test(at(sM2)) &&
+              JSON.stringify(L.map(r => [r.name, r.dense, r.s24])) === '[["conv1",8819,8819],["conv2",14697,7696],["fc",1649,1052]]' &&
+              L.reduce((a, r) => a + r.dense, 0) === 25165 && L.reduce((a, r) => a + r.s24, 0) === 17567,
+    "pruned": sc.pruned_cycles.dense === 25165 - 8819 && sc.pruned_cycles.s24 === 17567 - 8819,
+    "periods": /conv1_dense=13\.\.13 .*conv2_dense=73\.\.73 .*conv2_s24=37\.\.39 /.test(at(sc.period.src)),
+    "bit-exact": /TOP_RESULT: mode=0 images=20 scores=800 preds=40 errs=0 PASS/.test(at(sc.bitexact.src)) && /UARTC_RESULT: frames=20 .*errs=0/.test(at(sc.board_sim.uart_src)),
+    "area + timing": at(sc.board.lut.src).includes(String(sc.board.lut.used)) && at(sc.board.timing_src).trim().startsWith(String(tv[0])) && near(sc.board.wns, Number(tv[0])) && near(sc.board.whs, Number(tv[4])),
+    "gating area": at(hw.gating.lut_src).includes("+22.0%"),
+    "scores of image 0": hw.pipeline.scores.dense.concat(hw.pipeline.scores.s24).every((v, i) => v === gold(0)[i]) && hw.pipeline.image.pixels.every((v, i) => v === img(0)[i]),
+  };
+  const unbacked = Object.keys(backed).filter(n => !backed[n]);
+  report("new figures cite evidence", !unbacked.length, unbacked.length ? "not backed: " + unbacked.join(", ") : Object.keys(backed).join(", "));
+  // 12d. data/hw.js carries no energy number and no old figure (pixels and scores left out: free-running integers)
+  const slim = JSON.stringify(hw, (k, v) => (k === "pixels" || k === "scores") ? undefined : v);
+  const hwOld = staleIn(slim), hwKeys = ["nj", "mw", "p_mw", "power_x", "energy_min_pct", "with_static", "accuracy", "signoff", "power"].filter(k => slim.includes(`"${k}":`));
+  report("hw.js without energy or old figures", JSON.stringify(sc.energy) === '{"status":"being updated"}' && !hwOld.length && !hwKeys.length && !UNIT.test(slim),
+         `energy ${JSON.stringify(sc.energy)}, old ${JSON.stringify(hwOld)}, energy keys ${JSON.stringify(hwKeys)}`);
+  // 12e. page scripts: old cycle counts only in the older-bitstream table of demo.js, no typed-in energy value anywhere
+  const js = [];
+  for (const f of fs.readdirSync(P("dashboard", "js")).filter(n => n.endsWith(".js")))
+    fs.readFileSync(P("dashboard", "js", f), "utf8").split(/\r?\n/).forEach((l, i) => {
+      if (/\b(68,?973|61,?376|47,?325|39,?728|43,?899|36,?302|43296)\b/.test(l) && !(f === "demo.js" && l.includes("older bitstream"))) js.push(`${f}:${i + 1} old cycle count`);
+      if (UNIT.test(l)) js.push(`${f}:${i + 1} energy value`);
+    });
+  report("page scripts without old figures", !js.length, js.length ? js.join(" | ") : "old cycle counts only in demo.js, older-bitstream table");
+  // 12f. the hologram's timeline uses the cycles of data/hw.js
+  const hc = (fs.readFileSync(P("dashboard", "js", "holo.js"), "utf8").match(/const CYC = \{ c1: (\d+), d: (\d+), s: (\d+) \}/) || []).slice(1).map(Number);
+  report("hologram cycles", hc[0] === 2 * L[0].dense && hc[1] === sc.both_cycles.dense && hc[2] === sc.both_cycles.s24, `holo.js ${hc.join(" / ")}`);
+  // 12g. How it works step 06 "What we tried and dropped": area only, no energy figure
+  const nm = txt(views["how it works"]).match(/What we tried and dropped.*?altogether\./), note = nm ? nm[0] : "";
+  report("gating note (how step 06)", !!nm && note.includes("22% more logic") && !/energy/i.test(note) && (note.match(/\d+(\.\d+)?%/g) || []).length === 1, note || "note not found");
+  // 12h. the way back: with an energy result in data/hw.js (made-up numbers here, shape of energy() in export_dash.py) the
+  //      pages show it and "being updated" is gone
+  const c2 = { matchMedia: () => ({ matches: true }), sessionStorage: { getItem: () => null, setItem() {} }, GKICONS: { icon: (n) => n }, GKCNN: CNN };
+  c2.window = c2; vm.createContext(c2);
+  const run2 = (f) => vm.runInContext(fs.readFileSync(P(...f), "utf8"), c2);
+  run2(["dashboard", "data", "model.js"]); run2(["dashboard", "data", "hw.js"]);
+  c2.GK_HW.stagec.energy = { layers: ["conv1", "conv2", "fc"].map((name, i) => ({ name, dense: { nj: 2 * (i + 1), src: "t:1" }, s24: { nj: i + 1, src: "t:2" }, d_pct: -50, table_src: "t:3" })),
+                             total: { dense: 12, s24: 6, d_pct: -50, src: "t:4" }, with_static: { d_pct: -25, how: "t" }, note: "Test." };
+  for (const f of ["hardware.js", "pipeline.js", "how.js"]) run2(["dashboard", "js", f]);
+  const back = { title: c2.GKHWPAGE.render(), cnn: c2.GKHWPAGE.cnnPanelHTML(), how: c2.GKHOW.render(), pipe: c2.GKPIPE.render(), step8: c2.GKPIPE.captionsHTML()[7] };
+  const left = Object.keys(back).filter(n => /being updated|undefined|\bNaN\b/.test(back[n]));
+  const shown = txt(back.cnn).includes("12 vs 6 nJ") && txt(back.cnn).includes("−50.0%") && txt(back.how).includes("12 → 6 nJ") && txt(back.step8).includes("−50.0%") &&
+                back.pipe.includes('id="pe-fx"') && !back.pipe.includes("pe-wait");
+  report("energy can be put back", !left.length && shown && views["pipeline"].includes("pe-wait") && !views["pipeline"].includes('id="pe-fx"'),
+         left.length ? "still waiting or undefined: " + left.join(", ") : `made-up result shown on Hardware, How it works and Pipeline: ${shown}`);
 }
 try { wholeCnnTests(); } catch (e) { fails++; console.log("FAIL  whole-CNN tests threw: " + e.stack); }
 

@@ -5,7 +5,8 @@
 //   v3 = Stage A/B, board/rtl/basys3_top.v (basys3_demo.bit):
 //     classify : A5 01 <400 B dense FC in> <400 B 2:4 FC in> <chk>
 //             -> 5A <st> <pd> <ps> <cd:2> <cs:2> <NCLS x 4> <NCLS x 4> <chk>                   (8 + 8*NCLS + 1 bytes)
-//   v4 = Stage C whole CNN, board/rtl/basys3_stagec.v (basys3_stagec.bit), l.7-14 and l.177-213:
+//   v4 = Stage C whole CNN, board/rtl/basys3_exp.v (phase5; the older whole-CNN bitstreams answer the same version 4 and
+//        differ only in cycle counts and weights, see olderBitstream() in demo.js), l.10-17:
 //     classify : A5 02 <784 raw pixels 0..255, row-major 28 x 28> <chk>
 //             -> 5A <st> <pd> <ps> <cd:3> <cs:3> <NCLS x 4> <NCLS x 4> <chk>                   (10 + 8*NCLS + 1 bytes)
 //   Scores are signed 32-bit big-endian. Status 00 ok, 01 bad checksum (nothing run), 02 unsupported command.

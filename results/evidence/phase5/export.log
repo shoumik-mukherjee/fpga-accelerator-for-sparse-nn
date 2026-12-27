@@ -1,0 +1,55 @@
+sha256 5761d4acdaf79d6189d4499ec7717d90e7dd9216cf317525231371ce02a71d19  data/phase5/M_B_s0_dense_last.pt
+sha256 9a0d068a3a5efaf372c75b229968d765e184104c5b6811c0dcf6009fd9596f07  data/phase5/M_B_s0_s24_last.pt
+sha256 91e2f98282de7fdf38bddfbe5c4f00af2458e5b926e3a5953aea1ba4fe1422a8  data/phase5/calib_2000.npy
+data (mix20, 20 classes): train 210000, test 20000 images
+1. dense FP32: loaded data/phase5/M_B_s0_dense_last.pt
+2. 2:4 model: loaded data/phase5/M_B_s0_s24_last.pt
+
+=== Accuracy on 20000 test images ===
+            dense      2:4 (conv2+fc)
+  FP32      94.97%     94.39%
+  INT8      94.95%     94.32%
+  INT8 2:4 vs FP32 dense: -0.65 points
+  integer-only (board / dashboard / Stage C arithmetic):  dense 94.93%   2:4 94.30%
+  dense integer: digits 97.06% | doodles 92.80% | digit-or-doodle decided right 98.87%
+        per doodle: house 96%  sun 95%  fish 93%  car 95%  star 91%  clock 91%  tree 91%  apple 95%  flower 88%  smiley face 92%
+  2:4   integer: digits 96.52% | doodles 92.07% | digit-or-doodle decided right 98.75%
+        per doodle: house 95%  sun 94%  fish 92%  car 95%  star 90%  clock 91%  tree 89%  apple 94%  flower 90%  smiley face 91%
+
+
+=== Basys-3 demo ROMs (mix20, 20 classes, 3 passes) -> D:\Shoumik\wt-phase5\board\mem_phase5 ===
+  board integer arithmetic accuracy on 20000 test images: dense 94.93%  2:4 94.30%
+  img0  (test #10   ) 0            | dense 0            ok  | 2:4 0            ok  | input zeros dense 48.0% 2:4 45.2%
+  img1  (test #2    ) 1            | dense 1            ok  | 2:4 1            ok  | input zeros dense 60.0% 2:4 60.0%
+  img2  (test #1    ) 2            | dense 2            ok  | 2:4 2            ok  | input zeros dense 48.0% 2:4 47.2%
+  img3  (test #30   ) 3            | dense 3            ok  | 2:4 3            ok  | input zeros dense 48.2% 2:4 43.8%
+  img4  (test #4    ) 4            | dense 4            ok  | 2:4 4            ok  | input zeros dense 48.0% 2:4 43.8%
+  img5  (test #15   ) 5            | dense 5            ok  | 2:4 5            ok  | input zeros dense 44.2% 2:4 41.2%
+  img6  (test #11   ) 6            | dense 6            ok  | 2:4 6            ok  | input zeros dense 49.2% 2:4 46.5%
+  img7  (test #0    ) 7            | dense 7            ok  | 2:4 7            ok  | input zeros dense 49.5% 2:4 47.5%
+  img8  (test #61   ) 8            | dense 8            ok  | 2:4 8            ok  | input zeros dense 47.0% 2:4 45.0%
+  img9  (test #7    ) 9            | dense 9            ok  | 2:4 9            ok  | input zeros dense 53.2% 2:4 50.0%
+  img10 (test #10000) house        | dense house        ok  | 2:4 house        ok  | input zeros dense 49.8% 2:4 46.8%
+  img11 (test #11000) sun          | dense sun          ok  | 2:4 sun          ok  | input zeros dense 46.0% 2:4 43.0%
+  img12 (test #12000) fish         | dense fish         ok  | 2:4 fish         ok  | input zeros dense 53.8% 2:4 53.0%
+  img13 (test #13000) car          | dense car          ok  | 2:4 car          ok  | input zeros dense 50.5% 2:4 50.5%
+  img14 (test #14000) star         | dense star         ok  | 2:4 star         ok  | input zeros dense 49.0% 2:4 47.2%
+  img15 (test #15000) clock        | dense clock        ok  | 2:4 clock        ok  | input zeros dense 46.0% 2:4 44.5%
+  img16 (test #16000) tree         | dense tree         ok  | 2:4 tree         ok  | input zeros dense 51.2% 2:4 48.8%
+  img17 (test #17000) apple        | dense apple        ok  | 2:4 apple        ok  | input zeros dense 46.2% 2:4 43.8%
+  img18 (test #18000) flower       | dense flower       ok  | 2:4 flower       ok  | input zeros dense 55.2% 2:4 55.2%
+  img19 (test #19000) smiley face  | dense smiley face  ok  | 2:4 smiley face  ok  | input zeros dense 50.0% 2:4 48.0%
+
+=== Dashboard export -> D:\Shoumik\wt-phase5\vivado_nn24\web_phase5 ===
+  model.js (51 KB), selftest.js (64 test images)  M/S: dense conv1 10643/20 conv2 15665/21 | 2:4 conv1 10193/20 conv2 9966/20
+
+=== Stage C golden dumps -> D:\Shoumik\wt-phase5\vivado_nn24\stagec_phase5 ===
+  board    dense 20 images | trace == IntNet (q2, scores) OK | correct 20/20 | c1acc -53052..12392  c2acc -33866..17590
+  board    s24   20 images | trace == IntNet (q2, scores) OK | correct 20/20 | c1acc -49054..12764  c2acc -27262..14584
+  selftest dense 64 images | trace == IntNet (q2, scores) OK | correct 61/64 | c1acc -53721..12573  c2acc -35222..20165
+  selftest s24   64 images | trace == IntNet (q2, scores) OK | correct 60/64 | c1acc -49657..12954  c2acc -29184..14584
+  core layouts -> D:\Shoumik\wt-phase5\board\mem_phase5: sc_wd.mem 162 rows @1200, sc_w24.mem 72 beats @600, sc_pix.mem 20 images
+  requant edge cases -> D:\Shoumik\wt-phase5\vivado_nn24\stagec_phase5\edge: 720 cases (q=0: 316, q=127: 284, other: 120), layer extremes conv1 -53721..12954 conv2 -35222..20165
+
+exact counts, integer-only: dense 18986, 2:4 18859 of 20000
+EXPORT_PHASE5: OK

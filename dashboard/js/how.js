@@ -1,5 +1,6 @@
 // dashboard/js/how.js -- "How it works": six short chapters, each animates once as it scrolls into view.
-// Numbers come from data/hw.js (Vivado) when present; nothing is invented. Exposed as window.GKHOW.
+// Numbers come from data/hw.js (simulation logs, Vivado reports) and data/model.js (accuracy); nothing is invented.
+// The energy chapter says "being updated" until GK_HW.stagec.energy has a "total". Exposed as window.GKHOW.
 (function (root) {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -11,8 +12,6 @@
   // evidence badges, same classes as the Hardware page
   const LABEL = { board: "measured on the board", vivado: "Vivado report", sim: "simulation", computed: "computed", design: "design" };
   const tag = (kind, src) => `<span class="mtag ${kind}"${src ? ` title="${esc(src)}"` : ""}>${LABEL[kind]}</span>`;
-  // measured on the Basys 3 (Stage C bitstream): time until each model finishes, both models sharing the board
-  const ONBOARD = { d: 68973, s: 61376, src: "results/evidence/bringup_step18_uart_frames_rerun.log (UTF-16), 7-seg 0689 / 0613 us: results/evidence/bringup_step16_stagec_hw.md" };
   let CYC = null;                                   // one model alone (simulation), from data/hw.js
 
   // a hand-drawn "7" on a 14 x 14 grid, for the first chapter
@@ -33,12 +32,13 @@
       n.mac.cut = 100 * (c2 + fc) / 2 / n.mac.total;      // 2:4 halves conv2 and fc
     }
     if (sc && sc.latency) {
-      n.lat = sc.latency; n.pruned = sc.pruned_cycles;
+      n.lat = sc.latency; n.pruned = sc.pruned_cycles; n.both = sc.both_cycles;
       CYC = { dense: sc.latency.dense.cycles, sparse: sc.latency.s24.cycles };
     }
-    if (sc && sc.energy && sc.energy.computed && sc.energy.computed.ratio) n.en = sc.energy;
+    if (sc && sc.energy && sc.energy.total) n.en = sc.energy;
     if (hw.gating) n.gate = hw.gating;
-    if (hw.accuracy) n.acc = hw.accuracy;
+    n.acc = (root.GK_MODEL || {}).accuracy;
+    if (n.acc) n.accSrc = `dashboard/data/model.js, from python/cnn_24.py: integer model on ${int(n.acc.test_images)} test images`;
     return n;
   }
 
@@ -95,36 +95,30 @@
     },
     race(n) {
       if (!CYC) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the cycle counts here.</p>`;
-      const d = 100 * (CYC.sparse / CYC.dense - 1), b = 100 * (ONBOARD.s / ONBOARD.d - 1);
+      const d = 100 * (CYC.sparse / CYC.dense - 1), b = 100 * (n.both.s24 / n.both.dense - 1);
       return `<div class="race2">
         <div class="r2-row"><span>Dense</span><div class="r2-track"><i class="r2 std"></i></div><b data-to="${CYC.dense}">0</b></div>
         <div class="r2-row"><span>2:4</span><div class="r2-track"><i class="r2 ours" style="--w:${(100 * CYC.sparse / CYC.dense).toFixed(1)}%"></i></div><b data-to="${CYC.sparse}">0</b></div>
-        <p class="r2-cap">${int(CYC.dense)} → ${int(CYC.sparse)} clock cycles for the whole CNN, one model alone: <b>${sgn(d, 1)}%</b> ${tag("sim", n.lat.dense.src)}</p>
-        <p class="r2-cap small">On the board both models share the chip: ${int(ONBOARD.d)} and ${int(ONBOARD.s)} cycles until each finishes (${sgn(b, 1)}%) ${tag("board", ONBOARD.src)}</p>
+        <p class="r2-cap">${int(CYC.dense)} → ${int(CYC.sparse)} clock cycles for the whole CNN, one model alone: <b>${sgn(d, 1)}%</b> ${tag("sim", n.lat.dense.src + ", " + n.lat.s24.src)}</p>
+        <p class="r2-cap small">In the board design both models share the chip: ${int(n.both.dense)} and ${int(n.both.s24)} cycles until each finishes (${sgn(b, 1)}%) ${tag("sim", n.both.src)}</p>
       </div>`;
     },
     energy(n) {
-      if (!n.en) return `<p class="grp-cap">Run <code>python scripts/export_dash.py</code> to show the Vivado energy estimate here.</p>`;
-      const a = n.en.computed.ratio, t = n.en.total;
-      return `<div class="eq how-eq">
-        <div class="eq-t"><span>Power</span><b>×${a.power_x.toFixed(3)}</b><small>draws less</small></div>
-        <div class="eq-op" aria-hidden="true">×</div>
-        <div class="eq-t"><span>Time</span><b>×${a.time_x.toFixed(3)}</b><small>finishes sooner</small></div>
-        <div class="eq-op" aria-hidden="true">=</div>
-        <div class="eq-t gold"><span>Energy</span><b>×${a.energy_x.toFixed(3)}</b><small>${sgn(t.d_pct, 1)}% per drawing</small></div>
-      </div>
-      <p class="grp-cap">Whole CNN, one model alone, both builds with a real clock buffer: ${a.p_dense_mw.toFixed(1)} → ${a.p_s24_mw.toFixed(1)} mW average dynamic power,
-        ${int(a.cycles.dense)} → ${int(a.cycles.s24)} cycles ${tag("computed", a.how + "; " + t.src + "; " + n.en.layers.map(r => r.dense.src + ", " + r.s24.src).join(", "))}</p>`;
+      if (!n.en) return `<div class="eq how-eq"><div class="eq-t gold"><span>Energy per drawing</span><b class="eq-wait">being updated</b><small>Vivado estimate not finished yet</small></div></div>`;
+      const t = n.en.total;
+      return `<div class="eq how-eq"><div class="eq-t gold"><span>Energy per drawing</span><b>${sgn(t.d_pct, 1)}%</b><small>2:4 vs dense, dynamic</small></div></div>
+      <p class="grp-cap">Whole CNN, one model alone: ${int(t.dense)} → ${int(t.s24)} nJ ${tag("vivado", t.src)}, change ${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + t.src)}</p>`;
     }
   };
 
   function chapters(n) {
-    const acc = n.acc ? ` On the 20 classes the 2:4 network scores ${n.acc.mix20.s24.toFixed(2)}%, against ${n.acc.mix20.dense.toFixed(2)}% for the full network ${tag("computed", "python/cnn_24.py integer model; " + ((n.acc.src || {}).mix20 || ""))}.` : "";
+    const acc = n.acc ? ` On the 20 classes the 2:4 network scores ${n.acc.s24.toFixed(2)}%, against ${n.acc.dense.toFixed(2)}% for the full network ${tag("computed", n.accSrc)}.
+        Both were retrained with messy, pen-like drawings, so they read pen drawings better.` : "";
     const g = n.gate;
     const gate = g
       ? `<aside class="how-aside"><b>What we tried and dropped</b> (an earlier test of the fc cores alone). Switching off idle multipliers with clock enables sounded good,
-         but it added ${g.lut_pct.toFixed(0)}% more logic ${tag("vivado", g.lut_src)} and used ${g.energy_min_pct.toFixed(1)}–${g.energy_max_pct.toFixed(1)}% more energy (same weights, <code>${g.energy_doc}</code>) ${tag("computed", g.energy_src)}.
-         Not doing the work at all, as 2:4 does, is what saves energy.</aside>` : "";
+         but it added ${g.lut_pct.toFixed(0)}% more logic ${tag("vivado", g.lut_src)}, and the zeros still took their clock cycles.
+         2:4 leaves the zeros out altogether.</aside>` : "";
     const m = n.mac;
     const pr = n.pruned, prPct = pr ? 100 * (pr.s24 / pr.dense - 1) : null;
     return [
@@ -143,11 +137,11 @@
         so every lane does twice the useful work per clock cycle.`],
       ["race", "Fewer clock cycles",
        `The first layer is not pruned and takes the same time in both designs.${pr ? ` On the pruned layers, conv2 and fc, 2:4 needs
-        ${(-prPct).toFixed(1)}% fewer cycles (${int(pr.dense)} → ${int(pr.s24)} ${tag("computed", pr.how + "; " + pr.src)}).` : ""}`],
-      ["energy", "Less energy for every drawing",
-       `Energy is power times time. The 2:4 design draws less power while it runs and also finishes sooner, so each drawing
-        costs less energy. Computed from Vivado's power estimate after place and route, with real wire delays and a real clock
-        buffer in both designs; the board has no power sensor.`, gate]
+        ${(-prPct).toFixed(1)}% fewer cycles (${int(pr.dense)} → ${int(pr.s24)} ${tag("computed", pr.how + "; " + pr.src)}).` : ""}
+        In both designs the next patch is loaded while the current one is computed.`],
+      ["energy", "Energy for every drawing",
+       `Energy is power times time, so fewer clock cycles help only if the power does not rise. The board has no power sensor,
+        so the energy has to come from Vivado's power estimate. ${n.en ? "" : "For this design that figure is being updated."}`, gate]
     ];
   }
 
@@ -221,7 +215,7 @@
         <header class="how-head">
           <p class="kicker">How it works · six steps, about two minutes</p>
           <h1 class="hw-title" id="how-title">Half the multiplies where it counts.<br><span>Almost the same accuracy.</span></h1>
-          ${n.mac && n.acc ? `<p class="how-lead how-note">&minus;${n.mac.cut.toFixed(1)}% multiplies on the chip for the whole CNN ${tag("computed", "conv2 and fc halved: (" + int(n.mac.conv2) + " + " + int(n.mac.fc) + ") / 2 / " + int(n.mac.total))}; accuracy ${n.acc.mix20.dense.toFixed(2)}% &rarr; ${n.acc.mix20.s24.toFixed(2)}% ${tag("computed", (n.acc.src || {}).mix20 || "")}</p>` : ""}
+          ${n.mac && n.acc ? `<p class="how-lead how-note">&minus;${n.mac.cut.toFixed(1)}% multiplies on the chip for the whole CNN ${tag("computed", "conv2 and fc halved: (" + int(n.mac.conv2) + " + " + int(n.mac.fc) + ") / 2 / " + int(n.mac.total))}; accuracy ${n.acc.dense.toFixed(2)}% &rarr; ${n.acc.s24.toFixed(2)}% ${tag("computed", n.accSrc)}</p>` : ""}
           <p class="how-lead">Scroll down. Each step animates as it comes into view.</p>
           <div class="how-scroll" aria-hidden="true"><i></i></div>
         </header>

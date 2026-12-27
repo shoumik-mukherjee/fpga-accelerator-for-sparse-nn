@@ -13,6 +13,7 @@ const problems = [];
 // layout checks: horizontal overflow, elements wider than the viewport, text clipped by its box, content under the top bar
 const CHECK = `(() => { const out = [], vw = innerWidth;
   if (document.documentElement.scrollWidth > vw + 1) out.push('page scrolls sideways: ' + document.documentElement.scrollWidth + ' > ' + vw);
+  const bad = document.querySelector('main').innerText.match(/.{0,30}(\\bNaN\\b|undefined).{0,30}/); if (bad) out.push('bad value on the page: ' + bad[0]);
   const bar = document.querySelector('#bar').getBoundingClientRect();
   for (const e of document.querySelectorAll('main *')) {
     const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue;
@@ -59,7 +60,7 @@ async function check(b, name) { const p = await b.eval(CHECK); p.forEach(x => pr
   await check(b, "demo reveal"); await shot("04_demo_reveal");
   await b.eval(`scrollTo(0, 99999)`); await b.sleep(400); await shot("04_demo_reveal_bottom"); await b.eval(`scrollTo(0,0)`);
   await b.eval(`document.querySelector('#rv-power').click()`); await b.sleep(2000);
-  if (!(await b.eval(`location.hash`)).includes("hardware")) problems.push(`${TAG} View power metrics did not open Hardware`);
+  if (!(await b.eval(`location.hash`)).includes("hardware")) problems.push(`${TAG} View hardware numbers did not open Hardware`);
   // hardware tabs + tables + drawer
   for (const k of ["cnn", "area", "timing", "accuracy"]) {
     await b.eval(`document.querySelector('#t-${k}').click()`); await b.sleep(2000);

@@ -143,6 +143,10 @@
 
 /* ---- scene C: energy */
 .pe-title { position: absolute; left: 40px; top: 30px; margin: 0; font: 700 30px/1 var(--display); }
+.pe-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; }
+.pe-wait span { font: 700 34px/1.1 var(--display); }
+.pe-wait b { font: 800 76px/1 var(--display); color: var(--gold); }
+.pe-wait small { font-size: 18px; color: var(--silk-dim); }
 .pe-leg { position: absolute; left: 40px; top: 78px; display: flex; gap: 20px; align-items: center; font-size: 16px; }
 .pe-leg span { display: inline-flex; align-items: center; gap: 8px; }
 .pe-fx { position: absolute; inset: 0; width: 1200px; height: 620px; pointer-events: none; }

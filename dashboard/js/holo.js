@@ -10,16 +10,16 @@
 // Timeline of one upload (seconds): 0-1.5 pixel data (the real 6,272 bits of the 784 pixel bytes) streams into the
 // USB port; 1.5-2.3 zoom into the FPGA, which opens to show two cores; 2.3-3.3 conv1 + pool on the dense core only
 // (it runs conv1 for both models, rtl_nn/stagec_top.v:2-3); 3.3-5.3 conv2 + pool, then fc, on both cores at once;
-// the 2:4 core finishes at 4.71 s, the dense core at 5.3 s; 5.3-6.5 zoom out and the answer rises.
-//   4.71 = 3.3 + 2.0 * (61376 - 43296) / (68973 - 43296)   COMPUTED from the SIMULATION cycle counts
-//   conv1 dense 21648 + conv1 2:4 21648 = 43296 (results/evidence/stagec_step5a_sim.log:93), done 68973 / 61376
-//   (results/evidence/stagec_step5b_sim.log:79). Stages are not to scale (conv1 is shown shorter than it is).
+// the 2:4 core finishes at 4.37 s, the dense core at 5.3 s; 5.3-6.5 zoom out and the answer rises.
+//   4.37 = 3.3 + 2.0 * (26386 - 17638) / (33984 - 17638)   COMPUTED from the SIMULATION cycle counts
+//   conv1 dense 8819 + conv1 2:4 8819 = 17638, done 33984 / 26386 (results/evidence/phase5/ov_top.log, TOP_LAYER_CYCLES and
+//   TOP_CYCLES). Stages are not to scale (conv1 is shown shorter than it is). The weights drawn are those of data/model.js.
 (function (root) {
   "use strict";
 
   // ------------------------------------------------------------------ constants
   const T_BITS = 1.5, T_ZOOM = 2.3, T_C1 = 3.3, T_END_D = 5.3, T_OUT = 5.9, T_ALL = 6.5;
-  const CYC = { c1: 43296, d: 68973, s: 61376 };
+  const CYC = { c1: 17638, d: 33984, s: 26386 };
   // the 2:4 core's finish time in the replay, from the cycle counts of the reply (both models sharing the board)
   const endS = (cd, cs) => (cd > CYC.c1 && cs > 0) ? T_C1 + (T_END_D - T_C1) * clamp((cs - CYC.c1) / (cd - CYC.c1), 0.25, 1) : T_C1 + (T_END_D - T_C1) * (CYC.s - CYC.c1) / (CYC.d - CYC.c1);
   const NOTE0 = "Slowed-down replay, stages not to scale.";
@@ -35,7 +35,7 @@
   const ease = (t) => { t = clamp(t, 0, 1); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-  const T_END_S = endS(CYC.d, CYC.s);                                                     // 4.708 s for 68973 / 61376
+  const T_END_S = endS(CYC.d, CYC.s);                                                     // 4.370 s for 33984 / 26386
 
   // deterministic random (same board every load)
   function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -853,7 +853,7 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
       uploading = true; refresh(); lastPix = pix;
       say("Sending the pixel data…");
       const r = root.GKCNN.classify(root.GK_MODEL, pix);         // what the board would compute (bit-exact cnn.js)
-      const reply = { predDense: r.predDense, predSparse: r.predSparse, cyclesDense: 68973, cyclesSparse: 61376, badge: "fake" };
+      const reply = { predDense: r.predDense, predSparse: r.predSparse, cyclesDense: CYC.d, cyclesSparse: CYC.s, badge: "fake" };
       let got = false; lastReply = reply;
       if (freezeT !== null) { holo.result(reply); return; }
       if (!noReply) later(() => { got = true; holo.result(reply); }, 100);
@@ -884,5 +884,5 @@ void main() { gl_Position = uVP * vec4(aPos, 1.0); vA = aA * uA; }`;
     root.GKHOLO.page = { holo, upload, connect, last: () => ({ pix: lastPix, reply: lastReply }) };
   }
 
-  root.GKHOLO = { create, demoPage, buildBoard, T: { T_BITS, T_ZOOM, T_C1, T_END_S, T_END_D, T_ALL } };
+  root.GKHOLO = { create, demoPage, buildBoard, CYC, T: { T_BITS, T_ZOOM, T_C1, T_END_S, T_END_D, T_ALL } };
 })(window);

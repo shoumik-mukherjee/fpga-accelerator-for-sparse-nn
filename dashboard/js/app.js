@@ -9,6 +9,8 @@
 
   // ---------------------------------------------------------------- pages
   const pages = {};
+  // accuracy of the network in data/model.js (Python integer model on the test images)
+  const ACC = (k) => { const a = window.GK_MODEL && window.GK_MODEL.accuracy; return a ? a[k].toFixed(2) + "%" : "not loaded"; };
 
   pages.welcome = {
     render() {
@@ -21,7 +23,7 @@
             <span class="line"><span>decoded in silicon.</span></span>
           </h1>
           <p class="subtitle" id="w-sub">Half the multiplies where it counts. Almost the same accuracy.
-            <span class="sub-note">&minus;35.8% multiplies on the chip for the whole CNN (computed); accuracy 94.64% &rarr; 94.45%</span></p>
+            <span class="sub-note">&minus;35.8% multiplies on the chip for the whole CNN (computed); accuracy ${ACC("dense")} &rarr; ${ACC("s24")}</span></p>
           <div class="welcome-actions" id="w-actions">
             <button class="btn" id="w-begin" type="button">Begin the demo<span class="pulse"></span></button>
             <p class="welcome-note">Draw a digit or a quick doodle and watch a Basys&#8209;3 FPGA read it, twice: once the standard way, once with half the multiplies in conv2 and fc.</p>
@@ -44,9 +46,8 @@
 
   // ---------------------------------------------------------------- guide: five steps, one at a time
   const I = (n, c) => window.GKICONS.icon(n, c);
-  // measured on the Basys 3 (Stage C bitstream): time until each model finishes, both models sharing the board
-  const RACE = { d: 68973, s: 61376, src: "results/evidence/bringup_step18_uart_frames_rerun.log (UTF-16); results/evidence/bringup_step16_stagec_hw.md" };
-  const ACC = () => { const a = window.GK_HW && window.GK_HW.accuracy; return a ? `${a.mix20.s24.toFixed(2)}% vs ${a.mix20.dense.toFixed(2)}%` : "94.45% vs 94.64%"; };
+  // SIMULATION of the board design (data/hw.js): cycles until each model finishes, both models sharing the board; null = no data
+  const RACE = (window.GK_HW && window.GK_HW.stagec && window.GK_HW.stagec.both_cycles) || null;
   const DOODLES = ["house", "sun", "fish", "car", "star", "clock", "tree", "apple", "flower", "smiley face"];
   const steps = [
     { short: "Plug in", title: "Plug in the board",
@@ -55,9 +56,11 @@
       art: () => `<div class="art-pair">${I("usb", "art-ico")}${I("board", "art-ico")}</div>` },
     { short: "Program", title: "Load the design",
       body: `Close any Vivado Hardware Manager. Then, in a PowerShell window in the project folder, run
-             <code>python scripts/board_up.py</code>. It loads the whole-CNN design (Stage C) over the cable and checks that the board answers.
+             <code>scripts/board_up.py</code> with the phase5 bitstream; the exact command is in <code>docs/BOARD_TEST_PHASE5.md</code>.
+             It loads the whole-CNN design over the cable and checks that the board answers. Name the bitstream: without
+             <code>--bit</code> the script loads an older one with other weights.
              Wait for the last line: <b>BOARD READY (version 04, 20 classes)</b>.`,
-      art: () => `<div class="art-pair">${I("chip", "art-ico")}<pre class="term-demo" aria-hidden="true">&gt; python scripts/board_up.py
+      art: () => `<div class="art-pair">${I("chip", "art-ico")}<pre class="term-demo" aria-hidden="true">&gt; python scripts/board_up.py --bit ...
 ...
 <b>BOARD READY (version 04, 20 classes)</b></pre></div>` },
     { short: "Connect", title: "Connect this page to the board",
@@ -69,13 +72,13 @@
       art: () => `<div class="doodle-grid">${DOODLES.map(n => `<figure>${I(n)}<figcaption>${n}</figcaption></figure>`).join("")}</div>` },
     { short: "Read", title: "Read the answer",
       body: `The board reads your drawing twice: once with the standard model, once with our 2:4 model.
-             They usually give the same answer, but not always: the 2:4 model is slightly different (accuracy ${ACC()}).
-             With both models sharing the board, the 2:4 model finishes ${Math.round(100 * (1 - RACE.s / RACE.d))}% sooner.`,
-      art: () => `<div class="race-demo">
-                    <div class="race-row" aria-hidden="true"><span>Standard</span><i class="rbar dim" style="--w:100%"></i><b>${RACE.d.toLocaleString("en-US")}</b></div>
-                    <div class="race-row" aria-hidden="true"><span>Ours, 2:4</span><i class="rbar gold" style="--w:${(100 * RACE.s / RACE.d).toFixed(1)}%"></i><b>${RACE.s.toLocaleString("en-US")}</b></div>
+             They usually give the same answer, but not always: the 2:4 model is slightly different (accuracy ${ACC("s24")} vs ${ACC("dense")}).
+             ${RACE ? `With both models sharing the board, the 2:4 model finishes ${Math.round(100 * (1 - RACE.s24 / RACE.dense))}% sooner.` : ""}`,
+      art: () => !RACE ? I("board", "art-ico") : `<div class="race-demo">
+                    <div class="race-row" aria-hidden="true"><span>Standard</span><i class="rbar dim" style="--w:100%"></i><b>${RACE.dense.toLocaleString("en-US")}</b></div>
+                    <div class="race-row" aria-hidden="true"><span>Ours, 2:4</span><i class="rbar gold" style="--w:${(100 * RACE.s24 / RACE.dense).toFixed(1)}%"></i><b>${RACE.s24.toLocaleString("en-US")}</b></div>
                     <p class="race-cap">clock cycles until each model finishes, both models sharing the board
-                      <span class="mtag board" title="${RACE.src}">measured on the board</span></p>
+                      <span class="mtag sim" title="${RACE.src}">simulation</span></p>
                   </div>` }
   ];
   let stepIx = 0;

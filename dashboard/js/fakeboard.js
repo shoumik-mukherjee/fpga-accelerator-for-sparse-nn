@@ -3,8 +3,9 @@
 // port, so the Demo page runs through the real dashboard/js/board.js code (ping, frames, checksums, reply parsing).
 // Without the parameter this file does nothing at all. Load it before js/board.js.
 // The fake answers with the page's own bit-exact model (js/cnn.js) in the board's byte layout:
-//   ping 5A 00 'G' 'K' <ver> <NCLS> <chk>; v4 reply (board/rtl/basys3_stagec.v:11-13), v3 reply (board.js:7).
-//   Cycle counts: v4 68973 / 61376, v3 1227 / 630 (the values the real designs give; for test mode only).
+//   ping 5A 00 'G' 'K' <ver> <NCLS> <chk>; v4 reply (board/rtl/basys3_exp.v:15-17), v3 reply (board.js:7).
+//   Cycle counts: v4 33984 / 26386 (SIMULATION, results/evidence/phase5/board_exp.log), v3 1227 / 630 (for test mode only).
+//   A real Stage A/B board (v3) holds the weights of an earlier network, so it would not give these v3 scores.
 // A banner that cannot be closed says FAKE BOARD: TEST MODE, NOT HARDWARE; results are labelled FAKE BOARD.
 // Test controls (banner buttons, or window.GKFAKEBOARD from a test script): next reply normal | none | bad | differ,
 // and a USB drop (the port disappears, like pulling the cable).
@@ -13,7 +14,7 @@
   const ver = Number(new URLSearchParams(root.location ? root.location.search : "").get("fakeboard"));
   if (ver !== 3 && ver !== 4) return;                          // no parameter: do nothing
 
-  const CYC = ver === 4 ? { d: 68973, s: 61376 } : { d: 1227, s: 630 };
+  const CYC = ver === 4 ? { d: 33984, s: 26386 } : { d: 1227, s: 630 };
   const DELAY = 90;                                             // ms: about the real UART time (787 B + 171 B at 115200)
   const ctl = { version: ver, mode: "normal", sent: 0, replies: 0, drops: 0 };
   let port = null;

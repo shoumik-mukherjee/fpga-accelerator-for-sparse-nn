@@ -1,6 +1,6 @@
-// dashboard/js/hardware.js -- Hardware page: energy, area, timing and accuracy, read from data/hw.js.
-// data/hw.js (window.GK_HW) is written by scripts/export_dash.py from the Vivado logs; nothing here is typed in
-// by hand, so the page always matches what Vivado reported. Exposed as window.GKHWPAGE.
+// dashboard/js/hardware.js -- Hardware page: clock cycles, energy, area and timing from data/hw.js, accuracy from data/model.js.
+// data/hw.js (window.GK_HW) is written by scripts/export_dash.py from the simulation logs and Vivado reports; no result is
+// typed in here. While GK_HW.stagec.energy has no "total", the page says "being updated". Exposed as window.GKHWPAGE.
 (function (root) {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -16,7 +16,7 @@
 
   // ---------------------------------------------------------------- numbers the page shows, all from GK_HW
   function facts(hw) {
-    return { sc: hw.stagec, acc: hw.accuracy };
+    return { sc: hw.stagec, acc: (root.GK_MODEL || {}).accuracy, ev: hw.evidence || "results/evidence/phase5" };
   }
 
   // ---------------------------------------------------------------- whole CNN (Stage C)
@@ -29,87 +29,90 @@
     return `<span class="mtag ${kind}"${src ? ` title="${esc(src)}"` : ""}>${LABEL[kind]}</span>`;
   };
   const int = (n) => Math.round(n).toLocaleString("en-US");
-  // measured on the Basys 3 (Stage C bitstream), 2026-11-30: UART pixel frames for the 20 stored images, scripts/board_frame.py
-  const ONBOARD = { images: 20, scores: 800, src: "results/evidence/bringup_step18_uart_frames_rerun.log (UTF-16): images=20 score_errs=0 pred_errs=0 cyc_errs=0 neg_errs=0",
-                    live_src: "results/evidence/stagec_step7_dashboard.md, measured on hardware 2026-11-30 (reported by the user)",
-                    cyc_d: 68973, cyc_s: 61376 };
-  const boardTag = (src) => tag("board", src);
+  const LNAME = { conv1: ["conv1", "8 filters, 3×3"], conv2: ["conv2", "16 filters, 3×3×8"], fc: ["fc", "400 → 20 scores"] };
+  const barPair = (r, max, unit, src) => {
+    const d = pct(r.dense, r.s24), same = r.dense === r.s24;
+    return `
+            <div class="bar-row">
+              <span class="bar-name">${LNAME[r.name][0]}<small>${LNAME[r.name][1]}</small></span>
+              <div class="bar-pair">
+                <i class="hb std" style="--w:${(100 * r.dense / max).toFixed(1)}%" data-tip="${r.name}, dense: ${int(r.dense)} ${unit} (${esc(src)})"><em>${int(r.dense)}</em></i>
+                <i class="hb ours" style="--w:${(100 * r.s24 / max).toFixed(1)}%" data-tip="${r.name}, 2:4: ${int(r.s24)} ${unit} (${esc(src)})"><em>${int(r.s24)} · ${same ? "same" : sgn(d, 1) + "%"}</em></i>
+              </div>
+            </div>`;
+  };
+
+  // energy section: numbers when data/hw.js has them (shape: energy() in scripts/export_dash.py), else "being updated"
+  function energyHTML(en) {
+    if (!en || !en.total) {
+      return `
+        <h3 class="ch-title">Energy per drawing</h3>
+        <p class="ch-note upd"><b>being updated</b> The energy of this design comes from a Vivado power estimate that is not finished yet.</p>`;
+    }
+    const rows = en.layers.map(r => ({ name: r.name, dense: r.dense.nj, s24: r.s24.nj, src: r.table_src }));
+    const max = Math.max(...rows.map(r => Math.max(r.dense, r.s24)));
+    return `
+        <h3 class="ch-title">Dynamic energy per layer, Vivado estimate, nanojoules <span>(lower is better)</span></h3>
+        <div class="bars" role="img" aria-label="Dynamic energy per layer, dense versus 2:4">${rows.map(r => barPair(r, max, "nJ", r.src)).join("")}
+        </div>
+        <p class="ch-note">Whole CNN: ${int(en.total.dense)} vs ${int(en.total.s24)} nJ ${tag("vivado", en.total.src)},
+          <b>${sgn(en.total.d_pct, 1)}%</b> ${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)}${en.with_static ? `; including static power ${sgn(en.with_static.d_pct, 1)}% ${tag("computed", en.with_static.how)}` : ""}. ${en.note || ""}</p>`;
+  }
 
   function cnnPanel(f) {
     const sc = f.sc;
-    if (!sc || !sc.energy) return missing("whole-CNN", "results/evidence/stagec_step*");
-    const en = sc.energy, c = en.computed, bx = sc.bitexact, lat = sc.latency, b = sc.board;
-    const eq = en.total.d_pct, rt = c.ratio;
-    const max = Math.max(...en.layers.map(r => Math.max(r.dense.nj, r.s24.nj)));
-    const lname = { conv1: ["conv1", "8 filters, 3×3"], conv2: ["conv2", "16 filters, 3×3×8"], fc: ["fc", "400 → 20 scores"] };
+    if (!sc) return missing("whole-CNN", "results/evidence/phase5/");
+    const bx = sc.bitexact, lat = sc.latency, both = sc.both_cycles, b = sc.board, L = sc.layer_cycles, pe = sc.period;
+    const one = pct(lat.dense.cycles, lat.s24.cycles), max = Math.max(...L.map(r => Math.max(r.dense, r.s24)));
+    const range = (p) => p[0] === p[1] ? String(p[0]) : p[0] + "–" + p[1];
     const pipe = sc.layers.map((L, i) => `${i ? `<i class="cnn-arrow" aria-hidden="true">→</i>` : ""}<span class="cnn-step">${L}</span>`).join("");
-    const stat = (name, dense, ours, kind, src, note) => [name, dense, ours, kind, src, note];
     const stats = [
-      stat("Latency, one model alone", `${int(lat.dense.cycles)} cycles<small>${lat.dense.ms.toFixed(3)} ms</small>`,
-           `${int(lat.s24.cycles)} cycles<small>${lat.s24.ms.toFixed(3)} ms</small>`, "sim", lat.dense.src + ", " + lat.s24.src, "simulation, 100 MHz; not shown on the board"),
-      ["On the board, both models sharing it<small>time until each model finishes; the dense core runs both conv1s</small>",
-       `${int(ONBOARD.cyc_d)} cycles<small>${Math.floor(ONBOARD.cyc_d / 100)} µs</small>`, `${int(ONBOARD.cyc_s)} cycles<small>${Math.floor(ONBOARD.cyc_s / 100)} µs</small>`,
-       "board", ONBOARD.src, ""],
-      stat("conv2 layer", `${int(sc.conv2_cycles.dense)} cycles`, `${int(sc.conv2_cycles.s24)} cycles`, "sim", sc.conv2_cycles.src, ""),
-      stat("One conv2 job (go → done)", `${sc.job_cycles.dense} cycles`, `${sc.job_cycles.s24} cycles`, "sim", sc.job_cycles.src, "")
+      ["One model alone", "100 MHz clock", `${int(lat.dense.cycles)} cycles<small>${lat.dense.ms.toFixed(3)} ms</small>`,
+       `${int(lat.s24.cycles)} cycles<small>${lat.s24.ms.toFixed(3)} ms</small>`, lat.dense.src + ", " + lat.s24.src],
+      ["Both models running, as in the board design", "time until each model finishes; the dense core runs both conv1s",
+       `${int(both.dense)} cycles<small>${Math.floor(both.dense / 100)} µs</small>`, `${int(both.s24)} cycles<small>${Math.floor(both.s24 / 100)} µs</small>`, both.src],
+      ["From one conv2 job to the next", "one job = 8 output values", `${range(pe.conv2_dense)} cycles`, `${range(pe.conv2_s24)} cycles`, pe.src]
     ];
     const res = [["Slice LUTs", b.lut, 0], ["Flip-flops", b.ff, 0], ["DSP slices", b.dsp, 0], ["Block RAM tiles", b.bram, 1]];
     return `
       <div class="hw-hero">
-        <p class="hw-big" data-count="${eq}" data-dec="1"><span class="n">${sgn(eq, 1)}</span><small>%</small></p>
-        <p class="hw-what">dynamic energy per inference for the whole CNN, 2:4 vs dense, both builds with a real clock buffer ${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)}
-          — from a Vivado power estimate from simulated activity, not measured on the board</p>
+        <p class="hw-big" data-count="${one.toFixed(1)}" data-dec="1"><span class="n">${sgn(one, 1)}</span><small>%</small></p>
+        <p class="hw-what">clock cycles for one drawing, 2:4 vs dense, whole CNN, one model alone ${tag("computed", `${lat.s24.cycles} / ${lat.dense.cycles} - 1; ${lat.dense.src}, ${lat.s24.src}`)}</p>
         <p class="hw-badges">${badge(bx.pass && bx.errs === 0, `Bit-exact in simulation: ${bx.images}/${bx.images} images, ${bx.scores} scores + ${bx.preds} predictions, errs = ${bx.errs}`)} ${tag("sim", bx.src)}</p>
-        <p class="hw-badges">${badge(true, `Verified on the Basys 3: ${ONBOARD.images}/${ONBOARD.images} stored images, ${ONBOARD.scores} scores bit-exact over UART, plus a live drawing`)} ${boardTag(ONBOARD.src + "; live drawing: " + ONBOARD.live_src)}</p>
+        <p class="hw-badges">${badge(false, "Not yet run on the Basys 3")}</p>
         <ul class="cnn-list">
-          <li><b>${int(en.total.dense)} vs ${int(en.total.s24)} nJ</b> Vivado dynamic energy estimate per inference, dense vs 2:4 ${tag("vivado", en.total.src)}</li>
-          <li><b>${sgn(c.with_static.d_pct, 1)}%</b> total energy including static power (${en.static.dense.mw.toFixed(0)} / ${en.static.s24.mw.toFixed(0)} mW) ${tag("computed", c.with_static.how + "; static: " + en.static.dense.src + ", " + en.static.s24.src)}</li>
-          <li class="cnn-caveat">Clock-tree power: ${en.clocks.dense_mw.toFixed(2)} mW dense, ${en.clocks.s24_mw.toFixed(2)} mW 2:4 (the 2:4 build has more clocked logic). ${tag("vivado", en.clocks.src)}</li>
+          <li><b>${sgn(pct(both.dense, both.s24), 1)}%</b> with both models running, as in the board design: ${int(both.dense)} vs ${int(both.s24)} cycles
+            ${tag("computed", `${both.s24} / ${both.dense} - 1; ${both.src}`)}</li>
+          <li class="cnn-caveat">An earlier design with earlier weights has run on the board. This design and these weights have only been simulated and built so far.</li>
         </ul>
       </div>
       <div class="hw-chart">
-        <h3 class="ch-title">The whole CNN runs on the FPGA <span>(verified on the Basys 3)</span></h3>
+        <h3 class="ch-title">The whole CNN in one FPGA design <span>(simulated and built)</span></h3>
         <div class="cnn-pipe" role="img" aria-label="Layers on the FPGA design: ${sc.layers.join(", ")}">${pipe}</div>
         <p class="ch-note">Both models (dense and 2:4) run every layer in hardware: the dense core does both conv1s, each model's core
-          its conv2 and fc. ${tag("sim", bx.src)} On the board: ${ONBOARD.images}/${ONBOARD.images} stored images and
-          ${ONBOARD.scores} scores bit-exact over UART, and a live drawing read correctly by both models ${boardTag(ONBOARD.src + "; live drawing: " + ONBOARD.live_src)}.</p>
-        <h3 class="ch-title">Dynamic energy per layer, Vivado estimate, nanojoules <span>(lower is better)</span></h3>
+          its conv2 and fc. ${tag("sim", bx.src)} While a core computes one patch, the next patch is loaded into a second memory bank,
+          and the next job can start one clock after the last weight read of the job before.</p>
+        <h3 class="ch-title">Clock cycles per layer, one model alone <span>(fewer is better)</span></h3>
         <div class="legend" aria-hidden="true"><span><i class="sw std"></i>Dense</span><span><i class="sw ours"></i>2:4</span></div>
-        <div class="bars" role="img" aria-label="Dynamic energy per layer, dense versus 2:4">
-          ${en.layers.map(r => `
-            <div class="bar-row">
-              <span class="bar-name">${lname[r.name][0]}<small>${lname[r.name][1]}</small></span>
-              <div class="bar-pair">
-                <i class="hb std" style="--w:${(100 * r.dense.nj / max).toFixed(1)}%" data-tip="${r.name}, dense: ${r.dense.p_mw.toFixed(3)} mW × ${int(r.dense.cycles)} cycles = ${r.dense.nj.toFixed(2)} nJ (Vivado report, ${r.dense.src})"><em>${int(r.dense.nj)}</em></i>
-                <i class="hb ours" style="--w:${(100 * r.s24.nj / max).toFixed(1)}%" data-tip="${r.name}, 2:4: ${r.s24.p_mw.toFixed(3)} mW × ${int(r.s24.cycles)} cycles = ${r.s24.nj.toFixed(2)} nJ, ${sgn(r.d_pct, 1)}% (Vivado report, ${r.s24.src})"><em>${int(r.s24.nj)} · ${sgn(r.d_pct, 1)}%</em></i>
-              </div>
-            </div>`).join("")}
+        <div class="bars" role="img" aria-label="Clock cycles per layer, dense versus 2:4">${L.map(r => barPair(r, max, "cycles", r.src)).join("")}
         </div>
-        <p class="ch-note cnn-c1">conv1 is not pruned (same ${int(en.layers[0].s24.cycles)} cycles in both), but the 2:4 build's larger clock tree runs during it, so it costs ${sgn(en.layers[0].d_pct, 1)}% there. ${tag("vivado", en.layers[0].table_src)}</p>
-        <table class="cnn-tab">
-          <thead><tr><th scope="col">2:4 vs dense</th><th scope="col">Dynamic energy</th><th scope="col"></th></tr></thead>
-          <tbody>${en.layers.map(r => `<tr><th scope="row">${r.name}</th><td><b>${sgn(r.d_pct, 1)}%</b></td><td>${tag("computed", "2:4 / dense - 1 on the Vivado layer energies; " + r.table_src)}</td></tr>`).join("")}
-            <tr><th scope="row">Whole CNN</th><td><b>${sgn(en.total.d_pct, 1)}%</b></td><td>${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)}</td></tr></tbody>
-        </table>
-        <p class="ch-note">Total: dense ${en.total.dense.toFixed(2)} nJ, 2:4 ${en.total.s24.toFixed(2)} nJ ${tag("vivado", en.total.src)}.
-          Vivado power estimate from a timing simulation (wire delays, glitches included) of ${en.build},
-          not of the board bitstream; mean over 20 images, 100 MHz.
-          The Basys&#8209;3 has no power sensor, so none of these energy numbers is measured on the board.</p>
+        <p class="ch-note cnn-c1">conv1 is not pruned, so it takes the same time in both ${tag("sim", L[0].src)}. fc includes the control around it ${tag("computed", L[2].src)}.</p>
         <table class="cnn-tab">
           <thead><tr><th scope="col"></th><th scope="col">Dense</th><th scope="col">2:4</th><th scope="col"></th></tr></thead>
-          <tbody>${stats.map(([n, d, o, k, s, note]) => `<tr><th scope="row">${n}${note ? `<small>${note}</small>` : ""}</th><td>${d}</td><td>${o}</td><td>${k === "board" ? boardTag(s) : tag(k, s)}</td></tr>`).join("")}</tbody>
+          <tbody>${stats.map(([n, note, d, o, s]) => `<tr><th scope="row">${n}<small>${note}</small></th><td>${d}</td><td>${o}</td><td>${tag("sim", s)}</td></tr>`).join("")}</tbody>
         </table>
+        ${energyHTML(sc.energy)}
         <h3 class="ch-title">Board design, routed at 100 MHz <span>(both cores, whole-CNN control, UART, display)</span></h3>
         <table class="cnn-tab">
           <tbody>${res.map(([n, r, d]) => `<tr><th scope="row">${n}</th><td>${(d ? r.used.toFixed(d) : int(r.used))}<small>of ${int(r.avail)} (${r.pct}%)</small></td><td>${tag("vivado", r.src)}</td></tr>`).join("")}
             <tr><th scope="row">Setup / hold slack</th><td>WNS ${sgn(b.wns, 3)} ns · WHS ${sgn(b.whs, 3)} ns<small>${b.failing} failing of ${int(b.endpoints)} endpoints</small></td><td>${tag("vivado", b.timing_src)}</td></tr>
           </tbody>
         </table>
-        ${tableToggle(["Layer", "Dense (nJ)", "2:4 (nJ)", "Change", "Source"],
-                      en.layers.map(r => [r.name, r.dense.nj.toFixed(2), r.s24.nj.toFixed(2), sgn(r.d_pct, 1) + "%", `<code>${r.table_src}</code>`])
-                        .concat([["Total", en.total.dense.toFixed(2), en.total.s24.toFixed(2), sgn(en.total.d_pct, 1) + "%", `<code>${en.total.src}</code>`]]))}
-        <p class="hw-last"><span class="dot-live" aria-hidden="true"></span>The Demo page's board link detects the bitstream from its ping:
-          Stage A/B (v3, fc layer on the FPGA, conv layers in the browser) or Stage C (v4, the whole CNN from the pixels).</p>
+        ${tableToggle(["Layer", "Dense (cycles)", "2:4 (cycles)", "Change", "Source"],
+                      L.map(r => [r.name, int(r.dense), int(r.s24), sgn(pct(r.dense, r.s24), 1) + "%", `<code>${r.src}</code>`])
+                        .concat([["Total", int(lat.dense.cycles), int(lat.s24.cycles), sgn(one, 1) + "%", `<code>${lat.dense.src}, ${lat.s24.src}</code>`]]))}
+        <p class="hw-last"><span class="dot-live" aria-hidden="true"></span>On the Demo page, every whole-CNN bitstream answers the ping with version 4.
+          Only the cycle counts and the scores show which one is loaded.</p>
         ${lastDrawing()}
       </div>`;
   }
@@ -118,7 +121,7 @@
   const badge = (ok, text) => `<span class="badge ${ok ? "ok" : "no"}"><i aria-hidden="true">${ok ? "\u2713" : "!"}</i>${text}</span>`;
   function areaPanel(f) {
     const b = f.sc && f.sc.board;
-    if (!b || !b.lut) return missing("area", "results/evidence/stagec_step6_util.rpt");
+    if (!b || !b.lut) return missing("area", "results/evidence/phase5/board_build_util.rpt");
     const rows = [["Slice LUTs", b.lut, 0], ["Flip-flops", b.ff, 0], ["DSP slices", b.dsp, 0], ["Block RAM tiles", b.bram, 1]];
     const lutPct = 100 * b.lut.used / b.lut.avail;
     return `
@@ -144,7 +147,7 @@
 
   function timingPanel(f) {
     const b = f.sc && f.sc.board;
-    if (!b || b.wns == null) return missing("timing", "results/evidence/stagec_step6_timing.rpt");
+    if (!b || b.wns == null) return missing("timing", "results/evidence/phase5/board_build_timing.rpt");
     const period = f.sc.clock_ns || 10, mhz = Math.round(1000 / period), used = period - b.wns;
     return `
       <div class="hw-hero">
@@ -178,12 +181,12 @@
 
   function accuracyPanel(f) {
     const a = f.acc;
-    if (!a) return missing("accuracy", "scripts/export_dash.py");
-    const src = a.src || {};
+    if (!a) return `<div class="hw-missing"><p class="hw-what">No accuracy in <code>data/model.js</code>.</p></div>`;
+    const n = int(a.test_images), src = `dashboard/data/model.js, from python/cnn_24.py: integer model on ${n} test images`;
     const lo = 90, hi = 100, x = (v) => (100 * (v - lo) / (hi - lo)).toFixed(2);
-    const gap = a.mix20.dense - a.mix20.s24;
-    const row = (n, s, r, cls) => `
-            <div class="dot-row ${cls || ""}">
+    const gap = a.dense - a.s24;
+    const row = (n, s, r) => `
+            <div class="dot-row">
               <span class="bar-name">${n}<small>${s}</small></span>
               <div class="dot-track">
                 <i class="dot std" style="left:${x(r.dense)}%" data-tip="${n}: dense ${r.dense.toFixed(2)}%"></i>
@@ -193,25 +196,23 @@
             </div>`;
     return `
       <div class="hw-hero">
-        <p class="hw-big" data-count="${a.mix20.s24}" data-dec="2"><span class="n">${a.mix20.s24.toFixed(2)}</span><small>%</small></p>
-        <p class="hw-what">of the 20-class test drawings (digits and doodles) read correctly by the 2:4 model that runs on the board (dense model: ${a.mix20.dense.toFixed(2)}%)
-          ${tag("computed", "python/cnn_24.py, integer model on 20,000 test images; " + (src.mix20 || ""))}</p>
-        ${badge(true, "Only " + gap.toFixed(2) + " points lower")}
-        <p class="hw-why">Zeroing half the weights in conv2 and fc costs very little accuracy after a short retrain. Deciding whether you drew a digit
-           or a doodle is right ${a.mix20.kind.toFixed(2)}% of the time.</p>
+        <p class="hw-big" data-count="${a.s24}" data-dec="2"><span class="n">${a.s24.toFixed(2)}</span><small>%</small></p>
+        <p class="hw-what">of the 20-class test drawings (digits and doodles) read correctly by the 2:4 model (dense model: ${a.dense.toFixed(2)}%)
+          ${tag("computed", src)}</p>
+        ${badge(true, Math.abs(gap).toFixed(2) + " points " + (gap >= 0 ? "lower" : "higher") + " than dense")}
+        <p class="hw-why">Zeroing half the weights in conv2 and fc costs little accuracy after a retrain.
+           The network was retrained with messy, pen-like drawings, so it reads pen drawings better.</p>
       </div>
       <div class="hw-chart">
         <h3 class="ch-title">Test accuracy <span>(scale starts at ${lo}%)</span></h3>
         <div class="legend" aria-hidden="true"><span><i class="sw std"></i>Dense</span><span><i class="sw ours"></i>2:4</span></div>
         <div class="dots" role="img" aria-label="Accuracy of the dense and the 2:4 model">
           <div class="dot-axis" aria-hidden="true">${[90, 92, 94, 96, 98, 100].map(v => `<span style="left:${x(v)}%">${v}%</span>`).join("")}</div>
-          ${row("Digits and doodles", "20 classes, on the board", a.mix20)}
-          ${row("Digits only", "separate network, not on the board", a.mnist, "minor")}
+          ${row("Digits and doodles", "20 classes", a)}
         </div>
-        ${tableToggle(["Network", "Dense", "2:4", "Source"], [["Digits and doodles (20 classes, on the board)", a.mix20.dense.toFixed(2) + "%", a.mix20.s24.toFixed(2) + "%", `<code>${src.mix20 || ""}</code>`],
-                                                     ["Digits only (MNIST, separate network, not on the board)", a.mnist.dense.toFixed(2) + "%", a.mnist.s24.toFixed(2) + "%", `<code>${src.mnist || ""}</code>`]])}
-        <p class="ch-note">Source: ${a.source}. Accuracy is computed in Python, not on the board; the hardware matches this integer model bit for bit
-          ${tag("sim", f.sc && f.sc.bitexact ? f.sc.bitexact.src : "")}. The digits-only network is a separate 10-class network, shown for comparison; it is not on the board.</p>
+        ${tableToggle(["Network", "Dense", "2:4", "Source"], [["Digits and doodles (20 classes)", a.dense.toFixed(2) + "%", a.s24.toFixed(2) + "%", `<code>dashboard/data/model.js</code>`]])}
+        <p class="ch-note">Source: ${src}. Accuracy is computed in Python, not on the board; in simulation the hardware design matches this integer model bit for bit
+          on the stored images ${tag("sim", f.sc && f.sc.bitexact ? f.sc.bitexact.src : "")}.</p>
       </div>`;
   }
 
@@ -220,7 +221,7 @@
     if (!r || !r.cyclesDense) return "";
     const d = pct(r.cyclesDense, r.cyclesSparse);
     return `<p class="hw-last"><span class="dot-live ${r.src === "board" && !r.fake ? "board" : ""}" aria-hidden="true"></span>
-      Your last drawing: ${int(r.cyclesDense)} vs ${int(r.cyclesSparse)} clock cycles (${sgn(d, 1)}%), ${r.fake ? "FAKE BOARD (test mode, not hardware)" : r.src === "board" ? (r.proto === 4 ? "counted on the board (whole CNN, time until each model finishes on the shared board)" : "counted on the board (Stage A/B design: fc layer only)") : "simulation (whole CNN, one model alone)"}.</p>`;
+      Your last drawing: ${int(r.cyclesDense)} vs ${int(r.cyclesSparse)} clock cycles (${sgn(d, 1)}%), ${r.fake ? "FAKE BOARD (test mode, not hardware)" : r.src === "board" ? (r.proto === 4 ? "counted on the board (whole CNN, time until each model finishes on the shared board)" : "counted on the board (Stage A/B design: fc layer only)") : "simulation (whole CNN, one model alone)"}.${r.src === "board" && r.verified === false && !r.fake ? " The board's scores did not match this page's model, so it probably runs an older bitstream." : ""}</p>`;
   }
 
   function tableToggle(head, rows) {
@@ -237,7 +238,6 @@
 
   // ---------------------------------------------------------------- "See it in Vivado" drawer
   function vivadoSteps(hw) {
-    const src = [hw.stagec && "results/evidence/stagec_step*", hw.stagec && "results/evidence/stagec_power_mc/", hw.stagec && "results/evidence/stagec_power_matched_clock.md"].filter(Boolean);
     return `
       <div class="viv" id="viv" hidden>
         <div class="viv-card" role="dialog" aria-modal="true" aria-labelledby="viv-t">
@@ -245,17 +245,14 @@
           <h2 id="viv-t">See it in Vivado</h2>
           <ol class="viv-steps">
             <li><span>Open Vivado and, in the <b>Tcl Console</b> at the bottom, go to the project folder:</span>
-                <pre><code>cd D:/Shoumik/wt-phase3</code></pre></li>
-            <li><span>Open the routed whole-CNN board design:</span>
-                <pre><code>open_checkpoint board/out/stagec/basys3_stagec.dcp</code></pre></li>
+                <pre><code>cd D:/Shoumik/wt-phase5</code></pre></li>
+            <li><span>Open the routed whole-CNN board design: <b>File \u2192 Checkpoint \u2192 Open</b>, then pick
+                <code>board/out/phase5/basys3_phase5.dcp</code>.</span></li>
             <li><span><b>Reports \u2192 Timing \u2192 Report Timing Summary</b>: the worst slack matches the Timing tab.
                 <b>Reports \u2192 Report Utilization</b>: the counts match the Area tab. <b>Window \u2192 Device</b> shows where it sits on the chip.</span></li>
-            <li><span>Whole CNN: every number on the Whole CNN tab names its log line (hover the badge: measured on the board, Vivado report, simulation or computed); the copies are in <code>results/evidence/</code>.</span></li>
-            <li><span>Energy: the routed out-of-context builds, one per model, each with one global clock buffer (BUFG). Their logs,
-                clock reports and a sample power report per model are in <code>results/evidence/stagec_power_mc/</code>
-                (summary: <code>summary.log</code>); the write-up is <code>results/evidence/stagec_power_matched_clock.md</code>.</span></li>
+            <li><span>Whole CNN: every number on the Whole CNN tab names its log line (hover the badge: Vivado report, simulation or computed); the logs are in <code>${F.ev}/</code>.</span></li>
           </ol>
-          <p class="viv-src">This page was built from ${src.map(s => `<code>${s}</code>`).join(", ") || "the Vivado logs"} on ${hw.generated}.
+          <p class="viv-src">This page was built from <code>${F.ev}/</code> on ${hw.generated}.
              After a new Vivado run, update it with <code>python scripts/export_dash.py</code>.</p>
         </div>
       </div>`;
@@ -277,17 +274,17 @@
       }
       F = facts(hw);
       if (!TABS.some(t => t[0] === tab)) tab = "cnn";
-      const en0 = F.sc && F.sc.energy, ce = en0 ? en0.total.d_pct : null;
-      const head = ce != null
-        ? `Whole CNN verified on the Basys 3, bit-exact.<br><span>${(-ce).toFixed(1)}% less energy per inference.</span>`
-        : `Whole CNN on the Basys 3.`;
+      const lat = F.sc && F.sc.latency, cut = lat ? -pct(lat.dense.cycles, lat.s24.cycles) : null;
+      const head = lat
+        ? `Whole CNN, bit-exact in simulation.<br><span>${cut.toFixed(1)}% fewer clock cycles with 2:4.</span>`
+        : `Whole CNN for the Basys 3.`;
       return `
       <section class="page hw" aria-labelledby="hw-title">
         <div class="hw-top">
           <div>
-            <p class="kicker">Whole CNN \u00b7 after place and route \u00b7 ${hw.device} \u00b7 every number marked: measured on the board, Vivado report, simulation, computed or design</p>
+            <p class="kicker">Whole CNN \u00b7 after place and route \u00b7 ${hw.device} \u00b7 every number marked: Vivado report, simulation or computed</p>
             <h1 class="hw-title" id="hw-title">${head}</h1>
-            ${ce != null ? `<p class="hw-lead">${(-ce).toFixed(1)}% ${tag("computed", "2:4 / dense - 1 on the Vivado energy totals; " + en0.total.src)} is computed from the Vivado power estimate (${int(en0.total.dense)} vs ${int(en0.total.s24)} nJ ${tag("vivado", en0.total.src)}), both builds with a real clock buffer, not measured on the board; ${sgn(en0.computed.with_static.d_pct, 1)}% including static power.</p>` : ""}
+            ${lat ? `<p class="hw-lead">${int(lat.dense.cycles)} vs ${int(lat.s24.cycles)} cycles, one model alone ${tag("sim", lat.dense.src + ", " + lat.s24.src)}. This bitstream has not run on the board yet.${F.sc.energy && F.sc.energy.total ? "" : " Energy figures: being updated."}</p>` : ""}
           </div>
           <button class="btn btn-ghost btn-sm" id="hw-viv" type="button">See it in Vivado<span class="pulse"></span></button>
         </div>
@@ -296,8 +293,7 @@
           ${TABS.map(([k, n]) => `<button type="button" role="tab" id="t-${k}" aria-controls="hw-panel" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-k="${k}">${n}</button>`).join("")}
         </div>
         <div class="hw-panel" id="hw-panel" role="tabpanel" aria-labelledby="t-${tab}"></div>
-        <p class="hw-foot">There is no power sensor on the Basys&#8209;3, so every energy figure is a Vivado power estimate, not a board measurement. It comes from routed
-          out-of-context builds of the same CNN RTL, one per model, not from the board bitstream.
+        <p class="hw-foot">There is no power sensor on the Basys&#8209;3, so any energy figure can only be a Vivado power estimate, not a board measurement.
           <span class="kb">Use the arrow keys to switch tabs.</span></p>
         ${vivadoSteps(hw)}
       </section>`;

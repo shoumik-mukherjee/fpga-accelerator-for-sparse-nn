@@ -8,7 +8,7 @@
 # Step 2 (--step 2): replay every core job of option C from the exported core layouts (board/mem/sc_*.mem), with the
 #   arithmetic of the two cores (dense: sum w[base_w+r]*d[r]; 2:4: lane i reads activation (base_g + b//2)*4 + idx),
 #   and compare with the step-1 conv1/conv2 dumps of the 20 board images; also bias, M/S and pixels vs model.js / dumps.
-# Usage (project root):  python python/check_stagec.py [stagec_dir] [--step 2] [--mem board/mem]
+# Usage (project root):  python python/check_stagec.py [stagec_dir] [--step 2] [--mem board/mem] [--web dashboard/data]
 # Exit code 0 = every check passed.
 import argparse, json, os, sys
 import numpy as np
@@ -18,8 +18,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("stagec_dir", nargs="?", default=os.path.join(ROOT, "vivado_nn24", "stagec"))
 ap.add_argument("--step", type=int, choices=[1, 2], default=1)
 ap.add_argument("--mem", default=os.path.join(ROOT, "board", "mem"))
+ap.add_argument("--web", default=os.path.join(ROOT, "dashboard", "data"), help="folder with model.js + selftest.js")
 args = ap.parse_args()
 SC = args.stagec_dir
+MEMN, WEBN = (os.path.relpath(p, ROOT).replace(os.sep, "/") for p in (args.mem, args.web))
 
 
 def load_js(path):
@@ -50,8 +52,8 @@ def pool(x):
     return x[:, :H // 2 * 2, :W // 2 * 2].reshape(C, H // 2, 2, W // 2, 2).max(axis=(2, 4))
 
 
-model = load_js(os.path.join(ROOT, "dashboard", "data", "model.js"))
-selft = load_js(os.path.join(ROOT, "dashboard", "data", "selftest.js"))
+model = load_js(os.path.join(args.web, "model.js"))
+selft = load_js(os.path.join(args.web, "selftest.js"))
 NCLS = len(model["classes"])
 NET = {}
 for m in ("dense", "s24"):
@@ -134,8 +136,8 @@ def step2():
 
 if args.step == 2:
     step2()
-print("Stage C step 1 check: dumps in %s, weights from dashboard/data/model.js (task %s, %d classes)"
-      % (os.path.relpath(SC, ROOT), model["task"], NCLS))
+print("Stage C step 1 check: dumps in %s, weights from %s/model.js (task %s, %d classes)"
+      % (os.path.relpath(SC, ROOT), WEBN, model["task"], NCLS))
 for sname in ("board", "selftest"):
     d0 = os.path.join(SC, sname)
     idx = [l.split() for l in open(os.path.join(d0, "index.txt")).read().splitlines()]
@@ -172,11 +174,11 @@ for sname in ("board", "selftest"):
         print("  %-52s %d/%d correct" % ("%s predictions vs index.txt labels" % m, int((pred == labels).sum()), n))
         # 3. against the earlier exports
         if sname == "board":
-            ref = rd(os.path.join(ROOT, "board", "mem", "scores.mem"), 32, 2 * NCLS)
-            check("%s scores == board/mem/scores.mem" % m, sc, ref[:n, :NCLS] if m == "dense" else ref[:n, NCLS:])
-            exp = [l.strip() for l in open(os.path.join(ROOT, "board", "mem", "expect.mem")).read().split()]
+            ref = rd(os.path.join(args.mem, "scores.mem"), 32, 2 * NCLS)
+            check("%s scores == %s/scores.mem" % (m, MEMN), sc, ref[:n, :NCLS] if m == "dense" else ref[:n, NCLS:])
+            exp = [l.strip() for l in open(os.path.join(args.mem, "expect.mem")).read().split()]
             col = 1 if m == "dense" else 2
-            check("%s preds/labels == board/mem/expect.mem" % m,
+            check("%s preds/labels == %s/expect.mem" % (m, MEMN),
                   np.stack([labels, pred]), np.array([[int(e[0:2], 16) for e in exp], [int(e[2 * col:2 * col + 2], 16) for e in exp]]))
         else:
             k = "d" if m == "dense" else "s"

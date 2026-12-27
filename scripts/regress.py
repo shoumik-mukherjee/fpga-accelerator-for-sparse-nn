@@ -11,6 +11,7 @@ Usage (from the project root, e.g. D:\\Shoumik\\wt-phase3):
     python scripts/regress.py --sim iverilog   # use Icarus Verilog instead of xsim
     python scripts/regress.py --list       # list tests and exit
     python scripts/regress.py -k nn        # run only tests whose name contains "nn"
+    python scripts/regress.py --data phase5  # other weights: board/mem_phase5 + vivado_nn24/stagec_phase5, build/regress_phase5
     python scripts/regress.py -j 4         # run 4 tests at a time (default 1); results still print in list order
 
 Simulator lookup (xsim): XILINX_VIVADO env var, else --vivado <dir>, else
@@ -23,6 +24,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build", "regress")
+MEM = os.path.join(ROOT, "board", "mem")                       # weights, stored images, expected scores (--data changes both)
+GOLD = os.path.join(ROOT, "vivado_nn24", "stagec")             # layer-by-layer golden dumps
 NN_RTL = sorted(glob.glob(os.path.join(ROOT, "rtl_nn", "*.v")))
 BENCH_RTL = os.path.join(ROOT, "rtl", "mac_array_top.v")
 IS_WIN = os.name == "nt"
@@ -276,7 +279,7 @@ def run_test(t, sim, py, log_root, timeout):
         srcs = [p for p in NN_RTL if p != top_src] + [variant_copy(top_src, wd, {"GATE_EN": t["nn24_gate"], "ADDR_W": 9}),
                                                       os.path.join(ROOT, "tb", "tb_nn24.v")]
     if t.get("board"):
-        mems = sorted(glob.glob(os.path.join(ROOT, "board", "mem", "*.mem")))
+        mems = sorted(glob.glob(os.path.join(MEM, "*.mem")))
         if not mems:
             return False, "board/mem/*.mem missing: run python/cnn_24.py --board (torch venv)", log
         for m in mems:
@@ -284,8 +287,8 @@ def run_test(t, sim, py, log_root, timeout):
         srcs = NN_RTL + sorted(glob.glob(os.path.join(ROOT, "board", "rtl", "*.v"))) + \
                [os.path.join(ROOT, "board", "tb", t["top"] + ".v")]
     if t.get("stagec") == "top":
-        gold = os.path.join(ROOT, "vivado_nn24", "stagec", "board")
-        mem = os.path.join(ROOT, "board", "mem")
+        gold = os.path.join(GOLD, "board")
+        mem = MEM
         pairs = [(os.path.join(mem, n), n) for n in ("wd.mem", "w24.mem", "idx24.mem", "sc_wd.mem", "sc_w24.mem",
                  "sc_idx24.mem", "sc_bias_d.mem", "sc_bias_s.mem", "sc_rq_d.mem", "sc_rq_s.mem", "biasd.mem",
                  "biass.mem", "sc_pix.mem", "scores.mem", "expect.mem")]
@@ -300,8 +303,8 @@ def run_test(t, sim, py, log_root, timeout):
             shutil.copy(s, os.path.join(wd, d))
         srcs = NN_RTL + [os.path.join(ROOT, "tb", n) for n in t.get("mons", ("act_bank_mon.v",)) + (t["top"] + ".v",)]
     if t.get("stagec") == "runner":
-        gold = os.path.join(ROOT, "vivado_nn24", "stagec", "board")
-        mem = os.path.join(ROOT, "board", "mem")
+        gold = os.path.join(GOLD, "board")
+        mem = MEM
         pairs = [(os.path.join(mem, n), n) for n in ("wd.mem", "w24.mem", "idx24.mem", "sc_wd.mem", "sc_w24.mem",
                  "sc_idx24.mem", "sc_bias_d.mem", "sc_bias_s.mem", "sc_rq_d.mem", "sc_rq_s.mem")]
         pairs += [(os.path.join(gold, "q0.mem"), "q0.mem")]
@@ -315,7 +318,7 @@ def run_test(t, sim, py, log_root, timeout):
             shutil.copy(s, os.path.join(wd, d))
         srcs = NN_RTL + [os.path.join(ROOT, "tb", "act_bank_mon.v"), os.path.join(ROOT, "tb", t["top"] + ".v")]
     if t.get("stagec") == "patch":
-        gold = os.path.join(ROOT, "vivado_nn24", "stagec")
+        gold = GOLD
         pairs = [(os.path.join(gold, "board", "q0.mem"), "q0.mem"),
                  (os.path.join(gold, "board", "dense", "q1.mem"), "q1_d.mem"),
                  (os.path.join(gold, "board", "s24", "q1.mem"), "q1_s.mem")]
@@ -330,8 +333,8 @@ def run_test(t, sim, py, log_root, timeout):
             return False, "python/gen_patch_ref.py failed", log
         srcs = [os.path.join(ROOT, "rtl_nn", "patch_gen.v"), os.path.join(ROOT, "tb", t["top"] + ".v")]
     if t.get("stagec") == "requant":
-        gold = os.path.join(ROOT, "vivado_nn24", "stagec")
-        mem = os.path.join(ROOT, "board", "mem")
+        gold = GOLD
+        mem = MEM
         pairs = [(os.path.join(gold, "board", m, s + ".mem"), "%s_%s.mem" % (d, tag))
                  for tag, m in (("d", "dense"), ("s", "s24"))
                  for s, d in (("c1acc", "c1"), ("c2acc", "c2"), ("q1", "q1"), ("q2", "q2"))]
@@ -345,8 +348,8 @@ def run_test(t, sim, py, log_root, timeout):
             shutil.copy(s, os.path.join(wd, d))
         srcs = [os.path.join(ROOT, "rtl_nn", "requant_pool.v"), os.path.join(ROOT, "tb", t["top"] + ".v")]
     if t.get("stagec") == "cores":
-        gold = os.path.join(ROOT, "vivado_nn24", "stagec", "board")
-        mem = os.path.join(ROOT, "board", "mem")
+        gold = os.path.join(GOLD, "board")
+        mem = MEM
         need = [os.path.join(gold, n) for n in ("q0.mem", "dense/q1.mem", "s24/q1.mem", "dense/c1acc.mem",
                                                "s24/c1acc.mem", "dense/c2acc.mem", "s24/c2acc.mem")] +                [os.path.join(mem, n) for n in ("wd.mem", "w24.mem", "idx24.mem", "sc_wd.mem", "sc_w24.mem", "sc_idx24.mem")]
         missing = [os.path.relpath(n, ROOT) for n in need if not os.path.exists(n)]
@@ -384,6 +387,7 @@ def run_test(t, sim, py, log_root, timeout):
 
 # --------------------------------------------------------------------------
 def main():
+    global BUILD, MEM, GOLD
     ap = argparse.ArgumentParser(description="Regression for the sparse-NN accelerator")
     ap.add_argument("--sim", choices=["xsim", "iverilog"], default="xsim")
     ap.add_argument("--vivado", help="Vivado install dir (contains bin/xvlog)")
@@ -392,7 +396,13 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--timeout", type=int, default=900, help="seconds per tool step")
     ap.add_argument("-j", type=int, default=1, metavar="N", help="run N tests at a time (default 1)")
+    ap.add_argument("--data", metavar="NAME", help="use board/mem_NAME and vivado_nn24/stagec_NAME instead of the default weights")
     a = ap.parse_args()
+    if a.data:
+        BUILD, MEM, GOLD = ("%s_%s" % (p, a.data) for p in (BUILD, MEM, GOLD))
+        for p in (MEM, GOLD):
+            if not os.path.isdir(p):
+                sys.exit("ERROR: %s not found" % p)
 
     T = tests(a.quick)
     if a.k:
@@ -407,7 +417,7 @@ def main():
     os.makedirs(BUILD, exist_ok=True)
     py = sys.executable
 
-    print(f"Regression: {len(T)} test(s), simulator={sim.name}, root={ROOT}")
+    print(f"Regression: {len(T)} test(s), simulator={sim.name}, root={ROOT}, weights={os.path.relpath(MEM, ROOT)}")
     print("-" * 100)
     results, t0 = [], time.time()
     def one(t):
