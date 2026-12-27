@@ -1,0 +1,135 @@
+==== SDF delay gate (whole CNN) m2_sdf ====
+   netlist  D:\Shoumik\wt-phase5\build\power_phase5_edge_gated\m2_ren.v
+   sdf      D:\Shoumik\wt-phase5\build\power_phase5_edge_gated\m2_ren.sdf
+   elab     elab.log
+   sim      sim.log
+   windows  windows.txt
+   60 VCD windows, 60 SAIF files, end of reset 220000 ps
+A. Elaboration log
+   no WARNING or ERROR lines
+   XSIM 43-3452 'SDF backannotation was successful': present (not used as proof)
+B. Cells in the SDF against cells in the netlist (top module stagec_top)
+   BUFG       SDF     1   netlist     1
+   CARRY4     SDF   112   netlist   112
+   DSP48E1    SDF    18   netlist    18
+   FDCE       SDF     8   netlist     8
+   FDRE       SDF  1445   netlist  1445
+   FDSE       SDF    56   netlist    56
+   LUT1       SDF    29   netlist    29
+   LUT2       SDF   268   netlist   268
+   LUT3       SDF   274   netlist   274
+   LUT4       SDF   292   netlist   292
+   LUT5       SDF   217   netlist   217
+   LUT6       SDF   507   netlist   507
+   MUXF7      SDF     2   netlist     2
+   RAMB18E1   SDF    14   netlist    14
+   RAMB36E1   SDF    18   netlist    18
+   RAMD32     SDF    68   netlist    68
+   RAMS32     SDF    34   netlist    34
+   SRL16E     SDF    16   netlist    16
+   total      SDF  3379   netlist  3379   (constants GND/VCC in the netlist: 0)
+C. Delay of every output transition in 60 VCD windows (net to net, wire + cell, SDF MAX column, tolerance 1 ps)
+   type        cells  active  transitions      exact  bus_early  wire_drop  unexplained
+   BUFG            1       1        23820      23820          0          0            0
+   CARRY4        112      98       786014     786014          0          0            0
+   DSP48E1        18      18       333158     333158          0          0            0
+   FDCE            8       5          908        908          0          0            0
+   FDRE         1445    1166       335125     333608       1517          0            0
+   FDSE           56      54        49557      49557          0          0            0
+   LUT1           29      19        28159      28159          0          0            0
+   LUT2          268     179       478961     472238       6723          0            0
+   LUT3          274     162       111771     111304        467          0            0
+   LUT4          292     265       263297     262533        764          0            0
+   LUT5          217     115        92941      92918         23          0            0
+   LUT6          507     479       464679     464679          0          0            0
+   MUXF7           2       2         1870       1870          0          0            0
+   RAMB18E1       14      12       171103     171103          0          0            0
+   RAMB36E1       18      10       275330     275330          0          0            0
+   RAMD32         68      24           24         24          0          0            0
+   RAMS32         34      14        13799      13799          0          0            0
+   SRL16E         16      16         8003       8003          0          0            0
+   all types: 3438519 transitions, 3429025 exact. Largest bus_early 40 ps, wire_drop in 0 cells
+   The limits for bus_early and wire_drop use the 2628685 transitions without BUFG and CARRY4, as in the FC gate.
+   Output bits inside RAM32* sub-modules without a top-level net (not in the VCD, not checked): 0
+D. Strict sample: cells with a scalar output net that switch after t0 (delays in ps, LUT: wire + cell)
+   flip-flops: 261 of 261 all exact, 62 different SDF clock-to-Q values: 1961 1970 1986 1987 1988 1989 1992 1993 1994 1997 1998 1999 2000 2002 2003 2004 2006 2007 2008 2009 2010 2011 2012 2013 2021 2022 2023 2024 2025 2026 2028 2029 2029 2030 2030 2033 2044 2045 2047 2055 2056 2059 2060 2061 2062 2064 2066 2068 2069 2070 2071 2073 2074 2075 2076 2084 2085 2086 2087 2088 2090 2092
+   LUTs:       1023 of 1023 all exact, types: LUT1 LUT2 LUT3 LUT4 LUT5 LUT6
+   type   instance                                             pin: SDF / observed             trans  exact
+   FDCE   u_core_SL_u_q0_SL_mem_reg_cooolgate_en_gate_31_cooolDelFlop C: 2092 / 2092                    606    606
+   FDCE   u_core_SL_u_q1s_SL_mem_reg_cooolgate_en_gate_27_cooolDelFlop C: 2090 / 2090                    100    100
+   FDCE   u_core_SL_u_q2s_SL_mem_reg_cooolgate_en_gate_35_cooolDelFlop C: 2088 / 2088                      4      4
+   FDRE   u_core_SL_u_rA_SL_ser_lane_reg[1]                    C: 1970 / 1970                   1210   1210
+   FDRE   u_core_SL_u_rB_SL_FSM_onehot_ls_reg[2]               C: 1986 / 1986                    100    100
+   FDRE   u_core_SL_u_rB_SL_acc_r_reg[7]                       C: 1961 / 1961                     45     45
+   FDSE   u_core_SL_u_rB_SL_FSM_onehot_ls_reg[0]               C: 2023 / 2023                      1      1
+   FDSE   u_core_SL_u_rB_SL_FSM_onehot_st_reg[0]               C: 1987 / 1987                      1      1
+   LUT1   i__carry_i_1                                         I0: 422 / 422                     596    596
+   LUT1   i__carry_i_1__1                                      I0: 306 / 306                     390    390
+   LUT2   addr[7]_i_3__0                                       I0: 559 / 559; I1: 580 / 579      204    204
+   LUT2   rdy0_carry_i_1__0                                    I1: 510 / 509                     120    120
+   LUT3   addr[8]_i_3__0                                       I1: 802 / 801                     136    136
+   LUT3   u_core_SL_u_q0_SL_mem_reg_ENBWREN_cooolgate_en_gate_33 I2: 645 / 645                     607    607
+   LUT4   addr[10]_i_3                                         I2: 831 / 830                      50     50
+   LUT4   full[1]_i_4                                          I0: 396 / 396                    1824   1824
+   LUT5   c_base_w[5]_i_1                                      I1: 936 / 936                     201    201
+   LUT5   c_go_bank_i_1                                        I1: 704 / 704                     302    302
+   LUT6   rq_q[6]_i_2                                          I0: 789 / -                       648    648
+   LUT6   sum0_carry_i_16__0                                   I4: 821 / 821; I5: 643 / 643      674    674
+   (added up over all VCD windows; here the values also include the wire delay into the pin)
+   Clocked cells: clock wire + clock-to-output delay from the SDF against the simulation (ps)
+   type      instance                                             output     clock pin      wire     cell      sum  observed
+   DSP48E1   u_core_SL_u_dense_SL_u_pe_SL_g_pe[0].u_mac_SL_acc_reg P[31]      CLK            1648      434     2082      2081
+   DSP48E1   u_core_SL_u_rA_SL_u_rq_SL_prod2_reg                  P[39]      CLK            1664      434     2098      2097
+   FDCE      u_core_SL_u_q0_SL_mem_reg_cooolgate_en_gate_31_cooolDelFlop Q[0]       C              1730      362     2092      2092
+   FDCE      u_core_SL_u_q1s_SL_mem_reg_cooolgate_en_gate_27_cooolDelFlop Q[0]       C              1728      362     2090      2090
+   FDRE      u_core_SL_cyc_reg[10]                                Q[0]       C              1664      340     2004      2004
+   FDRE      u_core_SL_cyc_reg[11]                                Q[0]       C              1664      340     2004      2004
+   FDSE      u_core_SL_cyc_reg[0]                                 Q[0]       C              1666      340     2006      2006
+   FDSE      u_core_SL_u_fS_SL_FSM_onehot_st_reg[0]               Q[0]       C              1711      362     2073      2073
+   RAMB18E1  u_core_SL_u_q0_SL_mem_reg                            DOBDO[6]   CLKBWRCLK      1616      882     2498      2497
+   RAMB18E1  u_core_SL_u_q1s_SL_mem_reg                           DOBDO[1]   CLKBWRCLK      1614      882     2496      2495
+   RAMB36E1  u_core_SL_u_dense_SL_u_bram_d_SL_mem_reg_0           DOBDO[14]  CLKBWRCLK      1600     2454     4054      4054
+   RAMD32    u_core_SL_sc_s_reg_0_31_0_5/RAMA_U4                  O[0]       CLK            1703     1188     2891      2891
+   RAMS32    u_core_SL_u_rA_SL_u_rq_SL_mx_reg_0_15_0_0/SP_U27     O[0]       CLK            1723     1163     2886      2886
+   SRL16E    u_core_SL_u_dense_SL_u_ctrl_SL_res_r_reg[0]_srl2___u_core_u_rA_u_rq_v2_reg_r_1 Q[0]       CLK            1707     1461     3168      3168
+E. Timing violations in the simulation log
+   total 0: 0 up to t0 (reported only), 0 after t0
+F. X and Z on the nets of dut
+   VCD windows: 0 connected net bits X or Z after the start of a window
+   excluded, largest number in one window: 765 bits of unconnected outputs (NLW_*_UNCONNECTED), 10 bits that no cell pin and no top port uses
+   SAIF windows: 60 files, expected 60
+   connected net bits with X or Z time: 0
+   excluded, largest number in one SAIF: 765 bits of unconnected outputs, 10 bits that no cell pin and no top port uses
+H. Settled logic: LUT, MUXF7 and CARRY4 outputs against their logic function, 100 ps before every rising clock
+   edge at the port, without the first 2 edges of a window
+   CARRY4      4704360 checks
+   LUT1         342780 checks
+   LUT2        3167760 checks
+   LUT3        3238680 checks
+   LUT4        3451440 checks
+   LUT5        2564940 checks
+   LUT6        5992740 checks
+   MUXF7         23640 checks
+   total      23486340 checks at 11820 clock edges: 0 wrong, 0 not judged because an input edge was still on its way, 0 skipped (X)
+P. Parameters, result line, clock and windows
+   MODE       expected 2        simulation 2
+   NIMG       expected 20       simulation 20
+   PERIOD_PS  expected 10000    simulation 10000
+   T0         expected 3000     simulation 3000
+   SLOT       expected 20200    simulation 20200
+   EXP_DONE   expected 17567    simulation 17567
+   PWR_RESULT: mode=2 images=20 errs=0 done_cycle=17567 PASS
+   clk: 199 to 199 rising edges per VCD window, 0 periods not equal to 10000 ps
+G. What this gate does NOT prove
+   The VCD windows are samples: 11940 of the 351340 clock cycles inside the SAIF windows. The score check, the violations
+   and the X / Z time in the SAIFs cover the whole simulation; delays and settled logic only the VCD windows.
+   CARRY4 is simulated with our own model (scripts/carry4_td.v, delays = wire + IOPATH from the SDF), not with the
+   Xilinx library model. bus_early and wire_drop are known xsim deviations, counted in C.
+   Wire delays into pins without a path to an output (D, CE, R of flip-flops, RAM and DSP data, address and enable
+   pins) are not visible here; scripts/check_sdf_pins.py checks them in a separate run. Known result: xsim drops the
+   wire delays into vector ports of DSP48E1 / RAMB18E1 / RAMB36E1 (A, B, addresses, data). The nets, and so the SAIF,
+   are not affected, because the outputs of these cells depend only on the clock pin. Setup and hold at these pins
+   are not exercised with the real wire delays; static timing covers them.
+   Setup and hold are signed off by static timing, not by this simulation.
+   gate run time 6 s
+SDF_GATE: PASS 3438519 transitions in 60 VCD windows checked against the SDF, 261 flip-flops and 1023 LUTs all exact, 23486340 settled logic checks, 60 SAIF files

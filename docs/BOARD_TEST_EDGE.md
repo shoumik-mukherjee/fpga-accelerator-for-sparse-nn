@@ -103,7 +103,7 @@ Keep: `board_frame_edge.log`, the text of step 2, photos of `13`, `0339`, `0263.
 ## 9. If something fails
 | What you see | Do this |
 |---|---|
-| `another Vivado is running` | an energy run may still be going: see the morning report. Else close Vivado |
+| `another Vivado is running` | close Vivado, then try again |
 | `no JTAG target found` | SW2 on USB? cable in U9? Replug. Then install the cable drivers: right-click `D:\vivado\2026.1\Vivado\data\xicom\cable_drivers\nt64\install_drivers_wrapper.bat`, Run as administrator, replug |
 | `wrong board ... xc7a35t` | the Basys 3 is connected: unplug it |
 | `no FTDI serial port found` | Device Manager > USB Serial Converter B > Properties > Advanced > tick **Load VCP**, replug |

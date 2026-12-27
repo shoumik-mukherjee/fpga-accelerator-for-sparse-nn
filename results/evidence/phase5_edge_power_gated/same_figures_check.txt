@@ -1,0 +1,21 @@
+# Why the xc7a50t (EDGE) and xc7a35t power figures are equal: comparison of the two runs, made 2026-12-28T03:31:27
+power reports of this run: 132, naming xc7a50tftg256-1: 132, naming xc7a35t: 0
+m1_timesim.sdf (delays written by Vivado): lines in another order or different: 462; lines different after sorting, DATE left out: 0
+m1_timesim.v (netlist): different lines, comment lines left out: 0
+m2_timesim.sdf (delays written by Vivado): lines in another order or different: 934; lines different after sorting, DATE left out: 0
+m2_timesim.v (netlist): different lines, comment lines left out: 0
+Dynamic (W): reports with a different value: 0 of 132
+Device Static (W): reports with a different value: 0 of 132
+device lines, m2_sdf_img0_conv2_power.rpt, xc7a35t (<) and xc7a50t (>):
+< | Device           : xc7a35tcpg236-1
+> | Device           : xc7a50tftg256-1
+< |   LUT as Logic           |     0.046 |     1213 |     20800 |            5.83 |
+> |   LUT as Logic           |     0.046 |     1213 |     32600 |            3.72 |
+< | Block RAM                |     0.463 |       25 |        50 |           50.00 |
+< | DSPs                     |     0.067 |       18 |        90 |           20.00 |
+> | Block RAM                |     0.463 |       25 |        75 |           33.33 |
+> | DSPs                     |     0.067 |       18 |       120 |           15.00 |
+activity files (SAIF) of this run: 120, written after the one-image tests of this run: 120
+m1_timesim.sdf: 2072 cell entries in both, entries with other delays: 0
+m2_timesim.sdf: 3380 cell entries in both, entries with other delays: 0
+SAIF files compared: 120 pairs, different apart from the date: 0

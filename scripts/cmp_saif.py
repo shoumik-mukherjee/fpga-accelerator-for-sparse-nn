@@ -1,4 +1,4 @@
-import sys,glob,os; sys.path.insert(0,"../../scripts")
+import sys,glob,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))  # usage: python scripts/cmp_saif.py <folder without the delays> <folder with them>
 from sdf_vector_ports import saif
 a,b=sys.argv[1:3]
 for n in ("conv1","conv2","fc"):
