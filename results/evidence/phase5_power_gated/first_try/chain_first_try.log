@@ -1,0 +1,6 @@
+old regression done 2026-12-27T21:49:07
+smoke 1 start 2026-12-27T21:49:07
+smoke 1 rc=0 234s end 2026-12-27T21:53:01
+smoke 2 start 2026-12-27T21:53:01
+smoke 2 rc=1 333s end 2026-12-27T21:58:34
+CHAIN_STOP
