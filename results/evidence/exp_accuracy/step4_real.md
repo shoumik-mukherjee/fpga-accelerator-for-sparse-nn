@@ -1,15 +1,29 @@
-# Accuracy study: check with real drawings (rules fixed 2026-12-27, before any drawing was collected)
+# Accuracy study, step 4: check with real human strokes (rules fixed 2026-12-27, before any drawing or stroke was scored)
 
 **Status: no real drawing collected or scored yet. No model has been accepted.** Python study only: no training, no hardware work, no test set.
 
-## Rules, set by the user
-On the 2:4 models, mean of seeds 0, 1, 2, with at least 200 real drawings from at least 2 people (skipped drawings do not count):
-- **Adopt messy B** if it beats plain B by at least 5 points.
-- **Consider hardware for W3 only if** messy W3 beats messy B by at least 3 points.
+## Change of plan, 2026-12-27 20:27, before any real drawing was collected or scored
+`data/real/` was empty and no stroke data had been fetched when this was written and committed. The first plan (adopt messy B at +5 points on at least 200 hand
+drawings from at least 2 people; W3 hardware at +3 points on the same drawings) was committed in `06e584d` and is **replaced** by this one, set by the user:
 
-How `exp_real.py` applies them, also fixed now: accuracy over all drawings pooled, so every drawing counts the same; the difference itself decides;
-the 95% range is reported next to it and does not change the outcome. With fewer drawings or people the answer is "NO DECISION".
-These rules replace the clean-accuracy rule of step 6 for choosing a model; the result of step 6 stays as it is reported in `step3_messy.md`.
+1. **Replay set: "human strokes replayed through the dashboard pen"** (these are not drawings made on the dashboard). Real pen strokes from public datasets are
+   replayed through the unchanged `dashboard/js/demo.js`. Doodles: Quick, Draw! simplified strokes, 1,000 per class. Digits: UCI Pen-Based Digits, original files,
+   up to 1,000 per class.
+2. **Hand-drawn check:** at least 80 drawings from at least 2 people, made with `collect.html` (2 rounds each, then Export JSON).
+
+### Rules
+On the 2:4 models, mean of seeds 0, 1, 2, digits and doodles weighted equally (the average of the two accuracies):
+- **Adopt messy B** if it beats plain B by at least 5 points on the replay set AND is not worse than plain B on the hand-drawn check.
+- **Consider hardware for W3 only if** messy W3 beats messy B by at least 3 points on the replay set.
+
+Fixed now by Claude Code, where the rules leave it open:
+- "Not worse" = the difference is 0 or more. The equal weighting also holds for the hand-drawn check. The 95% ranges are reported and decide nothing.
+- Until the hand-drawn check has enough drawings, the first rule can only be "not adopted" (replay part failed) or "waiting for the hand-drawn check".
+- Partly finished sessions count; all their saved drawings count, skipped ones do not.
+- Doodles: the first 1,000 drawings with `recognized: true` from row 100,000 on, per class (used so far: rows 0 to 16,999). Digits: 1,000 per class drawn with a
+  fixed random seed from the training and test files together, so that all 44 writers can appear.
+- Size: the longest side of the pen path is 50, 70 or 90% of the pad, a third of each class each, given out with a fixed random seed; centred. No drawing is looked at
+  or left out because of how it looks.
 
 ## Collecting: `collect.html`
 - 20 classes, 5 rounds in random order, 100 drawings per person. It names the class in words and shows no example picture and no prediction:
