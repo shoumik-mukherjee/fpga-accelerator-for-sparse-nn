@@ -1,0 +1,12 @@
+1. Doodles, in the dataset's own 28x28 bitmaps. Used by us: rows 0 to 16999 per class (training, test, validation). Used in the set: rows from 100000 on
+   control: 200 of 200 drawings from rows that we did use are found again at exactly their row, from the strokes alone
+   10000 of 10000 drawings of the set look more like the bitmap of their own row (at or above 100000) than like any used picture (lowest similarity to the own row 0.990)
+   their bitmaps against all used bitmaps of the class: 0 identical, 0 with a similarity above 0.99; most similar pairs:
+     0.954  flower row 100552 / used row 12882
+     0.933  house row 100715 / used row 5428
+     0.925  clock row 100258 / used row 15034
+2. The replayed pictures (digits and doodles) against every picture the models were trained, validated or tested on, as the network gets them
+   training   200000 pictures: 0 identical; highest similarity: digits 0.990, doodles 0.985
+   validation  20000 pictures: 0 identical; highest similarity: digits 0.976, doodles 0.981
+   test        20000 pictures: 0 identical; highest similarity: digits 0.979, doodles 0.970
+PASS

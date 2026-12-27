@@ -1,29 +1,31 @@
-made-up files, marked fake, in C:\Users\shoum\AppData\Local\Temp\FAKE_real_nslv8ucs
+made-up files, marked fake, in C:\Users\shoum\AppData\Local\Temp\FAKE_real_7gqvnswa
 files:
   FAKE_1_old.json: older export of the same session as FAKE_1.json, not used
   FAKE_1.json: FAKE one, 100 drawings, 0 skipped, 0 not reached
   FAKE_2.json: FAKE two, 98 drawings, 2 skipped, 0 not reached
 PASS  2 people, 198 drawings, 2 skipped; the older export of the same session is not counted
 
-FAKE DATA, NOT A RESULT. 198 drawings (100 digits, 98 doodles) from 2 people. Integer-only Python models, not xsim or board results.
+FAKE DATA, NOT A RESULT. Hand-drawn check, 2 people: 198 drawings (100 digits, 98 doodles). Integer-only Python models, not xsim or board results.
 Models: fingerprint d093a08d978183cc, as fixed before collecting
-Mean of seeds 0 1 2 [min, max of the seeds]; 'current' is one model each.
+Mean of seeds 0 1 2 [min, max of the seeds]; 'current' is one model each. Accuracy = average of the digit and the doodle accuracy.
 
 model            accuracy %                digits  doodles  doodle called digit  digit called doodle  smiley -> clock
-current   dense   93.94 [ 93.94,  93.94]    96.00   91.84     2.04                0.00                40.00
-current   2:4     94.95 [ 94.95,  94.95]   100.00   89.80     0.00                0.00                40.00
-B         dense   95.96 [ 93.94,  96.97]    98.00   93.88     1.36                0.00                13.33
-B         2:4     95.62 [ 93.94,  97.98]    96.67   94.56     1.36                0.00                 6.67
-messy B   dense   96.97 [ 95.96,  97.98]    98.00   95.92     0.00                0.00                 0.00
-messy B   2:4     96.63 [ 95.96,  96.97]    97.33   95.92     0.00                0.00                 0.00
-W3        dense   96.97 [ 96.97,  96.97]    98.67   95.24     3.40                0.00                 0.00
-W3        2:4     96.63 [ 95.96,  96.97]    98.00   95.24     2.04                0.00                13.33
-messy W3  dense   97.64 [ 96.97,  98.99]    98.00   97.28     0.00                0.00                 0.00
-messy W3  2:4     97.98 [ 97.98,  97.98]    98.00   97.96     0.00                0.00                 0.00
+current   dense   93.92 [ 93.92,  93.92]    96.00   91.84     2.04                0.00                40.00
+current   2:4     94.90 [ 94.90,  94.90]   100.00   89.80     0.00                0.00                40.00
+B         dense   95.94 [ 93.90,  96.96]    98.00   93.88     1.36                0.00                13.33
+B         2:4     95.61 [ 93.92,  97.98]    96.67   94.56     1.36                0.00                 6.67
+messy B   dense   96.96 [ 95.94,  97.98]    98.00   95.92     0.00                0.00                 0.00
+messy B   2:4     96.63 [ 95.96,  96.96]    97.33   95.92     0.00                0.00                 0.00
+W3        dense   96.95 [ 96.94,  96.96]    98.67   95.24     3.40                0.00                 0.00
+W3        2:4     96.62 [ 95.94,  96.96]    98.00   95.24     2.04                0.00                13.33
+messy W3  dense   97.64 [ 96.94,  99.00]    98.00   97.28     0.00                0.00                 0.00
+messy W3  2:4     97.98 [ 97.96,  98.00]    98.00   97.96     0.00                0.00                 0.00
 
 accuracy %, 2:4            n   current         B   messy B        W3  messy W3
-  person FAKE one        100     95.00     95.67     96.67     96.67     98.00   (0 skipped)
-  person FAKE two         98     94.90     95.58     96.60     96.60     97.96   (2 skipped)
+  person FAKE one digits   50    100.00     96.67     97.33     98.00     98.00   (0 skipped)
+  person FAKE one doodles   50     90.00     94.67     96.00     95.33     98.00
+  person FAKE two digits   50    100.00     96.67     97.33     98.00     98.00   (2 skipped)
+  person FAKE two doodles   48     89.58     94.44     95.83     95.14     97.92
   0                       10    100.00    100.00    100.00    100.00    100.00
   1                       10    100.00     80.00     80.00     80.00     80.00
   2                       10    100.00    100.00    100.00    100.00    100.00
@@ -46,8 +48,10 @@ accuracy %, 2:4            n   current         B   messy B        W3  messy W3
   smiley face             10     60.00     93.33    100.00     86.67    100.00
 
 accuracy %, dense          n   current         B   messy B        W3  messy W3
-  person FAKE one        100     94.00     96.00     97.00     97.00     97.67   (0 skipped)
-  person FAKE two         98     93.88     95.92     96.94     96.94     97.62   (2 skipped)
+  person FAKE one digits   50     96.00     98.00     98.00     98.67     98.00   (0 skipped)
+  person FAKE one doodles   50     92.00     94.00     96.00     95.33     97.33
+  person FAKE two digits   50     96.00     98.00     98.00     98.67     98.00   (2 skipped)
+  person FAKE two doodles   48     91.67     93.75     95.83     95.14     97.22
   0                       10    100.00    100.00    100.00    100.00    100.00
   1                       10     80.00     80.00     80.00     86.67     80.00
   2                       10    100.00    100.00    100.00    100.00    100.00
@@ -69,24 +73,31 @@ accuracy %, dense          n   current         B   messy B        W3  messy W3
   flower                  10     80.00     86.67    100.00     73.33     93.33
   smiley face             10     60.00     86.67    100.00    100.00    100.00
 
-paired differences in points: the same drawings, mean of the seeds. 95% range over drawings; it does not cover other people or other training runs
-  2:4   messy B   minus B           +1.01  95% range [-0.67, +2.69]  per person FAKE one +1.00  FAKE two +1.02
-  2:4   messy W3  minus messy B     +1.35  95% range [-0.34, +3.37]  per person FAKE one +1.33  FAKE two +1.36
-  2:4   messy W3  minus W3          +1.35  95% range [-0.00, +2.86]  per person FAKE one +1.33  FAKE two +1.36
-  2:4   W3        minus B           +1.01  95% range [-0.17, +2.19]  per person FAKE one +1.00  FAKE two +1.02
-  2:4   messy B   minus current     +1.68  95% range [-1.68, +5.22]  per person FAKE one +1.67  FAKE two +1.70
-  2:4   messy W3  minus current     +3.03  95% range [-0.00, +6.23]  per person FAKE one +3.00  FAKE two +3.06
-  dense messy B   minus B           +1.01  95% range [-0.17, +2.36]  per person FAKE one +1.00  FAKE two +1.02
-  dense messy W3  minus messy B     +0.67  95% range [-1.01, +2.53]  per person FAKE one +0.67  FAKE two +0.68
-  dense messy W3  minus W3          +0.67  95% range [-1.35, +2.69]  per person FAKE one +0.67  FAKE two +0.68
-  dense W3        minus B           +1.01  95% range [-0.51, +2.53]  per person FAKE one +1.00  FAKE two +1.02
-  dense messy B   minus current     +3.03  95% range [-0.00, +6.40]  per person FAKE one +3.00  FAKE two +3.06
-  dense messy W3  minus current     +3.70  95% range [+1.01, +6.90]  per person FAKE one +3.67  FAKE two +3.74
+paired differences in points: the same drawings, mean of the seeds, digits and doodles weighted equally.
+95% range over drawings; it does not cover other people or other training runs. In brackets: every seed by itself
+  2:4   messy B   minus B           +1.01  95% range [-0.68, +2.71]  (+2.02 +2.04 -1.02)  digits +0.67  doodles +1.36  |  person FAKE one +1.00  person FAKE two +1.03
+  2:4   messy W3  minus messy B     +1.35  95% range [-0.35, +3.39]  (+1.04 +2.00 +1.02)  digits +0.67  doodles +2.04  |  person FAKE one +1.33  person FAKE two +1.37
+  2:4   messy W3  minus W3          +1.36  95% range [+0.00, +2.89]  (+1.04 +1.00 +2.04)  digits -0.00  doodles +2.72  |  person FAKE one +1.33  person FAKE two +1.39
+  2:4   W3        minus B           +1.01  95% range [-0.18, +2.35]  (+2.02 +3.04 -2.04)  digits +1.33  doodles +0.68  |  person FAKE one +1.00  person FAKE two +1.01
+  2:4   messy B   minus current     +1.73  95% range [-1.65, +5.13]  digits -2.67  doodles +6.12  |  person FAKE one +1.67  person FAKE two +1.79
+  2:4   messy W3  minus current     +3.08  95% range [+0.19, +6.31]  digits -2.00  doodles +8.16  |  person FAKE one +3.00  person FAKE two +3.17
+  dense messy B   minus B           +1.02  95% range [-0.17, +2.38]  (+3.06 -1.02 +1.02)  digits +0.00  doodles +2.04  |  person FAKE one +1.00  person FAKE two +1.04
+  dense messy W3  minus messy B     +0.68  95% range [-1.01, +2.55]  (+0.02 +1.00 +1.02)  digits -0.00  doodles +1.36  |  person FAKE one +0.67  person FAKE two +0.69
+  dense messy W3  minus W3          +0.69  95% range [-1.18, +2.73]  (+0.04 -0.02 +2.04)  digits -0.67  doodles +2.04  |  person FAKE one +0.67  person FAKE two +0.71
+  dense W3        minus B           +1.01  95% range [-0.51, +2.55]  (+3.04 +0.00 +0.00)  digits +0.67  doodles +1.36  |  person FAKE one +1.00  person FAKE two +1.03
+  dense messy B   minus current     +3.04  95% range [-0.03, +6.41]  digits +2.00  doodles +4.08  |  person FAKE one +3.00  person FAKE two +3.08
+  dense messy W3  minus current     +3.72  95% range [+1.01, +6.93]  digits +2.00  doodles +5.44  |  person FAKE one +3.67  person FAKE two +3.78
 
-FAKE DATA, NOT A RESULT. RULES (2:4, mean of 3 seeds; at least 200 drawings from at least 2 people): 198 drawings, 2 people -> NOT ENOUGH, NO DECISION
-  FAKE DATA, NOT A RESULT. adopt messy B: messy B minus B = +1.010 points, limit +5.0 -> NO DECISION
-  FAKE DATA, NOT A RESULT. consider hardware for W3: messy W3 minus messy B = +1.347 points, limit +3.0 -> NO DECISION
-PASS  198 drawings: no decision
+FAKE DATA, NOT A RESULT. hand-drawn check needs at least 80 drawings from at least 2 people: 198 drawings, 2 people -> enough
+
+FAKE DATA, NOT A RESULT. RULES (2:4, mean of 3 seeds, digits and doodles weighted equally)
+  FAKE DATA, NOT A RESULT. adopt messy B: replay set, messy B minus B = +9.000 points, limit +5.0; hand-drawn check, messy B minus B = +1.014 points, limit 0 -> YES
+  FAKE DATA, NOT A RESULT. consider hardware for W3: replay set, messy W3 minus messy B = +1.000 points, limit +3.0 -> NO
+PASS  198 drawings from 2 people are enough
+files:
+  FAKE_1.json: FAKE 1, 40 drawings, 0 skipped, 60 not reached
+  FAKE_2.json: FAKE 2, 40 drawings, 0 skipped, 60 not reached
+PASS  two sessions stopped after 2 of 5 rounds are read: 80 drawings, 4 per class, 2 people
 PASS  all 26 models give the saved step 5/6 answers on 300 validation images
 files:
   FAKE_a.json: older export of the same session as FAKE_b.json, not used
@@ -96,17 +107,20 @@ files:
   FAKE_a.json: older export of the same session as FAKE_b.json, not used
   FAKE_b.json: FAKE, 90 drawings, 0 skipped, 10 not reached
 PASS  two sessions with the same name are refused: STOP: FAKE_c.json: the name "fake" is also used in FAKE_b.json. Two people: change "person" in one of the files. One person: add --same-person "fake"
-PASS  exactly +5.0 and +3.0 points: both rules say yes
-PASS  +4.5 and +2.5 points: both rules say no
-PASS  200 drawings from one person: no decision
-PASS  95% range for 120 of 200: [53.0, 66.5], textbook [53.2, 66.8]
+PASS  replay exactly +5.0 and +3.0, hand-drawn check exactly 0: both rules say yes
+PASS  messy B slightly worse on the hand-drawn check: not adopted
+PASS  replay +4.99 and +2.99: both rules say no
+PASS  replay figures: the 2:4 means +5.00 and +3.75 reach the rules
+PASS  scores of another replay set are refused
+PASS  79 drawings: waiting for the hand-drawn check
+PASS  80 drawings from one person: waiting for the hand-drawn check
+PASS  replay part failed: not adopted, whatever the hand-drawn check says
+PASS  10 digits all right against 70 doodles all right: equal, because digits and doodles weigh the same
+PASS  95% range for 120 of 200 digits and 30 of 50 doodles: [52.5, 67.5], textbook [52.4, 67.6]
 PASS  a FAKE file among real ones is refused: STOP: FAKE_x.json: marked as FAKE; fake drawings are never scored with real ones. Move it away.
 PASS  a wrong label is refused: STOP: FAKE_x.json: drawing 5: class and order do not fit
 PASS  783 pixels is refused: STOP: FAKE_x.json: drawing 1: needs 784 whole numbers from 0 to 255, not all 0
 PASS  a pixel of 256 is refused: STOP: FAKE_x.json: drawing 1: needs 784 whole numbers from 0 to 255, not all 0
 PASS  another format is refused: STOP: FAKE_x.json: not a file of collect.html
-files:
-  FAKE_FAKE_test_20261227-2013.json: FAKE test, 96 drawings, 4 skipped, 0 not reached
-PASS  a FAKE file exported by collect.html can be read: 96 drawings
 PASS  the made-up files are deleted
 ALL PASS

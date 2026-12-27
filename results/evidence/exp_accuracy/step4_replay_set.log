@@ -1,0 +1,20 @@
+=== built 2026-12-27; no model was run on these strokes before the set was committed
+First attempt, with the graphics card: 59 of 20,000 drawings differed between two replays (mostly one value, by up to 5 of 255 steps; at most 20). Not used.
+Without the graphics card (--disable-gpu) the replay is repeatable; this version is the set:
+PASS  40/40 drawings: replayed strokes give the same 784 values as real mouse input
+digit 0: 1000 of 1143, 680 from the training file, 320 from the test file
+digit 1: 1000 of 1143, 685 from the training file, 315 from the test file
+digit 2: 1000 of 1144, 693 from the training file, 307 from the test file
+digit 3: 1000 of 1055, 680 from the training file, 320 from the test file
+digit 4: 1000 of 1144, 675 from the training file, 325 from the test file
+digit 5: 1000 of 1055, 684 from the training file, 316 from the test file
+digit 6: 1000 of 1056, 679 from the training file, 321 from the test file
+digit 7: 1000 of 1142, 672 from the training file, 328 from the test file
+digit 8: 1000 of 1055, 677 from the training file, 323 from the test file
+digit 9: 1000 of 1055, 678 from the training file, 322 from the test file
+two replays of the same strokes: 20000 of 20000 drawings have the same 784 values
+order: 400 of 400 drawings picked at random and replayed by themselves are at their own place in the set
+1000 per class; sizes {0.5: 6680, 0.7: 6660, 0.9: 6660}; 0 pictures occur more than once in the set
+median brightness of the lit pixels, digits: 185 of 255
+median brightness of the lit pixels, doodles: 189 of 255
+set hash 3b8fa055587aafdf, 3.8 MB
