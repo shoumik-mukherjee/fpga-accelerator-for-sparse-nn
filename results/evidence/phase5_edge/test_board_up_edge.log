@@ -1,0 +1,45 @@
+PASS  reply() is the known ping      
+PASS  group: no port                 None 'no FTDI serial port found, see the list above (serial ports seen: none)'
+PASS  group: Bluetooth + CP210x only None 'no FTDI serial port found, see the list above (serial ports seen: COM3 (USB Serial Port (COM3)), COM7 (USB Serial Port (COM7)))'
+PASS  group: one port                ['COM5'] None
+PASS  group: one board, two ports    ['COM9', 'COM10'] None
+PASS  group: two boards              None 'more than one FTDI board or cable is connected (serial number EDGE0001: COM5; serial number 210183A6F355: COM6): connect only the EDGE board, or give --port'
+PASS  group: two boards, two ports each None 'more than one FTDI board or cable is connected (serial number EDGE0001: COM10, COM9; serial number XYZ12345: COM11, COM12): connect only the EDGE board, or give --port'
+PASS  group: no serial number, location ['COM5', 'COM6'] None
+PASS  group: two locations           None 'more than one FTDI board or cable is connected (USB location 1-2: COM5; USB location 1-3: COM6): connect only the EDGE board, or give --port'
+PASS  group: serial fragment, 2 ports ['COM5', 'COM6'] None
+PASS  group: serial fragment, 3 ports None 'more than one FTDI board or cable is connected (unknown serial number: COM5, COM6, COM7): connect only the EDGE board, or give --port'
+PASS  group: FT232R serial keeps its A None 'more than one FTDI board or cable is connected (serial number A5001A: COM5; serial number A5001B: COM6): connect only the EDGE board, or give --port'
+PASS  run: success                   rc=0 opened=['COM5'] | BOARD READY (EDGE Artix 7, version 04, 20 classes)
+PASS  run: success, sha file agrees  rc=0 opened=['COM5'] | BOARD READY (EDGE Artix 7, version 04, 20 classes)
+PASS  run: success, sha file UTF-16  rc=0 opened=['COM5'] | BOARD READY (EDGE Artix 7, version 04, 20 classes)
+PASS  run: success, UART on 2nd port rc=0 opened=['COM9', 'COM10'] | BOARD READY (EDGE Artix 7, version 04, 20 classes)
+PASS  run: success, 1st port locked  rc=0 opened=['COM9', 'COM10'] | BOARD READY (EDGE Artix 7, version 04, 20 classes)
+PASS  run: success, --port           rc=0 opened=['COM22'] | BOARD READY (EDGE Artix 7, version 04, 20 classes)
+PASS  run: sha mismatch              rc=1 opened=[] | BOARD NOT READY: step 0 (bitstream): SHA-256 mismatch: <tmp>\tmp4oq1pdwy\edge_phase5.bit.sha256 says 0000000000000000000000000000000000000000000000000000000000000000. Copy or build the bitstream again
+PASS  run: sha file unreadable       rc=1 opened=[] | BOARD NOT READY: step 0 (bitstream): <tmp>\tmp4oq1pdwy\edge_phase5.bit.sha256 holds no SHA-256
+PASS  run: bitstream missing         rc=1 opened=[] | BOARD NOT READY: step 0 (bitstream): not found: <tmp>\tmp4oq1pdwy\no.bit
+PASS  run: not a .bit file           rc=1 opened=[] | BOARD NOT READY: step 0 (bitstream): not a .bit file: <tmp>\tmp4oq1pdwy\a.bin
+PASS  run: other Vivado open         rc=1 opened=[] | BOARD NOT READY: step 1 (JTAG): another Vivado is running (vivado.exe pid 42): close it, then rerun
+PASS  run: no serial port            rc=1 opened=[] | BOARD NOT READY: step 2 (serial port): no FTDI serial port found, see the list above (serial ports seen: COM3 (USB Serial Port (COM3)))
+PASS  run: two boards                rc=1 opened=[] | BOARD NOT READY: step 2 (serial port): more than one FTDI board or cable is connected (serial number EDGE0001: COM5; serial number 210183A6F355: COM6): connect only the EDGE board, or give --port
+PASS  run: dry run                   rc=1 opened=[] | BOARD NOT READY: dry run, nothing was programmed
+PASS  run: wrong board               rc=1 opened=[] | BOARD NOT READY: step 3 (program): wrong board: expected an xc7a50t (EDGE Artix 7), found xc7a35t (an xc7a35t is the Basys 3)
+PASS  run: programming fails         rc=1 opened=[] | BOARD NOT READY: step 3 (program): programming failed: LOW
+PASS  run: vivado crash              rc=1 opened=[] | BOARD NOT READY: step 3 (program): no PROGRAM_OK from vivado (exit code 1), see <tmp>\tmp4oq1pdwy\program_edge.log
+PASS  run: OK line only echoed       rc=1 opened=[] | BOARD NOT READY: step 3 (program): no PROGRAM_OK from vivado (exit code 0), see <tmp>\tmp4oq1pdwy\program_edge.log
+PASS  run: OK line but exit code 1   rc=1 opened=[] | BOARD NOT READY: step 3 (program): no PROGRAM_OK from vivado (exit code 1), see <tmp>\tmp4oq1pdwy\program_edge.log
+PASS  run: vivado missing            rc=1 opened=[] | BOARD NOT READY: step 3 (program): vivado not found at D:\vivado\2026.1\Vivado\bin\vivado.bat, give --vivado
+PASS  run: vivado timeout            rc=1 opened=[] | BOARD NOT READY: step 3 (program): vivado did not finish within 300 s: replug the board, close Vivado, then rerun
+PASS  run: no ping answer, one port  rc=1 opened=['COM5'] | BOARD NOT READY: step 4 (ping): the board is programmed but does not answer (COM5: no valid answer). Press reset (top button) and rerun; if it fails again, try the board's other COM port with --port
+PASS  run: no ping answer, two ports rc=1 opened=['COM9', 'COM10'] | BOARD NOT READY: step 4 (ping): the board is programmed but does not answer (COM9: no valid answer; COM10: no valid answer). Press reset (top button) and rerun; if it fails again, try the board's other COM port with --port
+PASS  run: port held by dashboard    rc=1 opened=['COM5'] | BOARD NOT READY: step 4 (ping): the board is programmed but does not answer (COM5: cannot open the port (close the dashboard and serial terminals)). Press reset (top button) and rerun; if it fails again, try the board's other COM port with --port
+PASS  run: bad ping checksum         rc=1 opened=['COM5'] | BOARD NOT READY: step 4 (ping): the board is programmed but does not answer (COM5: no valid answer). Press reset (top button) and rerun; if it fails again, try the board's other COM port with --port
+PASS  run: wrong version             rc=1 opened=['COM5'] | BOARD NOT READY: step 4 (ping): COM5 answers with design version 03, expected 04: wrong bitstream?
+PASS  run: wrong class count         rc=1 opened=['COM5'] | BOARD NOT READY: step 4 (ping): COM5 answers with 10 classes, expected 20: wrong bitstream?
+PASS  flash: no flash command run    
+PASS  flash: only program_edge.tcl   
+PASS  flash: no cfgmem in the source 
+PASS  CRLF: 1_Program_Board.bat      
+PASS  CRLF: 2_Open_Dashboard.bat     
+ALL PASS (44)

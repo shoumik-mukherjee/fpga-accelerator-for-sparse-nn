@@ -1,0 +1,28 @@
+PASS  ok                         exit=0 programmed=1 flash=0 | PROGRAM_OK: DONE and End of startup HIGH (xc7a50t_0, good.bit)
+PASS  ok_empty_2nd_target        exit=0 programmed=1 flash=0 | PROGRAM_OK: DONE and End of startup HIGH (xc7a50t_0, good.bit)
+PASS  none                       exit=1 programmed=0 flash=0 | PROGRAM_ERROR: no JTAG target found: check the power switch SW2 (USB), the USB cable in U9 and the Vivado cable drivers
+PASS  cable_no_fpga              exit=1 programmed=0 flash=0 | PROGRAM_ERROR: a JTAG cable answered but no FPGA was seen on it: is the board switched on (SW2)?
+PASS  one35t                     exit=1 programmed=0 flash=0 | PROGRAM_ERROR: wrong board: expected an xc7a50t (EDGE Artix 7), found xc7a35t (an xc7a35t is the Basys 3)
+PASS  two_edge                   exit=1 programmed=0 flash=0 | PROGRAM_ERROR: 2 boards with an FPGA are connected (found: xc7a50t, xc7a50t): connect only the EDGE Artix 7
+PASS  edge_and_basys             exit=1 programmed=0 flash=0 | PROGRAM_ERROR: 2 boards with an FPGA are connected (found: xc7a50t, xc7a35t): connect only the EDGE Artix 7
+PASS  two_50t_one_chain          exit=1 programmed=0 flash=0 | PROGRAM_ERROR: 2 xc7a50t devices on localhost:3121/xilinx_tcf/Xilinx/EDGE1: connect only one board
+PASS  cannot_open                exit=1 programmed=0 flash=0 | PROGRAM_ERROR: cannot open target localhost:3121/xilinx_tcf/Xilinx/EDGE1: connect only the EDGE board, and close the target in any Vivado Hardware Manager (or close Vivado), then rerun
+PASS  cannot_open_other          exit=0 programmed=1 flash=0 | PROGRAM_OK: DONE and End of startup HIGH (xc7a50t_0, good.bit)
+PASS  basys_edge_locked          exit=1 programmed=0 flash=0 | PROGRAM_ERROR: wrong board: expected an xc7a50t (EDGE Artix 7), found xc7a35t (an xc7a35t is the Basys 3)
+PASS  program_error              exit=1 programmed=1 flash=0 | PROGRAM_ERROR: programming failed: Labtools 27-3165: End of startup status: LOW
+PASS  done_low                   exit=1 programmed=1 flash=0 | PROGRAM_ERROR: DONE pin is not HIGH after programming (DONE=0 EOS=0)
+PASS  eos_low                    exit=1 programmed=1 flash=0 | PROGRAM_ERROR: End of startup is not HIGH after programming (DONE=1 EOS=0)
+PASS  bit_for_35t                exit=1 programmed=0 flash=0 | PROGRAM_ERROR: wrong bitstream: basys3.bit is for part 7a35tcpg236, the EDGE Artix 7 needs 7a50tftg256
+PASS  bit_for_35t: no JTAG       hw commands called: 0
+PASS  bit_other_package          exit=1 programmed=0 flash=0 | PROGRAM_ERROR: wrong bitstream: other_package.bit is for part 7a50tcsg324, the EDGE Artix 7 needs 7a50tftg256
+PASS  bit_other_package: no JTAG hw commands called: 0
+PASS  bit_cut_short              exit=1 programmed=0 flash=0 | PROGRAM_ERROR: not a valid Xilinx bitstream: <tmp>/test_program_edge_29452/cut.bit (file is cut short)
+PASS  bit_cut_short: no JTAG     hw commands called: 0
+PASS  bit_junk                   exit=1 programmed=0 flash=0 | PROGRAM_ERROR: not a valid Xilinx bitstream: <tmp>/test_program_edge_29452/junk.bit (header field 'a' not found)
+PASS  bit_junk: no JTAG          hw commands called: 0
+PASS  not_a_bit_file             exit=1 programmed=0 flash=0 | PROGRAM_ERROR: not a .bit file: <tmp>/test_program_edge_29452/notes.txt
+PASS  not_a_bit_file: no JTAG    hw commands called: 0
+PASS  bit_missing                exit=1 programmed=0 flash=0 | PROGRAM_ERROR: bitstream not found: <tmp>/test_program_edge_29452/missing.bit
+PASS  bit_missing: no JTAG       hw commands called: 0
+PASS  no flash command in code   
+ALL PASS (27)
