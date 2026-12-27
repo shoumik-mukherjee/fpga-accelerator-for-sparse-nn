@@ -1,0 +1,13 @@
+{
+ "what": "human strokes replayed through the dashboard pen; differences in points, digits and doodles weighted equally",
+ "set": "3b8fa055587aafdf",
+ "models": "d093a08d978183cc",
+ "2:4": {
+  "messy B minus B": 34.236666666666665,
+  "messy W3 minus messy B": 3.621666666666667,
+  "messy W3 minus W3": 39.67333333333333,
+  "W3 minus B": -1.815,
+  "messy B minus current": 27.146666666666665,
+  "messy W3 minus current": 30.768333333333334
+ }
+}
