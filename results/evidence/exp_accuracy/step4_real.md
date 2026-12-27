@@ -1,7 +1,15 @@
 # Accuracy study, step 4: check with real human strokes (rules fixed 2026-12-27, before any drawing or stroke was scored)
 
-**Status:** the replay set is frozen and scored. The hand-drawn check has not started: no real drawing collected, **no model accepted yet**.
-Python study only (integer-only models, not xsim or board results): no training, no hardware work, no test-set scoring.
+**Status: messy B adopted** (both parts of the rule passed). Chosen model: **messy B, seed 0**, dense and 2:4. The test set was run once for it.
+Python study only (integer-only models, not xsim or board results): no training and no hardware work in this step. The new weights are not on the board or in the dashboard.
+
+## Chosen model
+| | checkpoint | SHA-256 |
+|---|---|---|
+| dense | `data/exp2/M_B_s0_dense_last.pt` | `5761d4acdaf79d6189d4499ec7717d90e7dd9216cf317525231371ce02a71d19` |
+| 2:4 | `data/exp2/M_B_s0_s24_last.pt` | `9a0d068a3a5efaf372c75b229968d765e184104c5b6811c0dcf6009fd9596f07` |
+
+Paths are relative to `D:\Shoumik\wt-acc`; `data/` is git-ignored, so the files exist only on this computer. Seed 0 was fixed before the scoring (stated by the user).
 
 ## Change of plan, 2026-12-27 20:27, before any real drawing was collected or scored
 `data/real/` was empty and no stroke data had been fetched when this was written and committed. The first plan (adopt messy B at +5 points on at least 200 hand
@@ -58,7 +66,7 @@ Accuracy in %, mean of 3 seeds (current: one model); "both" = digits and doodles
 
 | Rule, 2:4 | difference [95% range] | every seed | limit | outcome |
 |---|---|---|---|---|
-| messy B minus B | **+34.24** [+33.83, +34.64] | +33.00, +33.67, +36.05 | +5.0 | replay part passed; **waiting for the hand-drawn check** |
+| messy B minus B | **+34.24** [+33.83, +34.64] | +33.00, +33.67, +36.05 | +5.0 | passed; the hand-drawn check passed too (next section): **adopted** |
 | messy W3 minus messy B | **+3.62** [+3.37, +3.87] | +2.86, +4.20, +3.81 | +3.0 | **YES, consider hardware for W3** |
 
 - **The brightness problem is real with human strokes:** models trained without messy drawings call 58 to 88% of the doodles digits (2:4). Messy training removes this almost completely.
@@ -69,6 +77,44 @@ Accuracy in %, mean of 3 seeds (current: one model); "both" = digits and doodles
 - **Side check, not used for the rules:** the same strokes rendered with the graphics card give +34.35 and +3.59.
 - **Limits:** the strokes were not drawn on this pad. The digit pen was sampled every 0.1 s, so curves are slightly angular; the doodle strokes are simplified by the dataset. Sizes are
   set by us; at 50% small details run together. The 95% range covers chance in the drawings, not the few writers behind the digits, nor other training runs.
+
+## Results of the hand-drawn check (`step4_hand_score.log`, names replaced by P1 and P2)
+132 drawings made by hand in `collect.html` by 2 people: P1 52 (28 digits, 24 doodles), P2 80 (40, 40); none skipped. Scored once (stated by the user).
+Accuracy in %, 2:4, mean of 3 seeds (current: one model); "both" = digits and doodles weighted equally.
+
+| 2:4 | both [min, max of the seeds] | digits | doodles | doodle called digit | digit called doodle |
+|---|---|---|---|---|---|
+| current | 62.27 | 82.35 | 42.19 | 54.69 | 0.00 |
+| B | 54.34 [52.07, 57.40] | 86.27 | 22.40 | 73.96 | 0.00 |
+| **messy B** | 84.71 [83.41, 86.44] | 80.88 | 88.54 | 2.08 | 6.86 |
+| W3 | 51.09 [48.71, 52.62] | 90.20 | 11.98 | 88.02 | 0.00 |
+| messy W3 | 88.30 [86.49, 89.61] | 82.84 | 93.75 | 0.52 | 9.80 |
+
+| 2:4 | difference [95% range] | every seed | P1 | P2 | limit | outcome |
+|---|---|---|---|---|---|---|
+| messy B minus B | **+30.38** [+25.05, +35.34] | +26.01, +32.22, +32.90 | +33.43 | +28.33 | 0 | **passed: messy B adopted** |
+| messy W3 minus messy B | +3.58 [+0.98, +6.51] | +5.38, +2.21, +3.17 | +2.78 | +4.17 | none here | the W3 rule uses the replay set only |
+
+- Same picture as on the replay set (+34.24): large gain on doodles (+66.15), some loss on digits (-5.39).
+- **More digits are called doodles:** 6.86% with messy B, 0 with B and with the current model.
+- **Limits:** 2 people and 6 or 7 drawings per class, so the figures of single classes say little. The 95% range does not cover other people.
+
+## Test set, one run for the chosen model (`step4_test_once.log`, `python/exp_test_once.py`)
+Run 2026-12-27 21:17:32, after the choice, so it had no part in it. 20,000 images: 10,000 MNIST digits, 1,000 Quick, Draw! drawings per doodle class. Integer-only.
+Before it, the same code rebuilt the validation images exactly and gave the known validation figures. The script refuses a second run.
+
+| | test accuracy | digits | doodles | doodle called digit | digit called doodle | smiley -> clock |
+|---|---|---|---|---|---|---|
+| **messy B seed 0, dense** | **94.930%** (18986 / 20000) | 97.06 | 92.80 | 0.55 | 1.71 | 40 of 1000 |
+| **messy B seed 0, 2:4** | **94.295%** (18859 / 20000) | 96.52 | 92.07 | 0.62 | 1.88 | 47 of 1000 |
+| current, dense (`mistakes.log:48`) | 94.64% | 98.17 | 91.10 | | | |
+| current, 2:4 (`mistakes.log:87`) | 94.45% | 97.77 | 91.12 | | | |
+
+- **On clean test images the chosen model is about level with the current one:** dense +0.29 points, **2:4 -0.16 points**. Digits get worse (-1.11 and -1.25), doodles better
+  (+1.70 and +0.95). The gain of messy B is on pen drawings, not on the test set.
+- **Weakest class: 0**, 89.18% dense and 88.47% 2:4.
+- 2:4 against dense: -0.64 points.
+- The test images were not new to the study: step 1 looked at the current model's mistakes on them. Messy B was not run on them before this.
 
 ## Collecting: `collect.html`
 - 20 classes, up to 5 rounds in random order; **2 rounds (40 drawings) per person are enough**, then Export JSON. It names the class in words and shows no example picture and no prediction:
@@ -97,7 +143,7 @@ Accuracy in %, mean of 3 seeds (current: one model); "both" = digits and doodles
 - **Reviewer:** the new code and the five earlier fixes were reviewed before the set was frozen. Four of the five held; the rule self-tests were incomplete and were completed.
   Also added then: the replay figures' way into the rules is tested, the overlap proof fails on any identical picture, and the order of the set is checked. These last changes were tested, not reviewed again.
 
-## Hand-drawn check: practical
+## Hand-drawn check: practical (as given before the collecting)
 - At least 80 drawings from at least 2 people. Two people with 2 rounds give exactly 80: after a skip, draw a few of round 3, or ask a third person.
 - The rule counts totals only: it does not require 40 from everybody. The report shows the number per person.
 - Everybody needs a different name or number, also on different computers; the scoring stops if two sessions share one.

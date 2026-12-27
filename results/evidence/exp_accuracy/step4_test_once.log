@@ -1,0 +1,27 @@
+TEST SET, one run, 2026-12-27 21:17:32. Messy B, seed 0, integer-only (Python, not xsim or board results)
+10,000 MNIST test images + 1,000 Quick, Draw! drawings per doodle class (rows 15000 to 15999); before it, the same code gave the known validation figures
+dense data/exp2/M_B_s0_dense_last.pt  sha256 5761d4acdaf79d6189d4499ec7717d90e7dd9216cf317525231371ce02a71d19
+dense test accuracy 94.930% (18986 / 20000) | digits 97.06% doodles 92.80% | doodle called digit 0.55%, digit called doodle 1.71% | smiley -> clock 40 of 1000
+2:4   data/exp2/M_B_s0_s24_last.pt  sha256 9a0d068a3a5efaf372c75b229968d765e184104c5b6811c0dcf6009fd9596f07
+2:4   test accuracy 94.295% (18859 / 20000) | digits 96.52% doodles 92.07% | doodle called digit 0.62%, digit called doodle 1.88% | smiley -> clock 47 of 1000
+per class, %            dense     2:4
+  0                     89.18    88.47
+  1                     98.59    97.71
+  2                     98.06    97.48
+  3                     98.02    98.22
+  4                     98.98    98.37
+  5                     98.54    98.32
+  6                     98.54    98.23
+  7                     98.35    96.69
+  8                     96.41    96.20
+  9                     95.74    95.44
+  house                 96.40    95.40
+  sun                   94.80    94.50
+  fish                  93.00    91.60
+  car                   95.30    94.60
+  star                  91.10    90.00
+  clock                 91.10    91.10
+  tree                  90.60    88.60
+  apple                 95.20    94.20
+  flower                88.20    89.80
+  smiley face           92.30    90.90

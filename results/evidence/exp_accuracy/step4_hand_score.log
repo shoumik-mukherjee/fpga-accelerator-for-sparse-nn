@@ -1,0 +1,92 @@
+files:
+  (file of P1): P1, 52 drawings, 0 skipped, 48 not reached
+  (file of P2): P2, 80 drawings, 0 skipped, 20 not reached
+
+Hand-drawn check, 2 people: 132 drawings (68 digits, 64 doodles). Integer-only Python models, not xsim or board results.
+Models: fingerprint d093a08d978183cc, as fixed before collecting
+Mean of seeds 0 1 2 [min, max of the seeds]; 'current' is one model each. Accuracy = average of the digit and the doodle accuracy.
+
+model            accuracy %                digits  doodles  doodle called digit  digit called doodle  smiley -> clock
+current   dense   58.41 [ 58.41,  58.41]    80.88   35.94    62.50                0.00                 0.00
+current   2:4     62.27 [ 62.27,  62.27]    82.35   42.19    54.69                0.00                 0.00
+B         dense   51.13 [ 48.90,  54.18]    88.73   13.54    85.94                0.00                 0.00
+B         2:4     54.34 [ 52.07,  57.40]    86.27   22.40    73.96                0.00                 0.00
+messy B   dense   85.98 [ 84.93,  86.53]    81.86   90.10     2.08                5.88                 0.00
+messy B   2:4     84.71 [ 83.41,  86.44]    80.88   88.54     2.08                6.86                 5.56
+W3        dense   49.19 [ 47.89,  51.75]    92.65    5.73    94.27                0.00                 0.00
+W3        2:4     51.09 [ 48.71,  52.62]    90.20   11.98    88.02                0.00                 0.00
+messy W3  dense   89.25 [ 88.01,  90.26]    85.78   92.71     1.04                7.84                 0.00
+messy W3  2:4     88.30 [ 86.49,  89.61]    82.84   93.75     0.52                9.80                 0.00
+
+accuracy %, 2:4            n   current         B   messy B        W3  messy W3
+  person P1 digits     28     85.71     82.14     80.95     88.10     80.95   (0 skipped)
+  person P1 doodles    24     29.17     12.50     80.56      9.72     86.11
+  person P2 digits    40     80.00     89.17     80.83     91.67     84.17   (0 skipped)
+  person P2 doodles   40     50.00     28.33     93.33     13.33     98.33
+  0                        7    100.00    100.00     76.19    100.00     71.43
+  1                        7     57.14     66.67     47.62     61.90     42.86
+  2                        7    100.00     95.24     90.48     95.24     95.24
+  3                        7    100.00    100.00    100.00    100.00    100.00
+  4                        6     66.67    100.00    100.00    100.00     94.44
+  5                        6    100.00    100.00    100.00    100.00    100.00
+  6                        7    100.00     90.48     80.95     85.71     80.95
+  7                        7     85.71     90.48     95.24     95.24    100.00
+  8                        7     71.43     80.95     80.95     90.48     80.95
+  9                        7     42.86     42.86     42.86     76.19     66.67
+  house                    7     85.71     42.86    100.00     38.10    100.00
+  sun                      6     50.00     38.89     94.44     27.78     94.44
+  fish                     7     42.86     23.81     71.43      0.00     71.43
+  car                      6    100.00     61.11     94.44     22.22    100.00
+  star                     6     83.33     33.33    100.00     11.11    100.00
+  clock                    7     14.29      0.00     90.48      0.00     95.24
+  tree                     6      0.00     11.11     94.44      0.00    100.00
+  apple                    6     16.67      0.00     83.33      5.56    100.00
+  flower                   7      0.00      0.00     66.67      0.00     80.95
+  smiley face              6     33.33     16.67     94.44     16.67    100.00
+
+accuracy %, dense          n   current         B   messy B        W3  messy W3
+  person P1 digits     28     82.14     84.52     84.52     88.10     82.14   (0 skipped)
+  person P1 doodles    24     29.17      4.17     81.94      4.17     86.11
+  person P2 digits    40     80.00     91.67     80.00     95.83     88.33   (0 skipped)
+  person P2 doodles   40     40.00     19.17     95.00      6.67     96.67
+  0                        7    100.00    100.00     80.95    100.00     76.19
+  1                        7     85.71     80.95     47.62     80.95     52.38
+  2                        7    100.00     95.24     90.48     95.24    100.00
+  3                        7    100.00    100.00    100.00    100.00    100.00
+  4                        6     66.67    100.00    100.00    100.00    100.00
+  5                        6    100.00    100.00    100.00    100.00    100.00
+  6                        7     85.71     90.48     90.48     90.48     80.95
+  7                        7     71.43     95.24    100.00    100.00    100.00
+  8                        7     71.43     80.95     85.71     85.71     80.95
+  9                        7     28.57     47.62     28.57     76.19     71.43
+  house                    7     71.43     19.05    100.00     23.81    100.00
+  sun                      6     50.00     55.56    100.00     11.11     94.44
+  fish                     7     14.29      4.76     66.67      0.00     71.43
+  car                      6    100.00     38.89     94.44     11.11    100.00
+  star                     6    100.00     11.11    100.00      0.00    100.00
+  clock                    7     14.29      0.00     85.71      0.00     90.48
+  tree                     6      0.00      0.00     94.44      0.00    100.00
+  apple                    6      0.00      0.00     94.44      0.00     94.44
+  flower                   7      0.00      0.00     71.43      0.00     80.95
+  smiley face              6     16.67     11.11    100.00     11.11    100.00
+
+paired differences in points: the same drawings, mean of the seeds, digits and doodles weighted equally.
+95% range over drawings; it does not cover other people or other training runs. In brackets: every seed by itself
+  2:4   messy B   minus B          +30.38  95% range [+25.05, +35.34]  (+26.01 +32.22 +32.90)  digits -5.39  doodles +66.15  |  person P1 +33.43  person P2 +28.33
+  2:4   messy W3  minus messy B     +3.58  95% range [+0.98, +6.51]  (+5.38 +2.21 +3.17)  digits +1.96  doodles +5.21  |  person P1 +2.78  person P2 +4.17
+  2:4   messy W3  minus W3         +37.21  95% range [+32.44, +41.50]  (+36.17 +37.78 +37.68)  digits -7.35  doodles +81.77  |  person P1 +34.62  person P2 +38.75
+  2:4   W3        minus B           -3.25  95% range [-6.53, +0.03]  (-4.78 -3.35 -1.61)  digits +3.92  doodles -10.42  |  person P1 +1.59  person P2 -6.25
+  2:4   messy B   minus current    +22.44  95% range [+15.33, +29.49]  digits -1.47  doodles +46.35  |  person P1 +23.31  person P2 +22.08
+  2:4   messy W3  minus current    +26.03  95% range [+18.54, +33.36]  digits +0.49  doodles +51.56  |  person P1 +26.09  person P2 +26.25
+  dense messy B   minus B          +34.85  95% range [+29.66, +39.78]  (+32.31 +37.64 +34.60)  digits -6.86  doodles +76.56  |  person P1 +38.89  person P2 +32.08
+  dense messy W3  minus messy B     +3.26  95% range [+0.51, +6.46]  (+2.99 +1.47 +5.33)  digits +3.92  doodles +2.60  |  person P1 +0.89  person P2 +5.00
+  dense messy W3  minus W3         +40.06  95% range [+35.71, +43.98]  (+37.73 +40.12 +42.33)  digits -6.86  doodles +86.98  |  person P1 +38.00  person P2 +41.25
+  dense W3        minus B           -1.95  95% range [-5.28, +1.38]  (-2.44 -1.01 -2.39)  digits +3.92  doodles -7.81  |  person P1 +1.79  person P2 -4.17
+  dense messy B   minus current    +27.57  95% range [+20.08, +35.13]  digits +0.98  doodles +54.17  |  person P1 +27.58  person P2 +27.50
+  dense messy W3  minus current    +30.84  95% range [+23.13, +38.53]  digits +4.90  doodles +56.77  |  person P1 +28.47  person P2 +32.50
+
+hand-drawn check needs at least 80 drawings from at least 2 people: 132 drawings, 2 people -> enough
+
+RULES (2:4, mean of 3 seeds, digits and doodles weighted equally)
+  adopt messy B: replay set, messy B minus B = +34.237 points, limit +5.0; hand-drawn check, messy B minus B = +30.377 points, limit 0 -> YES
+  consider hardware for W3: replay set, messy W3 minus messy B = +3.622 points, limit +3.0 -> YES
