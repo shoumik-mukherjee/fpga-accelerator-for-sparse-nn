@@ -123,7 +123,10 @@ proc make_simnet {m} {
     puts "   [py $s rename [nat $OUT/m${m}_timesim.v] [nat $OUT/m${m}_timesim.sdf] [nat $OUT/m${m}_ren.v.tmp] [nat $OUT/m${m}_ren.sdf.tmp]]"
     install $OUT/m${m}_ren.v.tmp $OUT/m${m}_ren.v
     install $OUT/m${m}_ren.sdf.tmp $OUT/m${m}_ren.sdf
-    puts "   [py $s carry [nat $OUT/m${m}_ren.v] [nat $OUT/m${m}_ren.sdf] [nat $OUT/m${m}_simnet.v.tmp] [nat $OUT/m${m}_simnet.sdf.tmp]]"
+    puts "   [py $s carry [nat $OUT/m${m}_ren.v] [nat $OUT/m${m}_ren.sdf] [nat $OUT/m${m}_simnet.v.carry] [nat $OUT/m${m}_simnet.sdf.tmp]]"
+    # not in the Phase 4 flow: xsim drops the wire delays into multi-bit DSP / BRAM inputs; without them false hold violations at u_q1s
+    puts "   [py [nat $root/scripts/sdf_add_vector_delays.py] [nat $OUT/m${m}_ren.v] [nat $OUT/m${m}_ren.sdf] [nat $OUT/m${m}_simnet.v.carry] [nat $OUT/m${m}_simnet.v.tmp] stagec_top]"
+    file delete -force $OUT/m${m}_simnet.v.carry
     install $OUT/m${m}_simnet.v.tmp $OUT/m${m}_simnet.v
     install $OUT/m${m}_simnet.sdf.tmp $OUT/m${m}_simnet.sdf
 }
@@ -186,7 +189,7 @@ proc run_text {windows vcds} {
         lappend o {set objs {}}
         lappend o {foreach x $all { if {![string match {*CY4TD_*} $x]} { lappend objs $x } }}
         lappend o {catch { set f [get_objects -r -filter {NAME !~ "*CY4TD_*"} *]; if {[llength $f] == [llength $objs]} { set objs $f } }}
-        lappend o {set dobjs [get_objects *]}
+        lappend o {set dobjs {}; foreach x [get_objects *] { if {![string match {*CY4TD_*} $x]} { lappend dobjs $x } }}
         lappend o {puts "OBJECTS all [llength $all] saif [llength $objs] vcd [llength $dobjs]"}
     }
     lappend o "current_scope /"
@@ -404,7 +407,7 @@ proc pins_flow {m bnd} {
     puts "   [py $c gen {*}$in --mon [nat $mon]]"
     set o [list "current_scope /tb_stagec_power" \
         {foreach p {MODE NIMG PERIOD_PS T0 SLOT EXP_DONE} { puts "PARAM $p [get_value -radix unsigned $p]" }} \
-        "current_scope /" {set dobjs [get_objects /tb_stagec_power/dut/*]} {set pobjs [get_objects /pinmon/*]} \
+        "current_scope /" {set dobjs {}; foreach x [get_objects /tb_stagec_power/dut/*] { if {![string match {*CY4TD_*} $x]} { lappend dobjs $x } }} {set pobjs [get_objects /pinmon/*]} \
         {puts "OBJECTS nets [llength $dobjs] pins [llength $pobjs]"}]
     set t 0; set j 0
     foreach x $w {
@@ -771,4 +774,6 @@ proc summary {} {
 
 array set SECS {}
 array set newPW {}; array set newB {}; array set oldPW {}; array set oldB {}
+# a file called HOLD in the output folder makes MODE 2 wait before it starts (used to let other Vivado jobs go first)
+if {$cmd eq "mode" && $M == 2} { while {[file exists $OUT/HOLD]} { after 5000 } }
 if {$cmd eq "summary"} { summary } else { flow $M }

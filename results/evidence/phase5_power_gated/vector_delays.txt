@@ -1,0 +1,17 @@
+Toggle comparison (SIMULATION, image 0, SAIF): without / with the wire delays into multi-bit DSP / BRAM inputs (script sdf_add_vector_delays.py)
+MODE 2
+conv1  nets 10114, only in one 0 | toggles without 6115864 with 6115864 | nets with another toggle count 0, connected nets with any difference 0
+conv2  nets 10114, only in one 0 | toggles without 5515177 with 5515177 | nets with another toggle count 0, connected nets with any difference 0
+fc     nets 10114, only in one 0 | toggles without 251899 with 251899 | nets with another toggle count 0, connected nets with any difference 0
+MODE 1
+conv1  nets 6106, only in one 0 | toggles without 7156554 with 7156554 | nets with another toggle count 0, connected nets with any difference 0
+conv2  nets 6106, only in one 0 | toggles without 8633884 with 8633884 | nets with another toggle count 0, connected nets with any difference 0
+fc     nets 6106, only in one 0 | toggles without 395196 with 395196 | nets with another toggle count 0, connected nets with any difference 0
+Static hold slack at u_q1s DIADI (VIVADO REPORT, routed MODE 2 design, ns)
+HOLD_Q1S: u_core/u_q1s/mem_reg/DIADI[6] slack 0.323
+HOLD_Q1S: u_core/u_q1s/mem_reg/DIADI[3] slack 0.371
+HOLD_Q1S: u_core/u_q1s/mem_reg/DIADI[2] slack 0.372
+HOLD_Q1S: u_core/u_q1s/mem_reg/DIADI[1] slack 0.387
+HOLD_Q1S: u_core/u_q1s/mem_reg/DIADI[5] slack 0.389
+HOLD_Q1S: u_core/u_q1s/mem_reg/DIADI[4] slack 0.404
+HOLD_Q1S: u_core/u_q1s/mem_reg/DIADI[0] slack 0.428
