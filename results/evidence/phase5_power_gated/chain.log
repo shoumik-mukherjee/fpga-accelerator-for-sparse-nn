@@ -1,0 +1,16 @@
+old regression done 2026-12-27T22:00:41
+smoke 2 start 2026-12-27T22:00:41
+smoke 2 rc=0 285s end 2026-12-27T22:05:26
+pins 2 start 2026-12-27T22:05:26
+pins 2 rc=0 298s end 2026-12-27T22:10:24
+smoke 1 start 2026-12-27T22:10:25
+smoke 1 rc=0 242s end 2026-12-27T22:14:27
+pins 1 start 2026-12-27T22:14:27
+pins 1 rc=0 458s end 2026-12-27T22:22:05
+mode 1 start 2026-12-27T22:22:06
+mode 1 rc=0 5232s end 2026-12-27T23:49:18
+mode 2 start 2026-12-27T23:49:19
+mode 2 rc=0 4903s end 2026-12-28T01:11:02
+summary start 2026-12-28T01:11:02
+summary rc=0 6s end 2026-12-28T01:11:08
+CHAIN_DONE
