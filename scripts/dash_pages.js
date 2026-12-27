@@ -14,6 +14,8 @@ const problems = [];
 const CHECK = `(() => { const out = [], vw = innerWidth;
   if (document.documentElement.scrollWidth > vw + 1) out.push('page scrolls sideways: ' + document.documentElement.scrollWidth + ' > ' + vw);
   const bad = document.querySelector('main').innerText.match(/.{0,30}(\\bNaN\\b|undefined).{0,30}/); if (bad) out.push('bad value on the page: ' + bad[0]);
+  // the board is the EDGE Artix 7; "Basys" only in a sentence about the measured results of Phase 3
+  document.querySelector('main').innerText.split(/[.\\n]/).filter(x => /basys/i.test(x) && !/Phase 3/.test(x)).forEach(x => out.push('old board name: ' + x.trim().slice(0, 80)));
   const bar = document.querySelector('#bar').getBoundingClientRect();
   for (const e of document.querySelectorAll('main *')) {
     const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue;

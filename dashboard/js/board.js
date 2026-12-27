@@ -1,12 +1,12 @@
-// dashboard/js/board.js -- USB-serial link to the Basys-3 (Web Serial API: Chrome or Edge).
+// dashboard/js/board.js -- USB-serial link to the EDGE Artix 7 board (Web Serial API: Chrome or Edge).
 // 115200 8N1, checksum = sum of the bytes after the marker (excluding the checksum byte), mod 256.
 // The ping reply's version byte selects the protocol:
 //   ping     : A5 00 -> 5A 00 'G' 'K' <ver> <NCLS> <chk>                                          (7 bytes)
 //   v3 = Stage A/B, board/rtl/basys3_top.v (basys3_demo.bit):
 //     classify : A5 01 <400 B dense FC in> <400 B 2:4 FC in> <chk>
 //             -> 5A <st> <pd> <ps> <cd:2> <cs:2> <NCLS x 4> <NCLS x 4> <chk>                   (8 + 8*NCLS + 1 bytes)
-//   v4 = Stage C whole CNN, board/rtl/basys3_exp.v (phase5; the older whole-CNN bitstreams answer the same version 4 and
-//        differ only in cycle counts and weights, see olderBitstream() in demo.js), l.10-17:
+//   v4 = Stage C whole CNN, board/rtl/edge_phase5.v (the older whole-CNN bitstreams answer the same version 4 and
+//        differ only in cycle counts and weights, see olderBitstream() in demo.js), l.16-23:
 //     classify : A5 02 <784 raw pixels 0..255, row-major 28 x 28> <chk>
 //             -> 5A <st> <pd> <ps> <cd:3> <cs:3> <NCLS x 4> <NCLS x 4> <chk>                   (10 + 8*NCLS + 1 bytes)
 //   Scores are signed 32-bit big-endian. Status 00 ok, 01 bad checksum (nothing run), 02 unsupported command.
@@ -108,7 +108,7 @@
   // Open a port chosen by the user and check that a supported design is running on it.
   async function connect() {
     if (!supported()) throw new Error("unsupported");
-    const p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0403 }] });   // Digilent = FTDI
+    const p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0403 }] });   // FTDI (the board's USB chip U10)
     await p.open({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: "none", bufferSize: 4096 });
     port = p; writer = p.writable.getWriter(); rx = [];
     readLoop();

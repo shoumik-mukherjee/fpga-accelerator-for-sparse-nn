@@ -1,6 +1,8 @@
 // dashboard/js/hardware.js -- Hardware page: clock cycles, energy, area and timing from data/hw.js, accuracy from data/model.js.
 // data/hw.js (window.GK_HW) is written by scripts/export_dash.py from the simulation logs and Vivado reports; no result is
 // typed in here. While GK_HW.stagec.energy has no "total", the page says "being updated". Exposed as window.GKHWPAGE.
+// Area and timing are those of the EDGE Artix 7 build: a data/hw.js without evidence_board (an export from before the change
+// of board) is not shown at all.
 (function (root) {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -16,12 +18,12 @@
 
   // ---------------------------------------------------------------- numbers the page shows, all from GK_HW
   function facts(hw) {
-    return { sc: hw.stagec, acc: (root.GK_MODEL || {}).accuracy, ev: hw.evidence || "results/evidence/phase5" };
+    return { sc: hw.stagec, acc: (root.GK_MODEL || {}).accuracy, ev: hw.evidence || "results/evidence/phase5", evb: hw.evidence_board };
   }
 
   // ---------------------------------------------------------------- whole CNN (Stage C)
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  // evidence badges: board = seen on the Basys 3; vivado = read from a Vivado report/log (power estimates, utilization,
+  // evidence badges: board = seen on the board; vivado = read from a Vivado report/log (power estimates, utilization,
   // timing); sim = from an xsim run; computed = arithmetic on those; design = a constant fixed in the RTL/Python source
   const LABEL = { board: "measured on the board", vivado: "Vivado report", sim: "simulation", computed: "computed", design: "design" };
   const tag = (kind, src) => {
@@ -79,11 +81,11 @@
         <p class="hw-big" data-count="${one.toFixed(1)}" data-dec="1"><span class="n">${sgn(one, 1)}</span><small>%</small></p>
         <p class="hw-what">clock cycles for one drawing, 2:4 vs dense, whole CNN, one model alone ${tag("computed", `${lat.s24.cycles} / ${lat.dense.cycles} - 1; ${lat.dense.src}, ${lat.s24.src}`)}</p>
         <p class="hw-badges">${badge(bx.pass && bx.errs === 0, `Bit-exact in simulation: ${bx.images}/${bx.images} images, ${bx.scores} scores + ${bx.preds} predictions, errs = ${bx.errs}`)} ${tag("sim", bx.src)}</p>
-        <p class="hw-badges">${badge(false, "Not yet run on the Basys 3")}</p>
+        <p class="hw-badges">${badge(false, "This bitstream has not run on the EDGE board yet.")}</p>
         <ul class="cnn-list">
           <li><b>${sgn(pct(both.dense, both.s24), 1)}%</b> with both models running, as in the board design: ${int(both.dense)} vs ${int(both.s24)} cycles
             ${tag("computed", `${both.s24} / ${both.dense} - 1; ${both.src}`)}</li>
-          <li class="cnn-caveat">An earlier design with earlier weights has run on the board. This design and these weights have only been simulated and built so far.</li>
+          <li class="cnn-caveat">The board results of Phase 3 were measured on a Basys&nbsp;3, with an earlier design and earlier weights. This design, for the EDGE Artix&nbsp;7, has only been simulated and built so far.</li>
         </ul>
       </div>
       <div class="hw-chart">
@@ -121,18 +123,18 @@
   const badge = (ok, text) => `<span class="badge ${ok ? "ok" : "no"}"><i aria-hidden="true">${ok ? "\u2713" : "!"}</i>${text}</span>`;
   function areaPanel(f) {
     const b = f.sc && f.sc.board;
-    if (!b || !b.lut) return missing("area", "results/evidence/phase5/board_build_util.rpt");
+    if (!b || !b.lut) return missing("area", "results/evidence/phase5_edge/board_build_util.rpt");
     const rows = [["Slice LUTs", b.lut, 0], ["Flip-flops", b.ff, 0], ["DSP slices", b.dsp, 0], ["Block RAM tiles", b.bram, 1]];
     const lutPct = 100 * b.lut.used / b.lut.avail;
     return `
       <div class="hw-hero">
         <p class="hw-big" data-count="${lutPct.toFixed(1)}" data-dec="1"><span class="n">${lutPct.toFixed(1)}</span><small>%</small></p>
         <p class="hw-what">of the chip's LUTs for the whole board design, holding both models ${tag("vivado", b.lut.src)}</p>
-        <p class="hw-why">One Basys&#8209;3 design holds the dense core, the 2:4 core, the whole-CNN control, the UART link and the display.
+        <p class="hw-why">One EDGE Artix&nbsp;7 design holds the dense core, the 2:4 core, the whole-CNN control, the UART link and the display.
            Most of the chip is still free.</p>
       </div>
       <div class="hw-chart">
-        <h3 class="ch-title">Used of the xc7a35t <span>(whole board design, routed at 100 MHz)</span></h3>
+        <h3 class="ch-title">Used of the xc7a50t <span>(whole board design, routed at 100 MHz)</span></h3>
         <div class="bars" role="img" aria-label="Resources used by the whole board design, as a share of the chip">
           ${rows.map(([n, r, d]) => `
             <div class="bar-row">
@@ -147,7 +149,7 @@
 
   function timingPanel(f) {
     const b = f.sc && f.sc.board;
-    if (!b || b.wns == null) return missing("timing", "results/evidence/phase5/board_build_timing.rpt");
+    if (!b || b.wns == null) return missing("timing", "results/evidence/phase5_edge/board_build_timing.rpt");
     const period = f.sc.clock_ns || 10, mhz = Math.round(1000 / period), used = period - b.wns;
     return `
       <div class="hw-hero">
@@ -175,7 +177,8 @@
             <tr><th scope="row">Failing endpoints</th><td>${b.failing} of ${int(b.endpoints)}</td><td>${tag("vivado", b.timing_src)}</td></tr>
           </tbody>
         </table>
-        <p class="ch-note">Source: Vivado timing summary of the routed board design (both cores, whole-CNN control, UART, display), ${period} ns clock.</p>
+        <p class="ch-note">Source: Vivado timing summary of the routed board design (both cores, whole-CNN control, UART, display), ${period} ns clock.
+          The EDGE board has a 50 MHz clock; an MMCM inside the FPGA makes the ${mhz} MHz design clock from it.</p>
       </div>`;
   }
 
@@ -247,12 +250,12 @@
             <li><span>Open Vivado and, in the <b>Tcl Console</b> at the bottom, go to the project folder:</span>
                 <pre><code>cd D:/Shoumik/wt-phase5</code></pre></li>
             <li><span>Open the routed whole-CNN board design: <b>File \u2192 Checkpoint \u2192 Open</b>, then pick
-                <code>board/out/phase5/basys3_phase5.dcp</code>.</span></li>
+                <code>board/out/phase5_edge/edge_phase5.dcp</code>.</span></li>
             <li><span><b>Reports \u2192 Timing \u2192 Report Timing Summary</b>: the worst slack matches the Timing tab.
                 <b>Reports \u2192 Report Utilization</b>: the counts match the Area tab. <b>Window \u2192 Device</b> shows where it sits on the chip.</span></li>
-            <li><span>Whole CNN: every number on the Whole CNN tab names its log line (hover the badge: Vivado report, simulation or computed); the logs are in <code>${F.ev}/</code>.</span></li>
+            <li><span>Whole CNN: every number on the Whole CNN tab names its log line (hover the badge: Vivado report, simulation or computed); the logs are in <code>${F.ev}/</code> and <code>${F.evb}/</code>.</span></li>
           </ol>
-          <p class="viv-src">This page was built from <code>${F.ev}/</code> on ${hw.generated}.
+          <p class="viv-src">This page was built from <code>${F.ev}/</code> and <code>${F.evb}/</code> on ${hw.generated}.
              After a new Vivado run, update it with <code>python scripts/export_dash.py</code>.</p>
         </div>
       </div>`;
@@ -263,7 +266,7 @@
   const page = {
     render() {
       const hw = root.GK_HW;
-      if (!hw) {
+      if (!hw || !hw.evidence_board) {
         return `<section class="page hw hw-empty" aria-labelledby="hw-title">
           <p class="kicker">Hardware results</p>
           <h1 class="hw-title" id="hw-title">No Vivado results loaded.</h1>
@@ -277,14 +280,14 @@
       const lat = F.sc && F.sc.latency, cut = lat ? -pct(lat.dense.cycles, lat.s24.cycles) : null;
       const head = lat
         ? `Whole CNN, bit-exact in simulation.<br><span>${cut.toFixed(1)}% fewer clock cycles with 2:4.</span>`
-        : `Whole CNN for the Basys 3.`;
+        : `Whole CNN for the EDGE Artix 7.`;
       return `
       <section class="page hw" aria-labelledby="hw-title">
         <div class="hw-top">
           <div>
             <p class="kicker">Whole CNN \u00b7 after place and route \u00b7 ${hw.device} \u00b7 every number marked: Vivado report, simulation or computed</p>
             <h1 class="hw-title" id="hw-title">${head}</h1>
-            ${lat ? `<p class="hw-lead">${int(lat.dense.cycles)} vs ${int(lat.s24.cycles)} cycles, one model alone ${tag("sim", lat.dense.src + ", " + lat.s24.src)}. This bitstream has not run on the board yet.${F.sc.energy && F.sc.energy.total ? "" : " Energy figures: being updated."}</p>` : ""}
+            ${lat ? `<p class="hw-lead">${int(lat.dense.cycles)} vs ${int(lat.s24.cycles)} cycles, one model alone ${tag("sim", lat.dense.src + ", " + lat.s24.src)}. This bitstream has not run on the EDGE board yet.${F.sc.energy && F.sc.energy.total ? "" : " Energy figures: being updated."}</p>` : ""}
           </div>
           <button class="btn btn-ghost btn-sm" id="hw-viv" type="button">See it in Vivado<span class="pulse"></span></button>
         </div>
@@ -293,7 +296,7 @@
           ${TABS.map(([k, n]) => `<button type="button" role="tab" id="t-${k}" aria-controls="hw-panel" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" data-k="${k}">${n}</button>`).join("")}
         </div>
         <div class="hw-panel" id="hw-panel" role="tabpanel" aria-labelledby="t-${tab}"></div>
-        <p class="hw-foot">There is no power sensor on the Basys&#8209;3, so any energy figure can only be a Vivado power estimate, not a board measurement.
+        <p class="hw-foot">This design reads no power sensor, so any energy figure can only be a Vivado power estimate, not a board measurement.
           <span class="kb">Use the arrow keys to switch tabs.</span></p>
         ${vivadoSteps(hw)}
       </section>`;

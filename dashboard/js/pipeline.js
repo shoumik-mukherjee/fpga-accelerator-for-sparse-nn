@@ -11,13 +11,14 @@
   const reduce = root.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (s, r = document) => r.querySelector(s);
   const W = 1200, H = 620, CX = 600, CY = 300;
-  const BL = [735, 120], BW = 430, BH = 300;             // board position and size in the world (px)
+  const BL = [755, 120], BW = 390, BH = 300;             // board position and size in the world (px); 130 x 100 mm = 390 x 300
   const TILT_X = 54, TILT_Z = -24;                       // board tilt in the overview
-  const F_SW = [330, 196], F_CHIP = [215, 115];          // zoom targets on the board: switches + buttons, FPGA chip
-  const S_SW = 1.9, S_CHIP = 9;
+  const F_SW = [290, 215], F_CHIP = [212, 184];          // zoom targets on the board: switches + buttons, FPGA chip
+  const S_SW = 1.9, S_CHIP = 16;
+  const SW_LABEL = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 14, 16, 18];   // sw[i] is printed SW<n> (board/edge_artix7.xdc)
 
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  // evidence badges: board = seen on the Basys 3; vivado = read from a Vivado report/log (power estimates, utilization,
+  // evidence badges: board = seen on the board; vivado = read from a Vivado report/log (power estimates, utilization,
   // timing); sim = from an xsim run; computed = arithmetic on those; design = a constant fixed in the RTL/Python source
   const LABEL = { board: "measured on the board", vivado: "Vivado report", sim: "simulation", computed: "computed", design: "design" };
   const tag = (kind, src) => {
@@ -37,7 +38,7 @@
     if (!pl || !sc) return null;
     const px = pl.image.pixels;
     const D = { pl, sc, px, n: pl.patch.in, cls: pl.classes.names };
-    // checksum of the classify frame: sum of the bytes after the A5 marker, mod 256 (basys3_exp.v:12)
+    // checksum of the classify frame: sum of the bytes after the A5 marker, mod 256 (edge_phase5.v:16)
     D.chk = (2 + px.reduce((s, v) => s + v, 0)) % 256;
     // drawing order: the ink pixels sorted around their centre, starting at the top, counter-clockwise
     let cx = 0, cy = 0, m = 0;
@@ -119,21 +120,27 @@
   }
 
   // ---------------------------------------------------------------- the world (1200 x 620 px, scaled to fit)
+  // the EDGE Artix 7 from above; places = the part outlines of PARTS in js/holo.js, scaled to 390 x 300 px
   function boardHtml() {
-    const leds = Array.from({ length: 16 }, (_, i) => `<i class="pb-led" data-k="${15 - i}" style="left:${30 + i * 22}px"></i>`).join("");
-    const sws = Array.from({ length: 16 }, (_, i) => `<i class="pb-sw" data-k="${15 - i}" style="left:${30 + i * 22}px"><b></b><em>${15 - i}</em></i>`).join("");
-    const btn = (n, x, y) => `<i class="pb-btn" data-b="${n}" style="left:${x - 11}px;top:${y - 11}px"></i>`;
+    const leds = Array.from({ length: 16 }, (_, i) => `<i class="pb-led" data-k="${15 - i}" style="left:${(47.7 + i * 18.8).toFixed(1)}px"></i>`).join("");
+    const sws = Array.from({ length: 16 }, (_, i) => `<i class="pb-sw" data-k="${15 - i}" style="left:${(43.1 + i * 19.4).toFixed(1)}px"><b></b><em>${SW_LABEL[15 - i]}</em></i>`).join("");
+    const btn = (n, x, y) => `<i class="pb-btn" data-b="${n}" style="left:${x - 9}px;top:${y - 9}px"></i>`;
+    const part = (x, y, w, h, cls = "") => `<i class="pb-part ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`;
     return `<div class="pb-wrap"><div class="pb-board" id="pb-board" style="left:${BL[0]}px;top:${BL[1]}px;width:${BW}px;height:${BH}px">
         <div class="pb-pcb"></div>
-        <i class="pb-usb" id="pb-usb"></i><span class="pb-usbl">PROG / UART</span>
-        <span class="pb-name">BASYS 3</span>
-        <div class="pb-chip"><b>XILINX</b><span>ARTIX-7</span><small>XC7A35T</small></div>
+        ${part(4, 1, 32, 48)}${part(93, -6, 44, 40, "metal")}${part(152, -21, 95, 69, "metal")}${part(270, -19, 43, 84, "mod")}${part(334, -20, 48, 75, "mod")}
+        ${part(4, 51, 37, 17, "metal")}${part(21, 75, 40, 40)}${part(178, 106, 70, 39)}${part(282, 68, 39, 39, "round")}${part(342, 60, 48, 51, "metal")}${part(351, 118, 49, 38)}${part(367, 159, 18, 75)}
+        <i class="pb-usb" id="pb-usb"></i><span class="pb-usbl">U9 USB</span>
+        <span class="pb-name">EDGE ARTIX 7</span>
+        <div class="pb-chip"><span>ARTIX-7</span><small>XC7A50T</small></div>
         <div class="pb-seg">${segSvg("pb-seg", "small")}</div>
         ${leds}${sws}
-        ${btn("U", 372, 110)}${btn("L", 342, 140)}${btn("C", 372, 140)}${btn("R", 402, 140)}${btn("D", 372, 170)}
-        <span class="pb-btnl">BTNC</span><span class="pb-swl" id="pb-swl">SW4..0</span>
+        ${btn("U", 310, 158)}${btn("L", 280, 186)}${btn("C", 310, 186)}${btn("R", 345, 186)}${btn("D", 310, 215)}
+        <span class="pb-btnl">SW22 = run</span><span class="pb-swl" id="pb-swl">SW7 .. SW3</span>
       </div></div>`;
   }
+  // the class as the display shows it: on the left two digits, the right two dark (edge_phase5.v, digits)
+  const classDigits = (k) => (k >= 10 ? "1" : " ") + (k % 10) + "  ";
 
   function worldHtml(D) {
     const pl = D.pl;
@@ -164,7 +171,7 @@
       </div>
 
       <div class="pp-scene" id="sc-b">
-        <p class="pc-title">Inside the FPGA · xc7a35t</p>
+        <p class="pc-title">Inside the FPGA · xc7a50t</p>
         <div class="pc-img"><canvas id="pc-img" width="28" height="28"></canvas><i class="pc-win" id="pc-win"></i><span>input image</span></div>
         <div class="pc-patch">
           <p class="pc-h">patch_gen<small>im2col</small></p>
@@ -229,8 +236,8 @@
       `The pixels are packed into one ${cp(f.bytes, "A5 + 02 + " + f.pixels + " pixels + checksum; " + f.src)}-byte frame: header A5, command 02,
        ${d(f.pixels, f.src)} pixels, checksum ${cp("0x" + D.chk.toString(16).toUpperCase().padStart(2, "0"), "sum of the bytes after A5, mod 256 (" + f.baud_src + ")")}.
        It crosses the USB-UART cable at ${d(int(f.baud), f.baud_src)} baud, 8N1: real time ${cp(f.ms.toFixed(1) + " ms", f.how)}.`,
-      `Stand-alone, switches SW4..0 pick one of the ${d(pl.select.nimg, pl.select.src)} stored images and BTNC runs it; a drawn image
-       arrives over UART instead. Here SW4..0 = 00000: stored image 0.`,
+      `Stand-alone, the five rightmost switches (SW3 to SW7) pick one of the ${d(pl.select.nimg, pl.select.src)} stored images and the centre
+       button SW22 runs it; a drawn image arrives over UART instead. Here all five switches are down: stored image 0.`,
       `Inside the FPGA, patch_gen cuts the image into 3 × 3 patches (im2col): ${d(pa.c1_out + " × " + pa.c1_out, pa.c1_src)} output positions,
        ${d(b.conv1, b.src)} values each, visited in 2 × 2 pool-window order ${tag("design", pa.order_src)} so the pool can follow at once.
        There are two memory banks for patches: the next patch is loaded into one while the core computes from the other.`,
@@ -244,10 +251,10 @@
       `Pool → ${d(pl.net.fc_in, pl.net.fc_src)} values → fc → ${d(D.cls.length, pl.classes.src)} scores per model; argmax picks the answer:
        the dense model says ${sim("“" + esc(D.cls[br.pred_d]) + "”", br.src)}, the 2:4 model ${sim("“" + esc(D.cls[br.pred_s]) + "”", br.src)}; the scores shown
        are those of the simulated design ${tag("sim", pl.scores.src_d + " and " + pl.scores.src_s + "; matched bit for bit per " + pl.scores.check_src)}.
-       With SW14 = 1 the display shows microseconds: ${cp(br.us_d + " / " + br.us_s + " µs", br.us_how + " of " + br.src + "; " + pl.us_src)}
+       With switch SW16 up the display shows microseconds: ${cp(br.us_d + " / " + br.us_s + " µs", br.us_how + " of " + br.src + "; " + pl.us_src)}
        from ${sim(int(br.cyc_d) + " / " + int(br.cyc_s) + " cycles", br.src)} with both models running, which include one more conv1
        (${cp("+" + int(br.extra), "both models " + br.cyc_d + " − one model alone " + sc.latency.dense.cycles + " (" + sc.latency.dense.src + ")")}) because the dense core runs conv1 for both models.`,
-      !(en && en.total) ? `The energy of this design is <b>being updated</b>. The Basys&nbsp;3 has no power sensor, so the figure has to come from Vivado's power estimate.`
+      !(en && en.total) ? `The energy of this design is <b>being updated</b>. This design reads no power sensor, so the figure has to come from Vivado's power estimate.`
       : `Dynamic energy per inference (Vivado power estimate): ${en.layers.map(r => `${r.name} ${int(r.dense.nj)} vs ${int(r.s24.nj)} nJ ${tag("vivado", r.table_src)}`).join(", ")}.
        Whole CNN ${cp(sgnPct(en.total.d_pct), "2:4 / dense - 1 on the Vivado energy totals; " + en.total.src)}${en.with_static ? `;
        including static power ${cp(sgnPct(en.with_static.d_pct), en.with_static.how)}` : ""}.`
@@ -351,7 +358,7 @@
       $("#pb-swl").style.opacity = swOn ? 1 : 0;
       const bc = E.board.querySelector('[data-b="C"]'); bc.classList.toggle("press", press); bc.classList.toggle("hint", p > .55);
       boardLeds(0, p > .74 ? 1 : 0); segSet(E.pbseg, "", -1);
-      E.note.innerHTML = p > .45 ? `<b>SW4..0 = 00000</b> → stored image 0 · <b>BTNC</b> runs it` : "";
+      E.note.innerHTML = p > .45 ? `<b>SW3 to SW7 down</b> → stored image 0 · centre button <b>SW22</b> runs it` : "";
     },
     patch(p) {
       const z = ease(sub(p, 0, .4));
@@ -457,9 +464,9 @@
       });
       const br = D.pl.board_run;
       if (p < .7) { segSet(E.seg, "", -1); $("#disp-l").innerHTML = "7-segment display"; }
-      else if (p < .8) { segSet(E.seg, String(br.pred_d), -1); $("#disp-l").innerHTML = "SW14 = 0: class"; }
-      else if (p < .9) { segSet(E.seg, String(br.us_d), -1); $("#disp-l").innerHTML = "SW14 = 1, SW15 = 0: dense, µs"; }
-      else { segSet(E.seg, String(br.us_s), 3); $("#disp-l").innerHTML = "SW15 = 1: 2:4 (point lit), µs"; }
+      else if (p < .8) { segSet(E.seg, classDigits(br.pred_d), -1); $("#disp-l").innerHTML = "SW16 down: class"; }
+      else if (p < .9) { segSet(E.seg, String(br.us_d).padStart(4, "0"), -1); $("#disp-l").innerHTML = "SW16 up, SW18 down: dense, µs"; }
+      else { segSet(E.seg, String(br.us_s).padStart(4, "0"), 3); $("#disp-l").innerHTML = "SW16 and SW18 up: 2:4 (point lit), µs"; }
     },
     energy(p) {
       const f = sub(p, 0, .12); scene(0, 1 - f, f);
@@ -595,7 +602,7 @@
         </div>
         <p class="pp-banner" role="note">Illustration of the designed flow. Slowed down: one model alone takes
           <b>${lat.dense.ms.toFixed(3)} ms</b> (dense) / <b>${lat.s24.ms.toFixed(3)} ms</b> (2:4) ${tag("sim", lat.dense.src + ", " + lat.s24.src + "; cycles x 10 ns")}.
-          In the board design both models share the chip. This design has not run on the board yet; the live board link is on the Demo page.</p>
+          In the board design both models share the chip. This bitstream has not run on the EDGE board yet; the live board link is on the Demo page.</p>
         <div class="pp-stage" id="pp-stage" role="img" aria-label="Animated illustration of the whole-CNN flow; the caption below describes each step">
           <div class="pp-world" id="pp-world" style="width:${W}px;height:${H}px">${worldHtml(D)}</div>
         </div>

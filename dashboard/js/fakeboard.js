@@ -1,9 +1,9 @@
-// dashboard/js/fakeboard.js -- TEST MODE ONLY: a fake Basys 3 behind a fake Web Serial port.
+// dashboard/js/fakeboard.js -- TEST MODE ONLY: a fake EDGE Artix 7 board behind a fake Web Serial port.
 // index.html?fakeboard=4 (Stage C, whole CNN) or ?fakeboard=3 (Stage A/B, fc layer) replaces navigator.serial with a fake
 // port, so the Demo page runs through the real dashboard/js/board.js code (ping, frames, checksums, reply parsing).
 // Without the parameter this file does nothing at all. Load it before js/board.js.
 // The fake answers with the page's own bit-exact model (js/cnn.js) in the board's byte layout:
-//   ping 5A 00 'G' 'K' <ver> <NCLS> <chk>; v4 reply (board/rtl/basys3_exp.v:15-17), v3 reply (board.js:7).
+//   ping 5A 00 'G' 'K' <ver> <NCLS> <chk>; v4 reply (board/rtl/edge_phase5.v:21-23), v3 reply (board.js:7).
 //   Cycle counts: v4 33984 / 26386 (SIMULATION, results/evidence/phase5/board_exp.log), v3 1227 / 630 (for test mode only).
 //   A real Stage A/B board (v3) holds the weights of an earlier network, so it would not give these v3 scores.
 // A banner that cannot be closed says FAKE BOARD: TEST MODE, NOT HARDWARE; results are labelled FAKE BOARD.

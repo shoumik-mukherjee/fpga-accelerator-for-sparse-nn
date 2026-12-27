@@ -7,11 +7,14 @@
 //                 once, no answer; different answers; USB drop mid-replay -> dissolves, no answer; leave mid-replay and come
 //                 back; 10 drawings in a row; the banner cannot be removed
 //   ?fakeboard=3: board forms, no whole-CNN replay, result as before (fc layer on the FPGA)
+//                 a drag turns the board and does not skip; Replay plays the last upload again and sends nothing
+//   holo_demo.html: drag, Reset view, underside, the lit parts in order U9 U10 U1 .. U1 U10 U9, Replay
 //   reduced motion: the same v4 flow with prefers-reduced-motion
 "use strict";
 const cp = require("child_process"), fs = require("fs"), path = require("path"), os = require("os");
 const EDGE = process.env.EDGE || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const URL0 = "file:///" + path.resolve(__dirname, "..", "dashboard", "index.html").replace(/\\/g, "/");
+const URL1 = URL0.replace("index.html", "holo_demo.html");
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const SLOW = Number(process.env.SLOW || 1);
 let fails = 0, passes = 0;
@@ -112,6 +115,29 @@ async function main() {
   report("v4: replay, answer held, then the reveal", heldOK && s.reveal && /The FAKE BOARD \(test mode\) read/.test(s.rvText) && /FAKE BOARD/.test(s.rvText) && noMeasured(s) &&
          /339 µs vs 263 µs/.test(s.rvText) && /22% sooner/.test(s.rvText),
          `held during replay ${heldOK}; reveal "${s.rvText.replace(/\s+/g, " ").slice(0, 80)}"`);
+  // a drag on the hologram turns the board, it does not skip; the answer stays held although the reply is already there
+  const canvasBox = async () => JSON.parse(await b.eval(`JSON.stringify(document.querySelector('#d-holo canvas').getBoundingClientRect())`));
+  await draw(b, 0); await ok(b); const tOk = Date.now(); await sleep(600);
+  const cr = await canvasBox(), mx = cr.left + cr.width / 2, my = cr.top + cr.height / 2;
+  await b.drag([[mx, my], [mx + 40, my + 5], [mx + 90, my + 10], [mx + 140, my + 20]]);
+  await sleep(1200); s = await state(b);
+  const afterDrag = s.hstate === "upload" && !s.reveal;
+  await sleep(Math.max(0, 3800 - (Date.now() - tOk))); s = await state(b);
+  report("v4: answer held after the reply arrived", s.hstate === "upload" && !s.reveal && /FAKE BOARD answered/.test(s.note) && !/Same answer|Different answers|cycles until each/.test(s.holoText),
+         `after ${((Date.now() - tOk) / 1000).toFixed(1)} s: hologram ${s.hstate}, note "${s.note}"`);
+  s = await until(b, x => x.reveal, 12000); const full = (Date.now() - tOk) / 1000;
+  report("v4: a drag does not skip", afterDrag && s.reveal && full > 7, `still replaying after the drag ${afterDrag}; reveal after ${full.toFixed(1)} s (replay 7.5 s)`);
+  // Replay: the same upload again, no byte to the board, the answer held again
+  s = await settled(b, x => x.reveal, 4000); const rv1 = s.rvText;
+  await b.eval(`(() => { window.__calls = 0; for (const n of ['classify', 'classifyPixels', 'connect']) { const f = GKBOARD[n]; GKBOARD[n] = (...a) => { window.__calls++; return f(...a); }; } })()`);
+  const sent0 = await b.eval(`GKFAKEBOARD.sent + '/' + GKFAKEBOARD.replies`);
+  await b.eval(`document.querySelector('#rv-replay').click()`); await sleep(1500);
+  s = await state(b);
+  const again = s.hstate === "upload" && !s.reveal && s.skip && /Nothing is sent/.test(s.note) && (await b.eval(`(document.querySelector('.holo-rep') || { dataset: {} }).dataset.on`)) === "1";
+  s = await settled(b, x => x.reveal, 12000);
+  const sent1 = await b.eval(`GKFAKEBOARD.sent + '/' + GKFAKEBOARD.replies`), calls = await b.eval(`window.__calls`);
+  report("v4: Replay sends nothing and shows the same answer", again && s.reveal && s.rvText === rv1 && sent0 === sent1 && calls === 0,
+         `replaying ${again}, frames/replies ${sent0} -> ${sent1}, board calls ${calls}, same reveal ${s.rvText === rv1}`);
   // skip: button, Esc, click on the hologram
   for (const how of ["button", "Esc", "click"]) {
     await draw(b, 1); await ok(b); await sleep(700);
@@ -119,7 +145,7 @@ async function main() {
     else if (how === "Esc") await b.key("Escape");
     else { const r = JSON.parse(await b.eval(`JSON.stringify(document.querySelector('#d-holo canvas').getBoundingClientRect())`)); await b.click(r.left + r.width / 2, r.top + r.height / 2); }
     const t0 = Date.now(); s = await until(b, x => x.reveal, 5000);
-    report("v4: skip by " + how, s.reveal && Date.now() - t0 < 3500, `reveal after ${((Date.now() - t0) / 1000).toFixed(1)} s (full replay 6.5 s)`);
+    report("v4: skip by " + how, s.reveal && Date.now() - t0 < 3500, `reveal after ${((Date.now() - t0) / 1000).toFixed(1)} s (full replay 7.5 s)`);
   }
   // no reply
   await draw(b, 0); await b.eval(`GKFAKEBOARD.setMode('none')`); await ok(b);
@@ -168,6 +194,32 @@ async function main() {
          /earlier network and would not match/.test(s.rvText),
          `formed ${formed}, hologram during read "${s5.hstate}", reveal ${s.reveal}`);
   report("v3: no console errors", !b.logs.length, b.logs.join(" | ") || "none");
+  await b.close();
+
+  // ---- 3b. the hologram itself on holo_demo.html: view, order of the lit parts, Replay
+  b = await launch();
+  await b.go(URL1);
+  const dbg = async () => JSON.parse(await b.eval(`JSON.stringify(Object.assign({}, GKHOLO.page.holo._debug(), { v: GKHOLO.page.holo.view() }))`));
+  const waitFor = async (st, ms) => { const t0 = Date.now(); let d = await dbg(); while (d.state !== st && Date.now() - t0 < ms) { await sleep(150); d = await dbg(); } return d; };
+  await b.eval(`document.querySelector('#b-connect').click()`); let d = await waitFor("idle", 9000);
+  const box = JSON.parse(await b.eval(`JSON.stringify(document.querySelector('#holo canvas').getBoundingClientRect())`)), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+  const top0 = d.v.facing;
+  await b.drag([[cx, cy], [cx, cy - 60], [cx, cy - 120], [cx, cy - 170]]); await sleep(300); d = await dbg();
+  const under = d.v.facing < 0 && d.v.touched;
+  await b.eval(`document.querySelector('.holo-view').click()`); await sleep(300); d = await dbg();
+  report("holo page: drag shows the underside, Reset view goes back", top0 > 0 && under && d.v.facing > 0 && Math.abs(d.v.tilt) < 0.01 && Math.abs(d.v.yaw + 0.35) < 0.05,
+         `facing ${top0.toFixed(2)} -> underside ${under} -> ${d.v.facing.toFixed(2)}, yaw ${d.v.yaw.toFixed(2)}`);
+  const pr = JSON.parse(await b.eval(`JSON.stringify(document.querySelector('#pad').getBoundingClientRect())`)), Q = (x, y) => [pr.left + x * pr.width, pr.top + y * pr.height];
+  await b.drag([Q(.27, .22), Q(.5, .22), Q(.75, .22), Q(.62, .5), Q(.5, .8)]);
+  await b.eval(`(() => { window.__lit = []; setInterval(() => { const x = GKHOLO.page.holo._debug(); if (x.state !== 'upload') return;
+    if (!__lit.length || __lit[__lit.length - 1] !== x.lit) __lit.push(x.lit); }, 20); document.querySelector('#b-upload').click(); })()`);
+  d = await waitFor("result", 14000);
+  const order = await b.eval(`JSON.stringify(__lit)`);
+  report("holo page: path U9, U10, U1, chip, U1, U10, U9", d.state === "result" && order === '["U9","U10","U1",null,"U1","U10","U9"]', order);
+  await b.eval(`document.querySelector('#b-replay').click()`); await sleep(600); d = await dbg();
+  const again2 = d.state === "upload" && d.again && d.hasData; d = await waitFor("result", 14000);
+  report("holo page: Replay", again2 && d.state === "result", `replaying ${again2}, then ${d.state}`);
+  report("holo page: no console errors", !b.logs.length, b.logs.join(" | ") || "none");
   await b.close();
 
   // ---- 4. reduced motion, v4

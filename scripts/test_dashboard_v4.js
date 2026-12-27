@@ -1,7 +1,11 @@
 // scripts/test_dashboard_v4.js -- offline tests of the dashboard's Stage C (v4) board path. No board access.
 //   node scripts/test_dashboard_v4.js        (project root; needs python on PATH or PYTHON=<exe> for test 1)
 // The page describes the phase5 design; its board ROM files are in board/mem_phase5 (MEM_DIR=<folder> for another set).
-// Needs dashboard/data/hw.js written by scripts/export_dash.py from results/evidence/phase5.
+// Needs dashboard/data/hw.js written by scripts/export_dash.py from results/evidence/phase5 (simulation of the CNN) and
+// results/evidence/phase5_edge (EDGE Artix 7 board build).
+// 14. EDGE board: no Basys 3 mention outside the listed sentences, no words of the other project whose board model is used,
+//     no claim of an EDGE board result, the hologram's parts table == results/evidence/phase5_edge/addc_parts.json, the
+//     path order U9 U10 U1 and back, the replay length, Replay without any call to the board
 // 1. frame   : dashboard/js/board.js buildPixelFrame(image k of sc_pix.mem) == scripts/board_frame.py
 //              --mem <folder> --build-only k, byte for byte, for every stored image
 // 2. q0      : page rule floor((254p+255)/510) (cnn.js:10) == board rule ((254p+255)*32897)>>24 (stagec_top.v:93-97), p=0..255
@@ -30,7 +34,7 @@ const P = (...a) => path.join(ROOT, ...a);
 const codec = require(P("dashboard", "js", "board.js"));
 const CNN = require(P("dashboard", "js", "cnn.js"));
 const NCLS = 20, CYC_D = 33984, CYC_S = 26386;         // results/evidence/phase5/board_exp.log, BOARDC_RESULT
-const EV = "results/evidence/phase5";
+const EV = "results/evidence/phase5", EVB = "results/evidence/phase5_edge";     // the CNN | the EDGE board build
 const MEM_DIR = path.resolve(ROOT, process.env.MEM_DIR || "board/mem_phase5");
 
 const mem = (f) => fs.readFileSync(path.join(MEM_DIR, f), "utf8").split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("//"));
@@ -230,8 +234,8 @@ function wordingTests() {
     ["v3 board, agree", mk("board", 3, 14, 14, 1227, 630), { has: ["Half the work. Same answer.", "Both cores agree."], not: ["Different answers", "sooner"] }],
     ["v3 board, differ", mk("board", 3, 3, 14, 1227, 630), { has: ["Half the work. Different answers", "The standard core read"], not: ["Same answer."] }],
     // scores differ from the page's model: the message names the bitstream that fits the cycle counts
-    ["v4 mismatch, Phase 3 bitstream", mm(4, 68973, 61376), { has: ["differ from this page's model", "older bitstream of Phase 3", "earlier network", "docs/BOARD_TEST_PHASE5.md"], not: ["bit for bit", "Phase 4", "experiment"] }],
-    ["v4 mismatch, Phase 4 bitstream", mm(4, 43899, 36302), { has: ["differ from this page's model", "older bitstream of Phase 4", "earlier network", "docs/BOARD_TEST_PHASE5.md"], not: ["bit for bit", "Phase 3", "experiment"] }],
+    ["v4 mismatch, Phase 3 bitstream", mm(4, 68973, 61376), { has: ["differ from this page's model", "older bitstream of Phase 3 (Basys 3)", "earlier network", "1_Program_Board.bat", "docs/BOARD_TEST_EDGE.md"], not: ["bit for bit", "Phase 4", "experiment"] }],
+    ["v4 mismatch, Phase 4 bitstream", mm(4, 43899, 36302), { has: ["differ from this page's model", "older bitstream of Phase 4 (Basys 3)", "earlier network", "1_Program_Board.bat", "docs/BOARD_TEST_EDGE.md"], not: ["bit for bit", "Phase 3", "experiment"] }],
     ["v4 mismatch, experiment bitstream", mm(4, 33984, 26386), { has: ["differ from this page's model", "older bitstream of the job-overlap experiment", "earlier network"], not: ["bit for bit", "Phase 3", "Phase 4"] }],
     ["v4 mismatch, unknown bitstream", mm(4, 50000, 40000), { has: ["differ from this page's model", "fit no design this page knows"], not: ["bit for bit", "Phase 3", "Phase 4", "experiment"] }],
     ["v3 mismatch", mm(3, 1227, 630), { has: ["differ from this page's model", "last layer of an earlier network", "Do not trust this answer."], not: ["bit for bit"] }],
@@ -246,8 +250,8 @@ function wordingTests() {
   }
   const head = ctx.GKHWPAGE.render().replace(/\s+/g, " "), panel = ctx.GKHWPAGE.cnnPanelHTML().replace(/\s+/g, " ");
   const hwWant = [
-    ["headline", head, ["Whole CNN, bit-exact in simulation.", "30.2% fewer clock cycles with 2:4.", "This bitstream has not run on the board yet.", "Energy figures: being updated.", "any energy figure can only be a Vivado power estimate, not a board measurement"], ["energy is measured in Vivado", "erified on the Basys 3", "less energy", "37.6%"]],
-    ["cnn tab", panel, ["Bit-exact in simulation: 20/20 images, 800 scores", "Not yet run on the Basys 3", "One model alone", "33,984 cycles", "26,386 cycles", "<b>being updated</b>", "answers the ping with version 4"], ["erified on the Basys 3", "measured on the board", "still runs the Stage B bitstream", "Latency, one inference"]],
+    ["headline", head, ["Whole CNN, bit-exact in simulation.", "30.2% fewer clock cycles with 2:4.", "This bitstream has not run on the EDGE board yet.", "xc7a50tftg256-1 (EDGE Artix 7)", "board/out/phase5_edge/edge_phase5.dcp", "Energy figures: being updated.", "any energy figure can only be a Vivado power estimate, not a board measurement"], ["energy is measured in Vivado", "erified on the Basys 3", "erified on the EDGE", "xc7a35t", "less energy", "37.6%"]],
+    ["cnn tab", panel, ["Bit-exact in simulation: 20/20 images, 800 scores", "This bitstream has not run on the EDGE board yet.", "The board results of Phase 3 were measured on a Basys&nbsp;3, with an earlier design", "One model alone", "33,984 cycles", "26,386 cycles", "<b>being updated</b>", "answers the ping with version 4"], ["erified on the Basys 3", "erified on the EDGE", "measured on the board", "still runs the Stage B bitstream", "Latency, one inference"]],
   ];
   for (const [name, h, has, not] of hwWant) {
     const miss = has.filter(t => !h.includes(t)), extra = not.filter(t => h.includes(t));
@@ -430,31 +434,32 @@ function wholeCnnTests() {
     !n.includes("source") && /\bNaN\b|undefined/.test(h) ? ["NaN/undefined"] : [])]).filter(([, x]) => x.length);
   report("no old or energy figures", !hits.length, hits.length ? hits.map(([n, x]) => `${n}: ${x.join(", ")}`).join(" | ") : `${Object.keys(views).length} views clean of ${STALE.length} stale patterns`);
   // 12b. the current figures are there (text without tags, minus sign U+2212)
-  const txt = (h) => h.replace(/<[^>]*>/g, " ").replace(/&minus;/g, "−").replace(/&rarr;/g, "→").replace(/&#8209;/g, "-").replace(/\s+/g, " ").replace(/ \)/g, ")");
+  const txt = (h) => h.replace(/<[^>]*>/g, " ").replace(/&minus;/g, "−").replace(/&rarr;/g, "→").replace(/&#8209;/g, "-").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").replace(/ \)/g, ")");
   // area and timing read here directly from the Vivado reports; accuracy from data/model.js (checked in test 8)
-  const rpt = (f) => fs.readFileSync(P(...EV.split("/"), f), "utf8").split(/\r?\n/), num = (v) => Number(v).toLocaleString("en-US");
+  const rpt = (f) => fs.readFileSync(P(...EVB.split("/"), f), "utf8").split(/\r?\n/), num = (v) => Number(v).toLocaleString("en-US");
   const utilOf = (label) => { const c = (rpt("board_build_util.rpt").find(l => l.startsWith("|") && l.split("|")[1].trim() === label) || "").split("|").map(x => x.trim()); return `${num(c[2])} of ${num(c[5])}`; };
   const tr = rpt("board_build_timing.rpt"), ti = tr.findIndex(l => /WNS\(ns\)\s+TNS\(ns\)/.test(l)), tv = (tr[ti + 2] || "").trim().split(/\s+/);
   const sg = (v) => (Number(v) < 0 ? "−" : "+") + Math.abs(Number(v)).toFixed(3), a = MODEL.accuracy;
   const want = {
     "hardware cnn": ["−30.2", "−22.4%", "8,819 · same", "14,697", "7,696 · −47.6%", "1,649", "1,052 · −36.2%", "25,165 cycles", "17,567 cycles", "33,984 vs 26,386 cycles",
                      "339 µs", "263 µs", "73 cycles", "37–39 cycles", "second memory bank", "one clock after the last weight read", "conv1 is not pruned",
-                     "Energy per drawing being updated", "Not yet run on the Basys 3"],
-    "hardware area": [utilOf("Slice LUTs"), utilOf("Slice Registers"), utilOf("DSPs"), utilOf("Block RAM Tile"), "both models"],
-    "hardware timing": [sg(tv[0]), sg(tv[4]) + " ns", `${Number(tv[2]) + Number(tv[6])} of ${num(tv[3])}`, "100 MHz"],
+                     "Energy per drawing being updated", "This bitstream has not run on the EDGE board yet."],
+    "hardware area": [utilOf("Slice LUTs"), utilOf("Slice Registers"), utilOf("DSPs"), utilOf("Block RAM Tile"), "both models", "Used of the xc7a50t"],
+    "hardware timing": [sg(tv[0]), sg(tv[4]) + " ns", `${Number(tv[2]) + Number(tv[6])} of ${num(tv[3])}`, "100 MHz", "50 MHz clock", "MMCM"],
     "hardware accuracy": [a.s24.toFixed(2), a.dense.toFixed(2) + "%", (a.dense - a.s24).toFixed(2) + " points lower than dense", "20,000 test images", "messy, pen-like drawings"],
-    "hardware title": ["30.2% fewer clock cycles with 2:4.", "25,165 vs 17,567 cycles", "has not run on the board yet", "being updated"],
-    "pipeline": ["being updated", "has not run on the board yet", "This browser's model gives the same 40 scores."],
+    "hardware title": ["30.2% fewer clock cycles with 2:4.", "25,165 vs 17,567 cycles", "has not run on the EDGE board yet", "being updated"],
+    "pipeline": ["being updated", "This bitstream has not run on the EDGE board yet", "XC7A50T", "EDGE ARTIX 7", "This browser's model gives the same 40 scores."],
+    "pipeline step 3": ["SW3 to SW7", "SW22"],
     "pipeline step 4": ["two memory banks", "while the core computes"],
     "pipeline step 5": ["13 cycles", "first dense, then 2:4"],
     "pipeline step 6": ["73 vs 37–39 cycles", "one clock after the last weight read", "two jobs while the dense core does one"],
-    "pipeline step 7": ["339 / 263 µs", "33,984 / 26,386 cycles", "+8,819", "simulated design"],
+    "pipeline step 7": ["SW16", "339 / 263 µs", "33,984 / 26,386 cycles", "+8,819", "simulated design"],
     "pipeline step 8": ["being updated", "no power sensor"],
     "how it works": ["Every drawing takes a lot of multiply-adds", "171,872", "48,672", "115,200", "8,000", "Most of them are in the second filter layer, conv2.",
                      "conv2 and fc", a.s24.toFixed(2) + "%", a.dense.toFixed(2) + "%", "messy, pen-like drawings", "Fewer clock cycles", "25,165 → 17,567", "−30.2%",
                      "46.5% fewer cycles", "16,346 → 8,748", "33,984 and 26,386 cycles", "−22.4%", "the next patch is loaded while the current one is computed",
                      "Energy per drawing being updated", "an earlier test of the fc cores alone", "22% more logic"],
-    "welcome+guide (app.js source)": ["scripts/board_up.py", "docs/BOARD_TEST_PHASE5.md", "BOARD READY (version 04, 20 classes)", "window.GK_HW.stagec.both_cycles", "both models sharing the board", "mtag sim"],
+    "welcome+guide (app.js source)": ["1_Program_Board.bat", "python scripts/board_up_edge.py", "docs/BOARD_TEST_EDGE.md", "BOARD READY (EDGE Artix 7, version 04, 20 classes)", "<b>U9</b>", "<b>SW2</b>", "window.GK_HW.stagec.both_cycles", "both models sharing the board", "mtag sim"],
   };
   const notWant = { "how it works": ["×1.36", "×0.51", "×0.70", "×0.886", "×0.744", "half the cycles", "same clock power", "less energy", "more energy", "saves energy"],
                     "hardware title": ["same design that runs on the board", "less energy"],
@@ -470,16 +475,23 @@ function wholeCnnTests() {
   const line = (f, n) => fs.readFileSync(P(...f.split("/")), "utf8").split(/\r?\n/)[n - 1] || "";
   const at = (src) => { const m = src.match(/^(.*):(\d+)$/); return m ? line(m[1], Number(m[2])) : ""; };
   const [sBoard, sTop] = sc.both_cycles.src.split(", "), [sM1, sM2] = sc.layer_cycles[0].src.split(", "), L = sc.layer_cycles;
+  // the board part comes from the EDGE simulation as soon as its log is there; until then the Basys 3 top's log is cited
+  const has = (f) => fs.existsSync(P(...EVB.split("/"), f));
   const backed = {
-    "folder": hw.evidence === EV && [sBoard, sTop, sM1, sM2, sc.bitexact.src, sc.period.src, sc.board.timing_src, sc.board.lut.src].every(s => s.startsWith(EV + "/")),
-    "both models": /BOARDC_RESULT: images=20 errs=0 dense_cycles=33984 s24_cycles=26386/.test(at(sBoard)) && /TOP_CYCLES .*dense img0 33984 min 33984 max 33984 .*2:4 img0 26386 min 26386 max 26386/.test(at(sTop)) &&
+    "folder": hw.evidence === EV && hw.evidence_board === EVB && [sTop, sM1, sM2, sc.bitexact.src, sc.period.src].every(s => s.startsWith(EV + "/")) &&
+              ["lut", "ff", "bram", "dsp"].every(k => sc.board[k].src.startsWith(EVB + "/board_build_util.rpt:")) && sc.board.timing_src.startsWith(EVB + "/board_build_timing.rpt:") &&
+              [sBoard, hw.pipeline.board_run.src].every(s => s.startsWith(has("edge_board.log") ? EVB + "/edge_board.log:" : EV + "/board_exp.log:")) &&
+              sc.board_sim.uart_src.startsWith(has("edge_board_uart.log") ? EVB + "/edge_board_uart.log:" : EV + "/board_exp_uart.log:"),
+    "EDGE part": hw.device === "xc7a50tftg256-1 (EDGE Artix 7)" && rpt("board_build_util.rpt").some(l => /^\| Device\s*: xc7a50tftg256-1\s*$/.test(l)) &&
+                 rpt("board_build_util.rpt").some(l => /^\| Design\s*: edge_phase5\s*$/.test(l)) && rpt("board_build_timing.rpt").some(l => /^\| Design\s*: edge_phase5\s*$/.test(l)),
+    "both models": /(EDGE|BOARDC)_RESULT: images=20 errs=0 dense_cycles=33984 s24_cycles=26386/.test(at(sBoard)) && /TOP_CYCLES .*dense img0 33984 min 33984 max 33984 .*2:4 img0 26386 min 26386 max 26386/.test(at(sTop)) &&
                    sc.both_cycles.dense === CYC_D && sc.both_cycles.s24 === CYC_S,
     "layers": /conv1_dense=8819 .*conv2_dense=14697 /.test(at(sM1)) && /conv1_s24=8819 .*conv2_s24=7696\b/.test(at(sM2)) &&
               JSON.stringify(L.map(r => [r.name, r.dense, r.s24])) === '[["conv1",8819,8819],["conv2",14697,7696],["fc",1649,1052]]' &&
               L.reduce((a, r) => a + r.dense, 0) === 25165 && L.reduce((a, r) => a + r.s24, 0) === 17567,
     "pruned": sc.pruned_cycles.dense === 25165 - 8819 && sc.pruned_cycles.s24 === 17567 - 8819,
     "periods": /conv1_dense=13\.\.13 .*conv2_dense=73\.\.73 .*conv2_s24=37\.\.39 /.test(at(sc.period.src)),
-    "bit-exact": /TOP_RESULT: mode=0 images=20 scores=800 preds=40 errs=0 PASS/.test(at(sc.bitexact.src)) && /UARTC_RESULT: frames=20 .*errs=0/.test(at(sc.board_sim.uart_src)),
+    "bit-exact": /TOP_RESULT: mode=0 images=20 scores=800 preds=40 errs=0 PASS/.test(at(sc.bitexact.src)) && /(EDGE_UART|UARTC)_RESULT: frames=20 .*errs=0\b/.test(at(sc.board_sim.uart_src)),
     "area + timing": at(sc.board.lut.src).includes(String(sc.board.lut.used)) && at(sc.board.timing_src).trim().startsWith(String(tv[0])) && near(sc.board.wns, Number(tv[0])) && near(sc.board.whs, Number(tv[4])),
     "gating area": at(hw.gating.lut_src).includes("+22.0%"),
     "scores of image 0": hw.pipeline.scores.dense.concat(hw.pipeline.scores.s24).every((v, i) => v === gold(0)[i]) && hw.pipeline.image.pixels.every((v, i) => v === img(0)[i]),
@@ -553,6 +565,50 @@ async function fakeboardTests() {
   report("fakeboard v3 through board.js", i3.protocol === 3 && r3.predDense === r0.predDense && r3.predSparse === r0.predSparse && r3.cyclesDense === 1227 &&
          r3.scoresSparse.every((v, i) => v === r0.scoresSparse[i]), `ping v${i3.protocol}, image 14 preds ${r3.predDense}/${r3.predSparse}, scores exact`);
 }
+
+// ---- 14. the board on the pages is the EDGE Artix 7
+// the only places that may say "Basys": history of Phase 3 / 4, and the source path of the old Stage A/B protocol
+const BASYS_OK = [["js/demo.js", "the older bitstream of Phase 3 (Basys 3)"], ["js/demo.js", "the older bitstream of Phase 4 (Basys 3)"],
+                  ["js/hardware.js", "The board results of Phase 3 were measured on a Basys&nbsp;3, with an earlier design and earlier weights."],
+                  ["js/board.js", "v3 = Stage A/B, board/rtl/basys3_top.v (basys3_demo.bit)"]];
+const OLD_BOARD = /basys|xc7a35t|cpg236|micro(-|&#8209;| )?usb|digilent|board_up\.py|BOARD_TEST_PHASE\d/i, OLD_BUTTON = /\bBTN[CUDLR]\b/;
+const OTHER_PROJECT = /\bburst|hamming|\binterleav|codeword|syndrome|error_mask/i;
+const EDGE_CLAIM = /measured on (the|an) EDGE|\b(ran|has run|runs|verified|tested|confirmed) on (the|an) EDGE/i;
+function edgeTests() {
+  const files = ["index.html", "holo_demo.html", "selftest.html"];
+  for (const [d, ext] of [["js", ".js"], ["css", ".css"], ["data", ".js"]]) fs.readdirSync(P("dashboard", d)).filter(n => n.endsWith(ext)).forEach(n => files.push(d + "/" + n));
+  const raw = {}, text = {};
+  for (const f of files) raw[f] = text[f] = fs.readFileSync(P("dashboard", ...f.split("/")), "utf8");
+  const unused = BASYS_OK.filter(([f, t]) => !raw[f].includes(t)).map(x => x[1]);
+  for (const [f, t] of BASYS_OK) text[f] = text[f].split(t).join("");
+  const hit = (rx, src) => files.map(f => { const m = src[f].match(rx); return m ? `${f}: "${src[f].slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, " ")}"` : null; }).filter(Boolean);
+  const h1 = hit(OLD_BOARD, text).concat(hit(OLD_BUTTON, text)), h2 = hit(OTHER_PROJECT, raw), h3 = hit(EDGE_CLAIM, raw);
+  report("no old board name", !h1.length && !unused.length, h1.length || unused.length ? `${h1.join(" | ")} unused exceptions ${JSON.stringify(unused)}` : `${files.length} files; only the ${BASYS_OK.length} listed Phase 3 / 4 and protocol v3 mentions`);
+  report("no words of the other project", !h2.length, h2.join(" | ") || `${files.length} files clean`);
+  report("no EDGE board result claimed", !h3.length, h3.join(" | ") || `${files.length} files clean`);
+  report("board text checks self-test", OLD_BOARD.test("a Basys&#8209;3") && OLD_BOARD.test("micro&#8209;USB") && OLD_BUTTON.test("BTNC") && !OLD_BUTTON.test("pb-btnl") && OTHER_PROJECT.test("Hamming") && !OTHER_PROJECT.test("pointerleave") &&
+         EDGE_CLAIM.test("measured on the EDGE board") && !EDGE_CLAIM.test("has not run on the EDGE board yet"), "catches old names, other-project words and claims");
+
+  const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(raw["js/holo.js"], ctx);
+  const H = ctx.GKHOLO, T = H.T, ref = JSON.parse(fs.readFileSync(P(...EVB.split("/"), "addc_parts.json"), "utf8"));
+  const got = JSON.stringify(H.PARTS.map(p => [p.id, p.r])), diff = ref.parts.filter((p, i) => !H.PARTS[i] || JSON.stringify([H.PARTS[i].id, H.PARTS[i].r]) !== JSON.stringify(p)).map(p => p[0]);
+  report("hologram parts table", got === JSON.stringify(ref.parts) && JSON.stringify(H.PX) === JSON.stringify(ref.outline), `${H.PARTS.length} parts, reference ${ref.parts.length}, different: ${diff.join(", ") || "none"}`);
+  const bd = H.buildBoard(), fin = (a) => a.length > 0 && a.every(Number.isFinite);
+  report("hologram board model", fin(bd.tris) && fin(bd.lines) && bd.tris.length % 36 === 0 && bd.lines.length % 18 === 0 && bd.pts.length > 1000 && bd.joints > 0 && bd.bottom.length === 12,
+         `${bd.tris.length / 36} faces, ${bd.lines.length / 18} lines, ${bd.pts.length} dots, ${bd.joints} joints, underside ${bd.bottom.join(" ")}`);
+  const seq = []; for (let i = 0; i <= T.T_ALL * 100; i++) { const l = H.litPart(i / 100); if (!seq.length || seq[seq.length - 1] !== l) seq.push(l); }
+  const legs = (t) => H.pathAt(t, false).legs.map(l => l.from + ">" + l.to).join(" ");
+  report("hologram path order", JSON.stringify(seq) === '["U9","U10","U1",null,"U1","U10","U9"]' && legs(T.T_FPGA) === "U9>U10 U10>U1" && legs(T.T_ALL) === "U1>U10 U10>U9", `${JSON.stringify(seq)}; ${legs(T.T_FPGA)}; ${legs(T.T_ALL)}`);
+  const order = [0, T.T_U10, T.T_FPGA, T.T_BITS, T.T_ZOOM, T.T_C1, T.T_END_S, T.T_END_D, T.T_OUT, T.T_BACK, T.T_BACK2, T.T_ALL];
+  report("hologram replay length", T.T_ALL >= 6 && T.T_ALL <= 8 && order.every((v, i) => !i || v > order[i - 1]), `${T.T_ALL} s, events ${order.map(v => v.toFixed(2)).join(" ")}`);
+  report("hologram note", H.NOTE.includes("Slowed-down replay, stages not to scale.") && H.NOTE.includes("signal order, not places on the silicon"), H.NOTE);
+  // Replay: neither the hologram nor the page's replay function touches the board link
+  const again = (raw["js/demo.js"].match(/function playAgain\(res\) \{[\s\S]*?\n  \}/) || [""])[0];
+  report("Replay without the board", again.includes("holo.replay()") && !/GKBOARD|classify|serial/.test(again) && !/GKBOARD|navigator/.test(raw["js/holo.js"]) && raw["js/demo.js"].includes('id="rv-replay"'),
+         again ? "playAgain() only calls the hologram; holo.js has no board link" : "playAgain() not found");
+}
+try { edgeTests(); } catch (e) { fails++; console.log("FAIL  EDGE board tests threw: " + e.stack); }
 
 browserTests().then(fakeboardTests).catch(e => { fails++; console.log("FAIL  browser tests threw: " + e.stack); }).then(() => {
   console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);

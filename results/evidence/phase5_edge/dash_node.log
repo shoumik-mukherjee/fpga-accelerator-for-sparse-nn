@@ -1,0 +1,77 @@
+      image 0: page frame 787 bytes, chk 43 | board_frame.py: frame image 0: 787 bytes, chk 43
+PASS  frame: 20/20 images byte-identical to board_frame.py --build-only
+PASS  q0: page == board == python for 256/256 pixel values
+PASS  model: cnn.js on sc_pix.mem == scores.mem + expect.mem for 20/20 images (40 scores + 2 preds each)
+PASS  fake-board accept: 20/20 good replies accepted with exact preds, cycles 33984/26386 and 40 scores
+      (golden scores include negatives, min -46975: signed decoding exercised)
+      status-01 reply: 5a 01 00 00 ... 00 01 (171 B)
+PASS  fake-board reject status 01: parser -> "board-checksum" (want "board-checksum")
+PASS  fake-board reject corrupted checksum: parser -> "checksum" (want "checksum")
+PASS  selftest: 64/64 images bit-exact
+PASS  wording v4 board, agree: has 7 phrases, none of 3 forbidden
+PASS  wording v4 board, differ: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, agree: has 2 phrases, none of 2 forbidden
+PASS  wording v3 board, differ: has 2 phrases, none of 1 forbidden
+PASS  wording v4 mismatch, Phase 3 bitstream: has 5 phrases, none of 3 forbidden
+PASS  wording v4 mismatch, Phase 4 bitstream: has 5 phrases, none of 3 forbidden
+PASS  wording v4 mismatch, experiment bitstream: has 3 phrases, none of 3 forbidden
+PASS  wording v4 mismatch, unknown bitstream: has 2 phrases, none of 4 forbidden
+PASS  wording v3 mismatch: has 3 phrases, none of 1 forbidden
+PASS  wording v3 fake board: has 2 phrases, none of 1 forbidden
+PASS  wording sim, agree: has 6 phrases, none of 4 forbidden
+PASS  hardware headline: has 7 phrases, none of 6 stale
+PASS  hardware cnn tab: has 8 phrases, none of 5 stale
+PASS  tagline MACs: on chip: conv1 48672 + conv2 115200 + fc 8000 = 171872 dense, 110272 2:4, -35.8% (plan rows agree: true)
+PASS  tagline accuracy: model.js 94.93 / 94.3 %, export.log 18986 / 18859 / 20000
+PASS  tagline welcome (app.js source): has 4 phrases, none of 4 stale
+PASS  tagline how-it-works (rendered): has 3 phrases, none of 3 stale
+PASS  badges source: every tag() kind is board / vivado / sim / computed (design on Pipeline only); no "mtag measured"
+PASS  badges rendered: 15 views, badges {"sim":17,"computed":14,"vivado":12,"design":17}, no plain "measured", no "estimate" beside a board badge
+PASS  badges check self-test: detects a plain MEASURED badge and an estimate beside a board badge; ignores estimate in another paragraph
+PASS  latency citation: hw.js 25165/17567 cycles cite results/evidence/phase5/ov_top_mode1.log:136, results/evidence/phase5/ov_top_mode2.log:136
+PASS  how step 01 (v4 link): has "784 pixels", none of ["comes in Phase 3","in this browser","400 numbers over USB","400 numbers<br>over USB"]
+PASS  stale check self-test: flags the old FC, Phase 3 and Phase 4 figures and any nJ/mW value, ignores the phase5 ones
+PASS  hardware tabs: tabs ["cnn","area","timing","accuracy"]
+PASS  no old or energy figures: 19 views clean of 44 stale patterns
+PASS  current figures hardware cnn: has 19, none of 3 old
+PASS  current figures hardware area: has 6, none of 2 old
+PASS  current figures hardware timing: has 6, none of 0 old
+PASS  current figures hardware accuracy: has 5, none of 2 old
+PASS  current figures hardware title: has 4, none of 2 old
+PASS  current figures pipeline: has 5, none of 0 old
+PASS  current figures pipeline step 3: has 2, none of 0 old
+PASS  current figures pipeline step 4: has 2, none of 0 old
+PASS  current figures pipeline step 5: has 2, none of 0 old
+PASS  current figures pipeline step 6: has 3, none of 0 old
+PASS  current figures pipeline step 7: has 5, none of 0 old
+PASS  current figures pipeline step 8: has 2, none of 0 old
+PASS  current figures how it works: has 21, none of 10 old
+PASS  current figures welcome+guide (app.js source): has 9, none of 2 old
+PASS  new figures cite evidence: folder, EDGE part, both models, layers, pruned, periods, bit-exact, area + timing, gating area, scores of image 0
+PASS  hw.js without energy or old figures: energy {"status":"being updated"}, old [], energy keys []
+PASS  page scripts without old figures: old cycle counts only in demo.js, older-bitstream table
+PASS  hologram cycles: holo.js 17638 / 33984 / 26386
+PASS  gating note (how step 06): What we tried and dropped (an earlier test of the fc cores alone). Switching off idle multipliers with clock enables sounded good, but it added 22% more logic Vivado report , and the zeros still took their clock cycles. 2:4 leaves the zeros out altogether.
+PASS  energy can be put back: made-up result shown on Hardware, How it works and Pipeline: true
+PASS  no old board name: 19 files; only the 4 listed Phase 3 / 4 and protocol v3 mentions
+PASS  no words of the other project: 19 files clean
+PASS  no EDGE board result claimed: 19 files clean
+PASS  board text checks self-test: catches old names, other-project words and claims
+PASS  hologram parts table: 69 parts, reference 69, different: none
+PASS  hologram board model: 3822 faces, 4059 lines, 5196 dots, 245 joints, underside SO1 SO2 SO3 SO4 BR1 BR2 BC1 BQ BR3 BT BC2 BJ
+PASS  hologram path order: ["U9","U10","U1",null,"U1","U10","U9"]; U9>U10 U10>U1; U1>U10 U10>U9
+PASS  hologram replay length: 7.5 s, events 0.00 1.00 1.50 1.90 2.50 3.30 4.37 5.30 5.90 6.00 6.55 7.50
+PASS  hologram note: Slowed-down replay, stages not to scale. The blocks show the signal order, not places on the silicon.
+PASS  Replay without the board: playAgain() only calls the hologram; holo.js has no board link
+PASS  browser v4 connect: protocol 4, stage "Stage C whole CNN (v4)", classes 20
+PASS  browser v4 classifyPixels: 20/20 stored images through the mocked port, exact
+PASS  browser v4 rejects v3 call: classify() (A5 01) refused on a v4 board
+PASS  browser v4 dropped byte: reply with one byte lost -> "timeout" (no board answer returned)
+PASS  browser v3 connect: stage "Stage A/B (v3)"
+PASS  browser v3 rejects pixel call: classifyPixels() refused on a v3 board
+PASS  browser unknown version: connect -> "bad-version:5", connected=false
+PASS  fakeboard inactive without parameter: no GKFAKEBOARD, navigator.serial untouched
+PASS  fakeboard v4 through board.js: ping v4, 20/20 stored images == scores.mem + expect.mem
+PASS  fakeboard v4 test modes: bad -> "checksum", differ -> 14 vs 11
+PASS  fakeboard v3 through board.js: ping v3, image 14 preds 14/14, scores exact
+ALL PASS

@@ -47,7 +47,7 @@
 <body>
 <div class="hp">
   <header class="hp-top">
-    <h1>Hologram prototype · draw, upload, watch the FPGA</h1>
+    <h1>Hologram prototype · EDGE Artix 7 · draw, upload, watch the FPGA</h1>
     <span class="proto" role="note">PROTOTYPE: no board connected</span>
   </header>
   <aside class="hp-left">
@@ -58,6 +58,7 @@
       <button class="btn" id="b-upload" type="button">Upload</button>
       <button class="btn btn-ghost" id="b-clear" type="button">Clear</button>
       <button class="btn btn-ghost" id="b-skip" type="button">Skip</button>
+      <button class="btn btn-ghost" id="b-replay" type="button">Replay</button>
     </div>
     <div class="hp-test"><span>Test buttons</span>
       <button class="tbtn" id="b-drop" type="button">Fake USB drop</button>
@@ -66,7 +67,7 @@
     <p class="hp-status" id="h-status" role="status" aria-live="polite">Press Connect to ping the fake board.</p>
     <p class="hp-help">No serial port is opened: the board, its ping and its reply are simulated in this page. The answer is
       computed with the dashboard's bit-exact integer model (js/cnn.js). <kbd>Esc</kbd> or a click on the hologram skips to
-      the answer; <kbd>F</kbd> shows the frame rate.</p>
+      the answer; drag it, or use the arrow keys, to turn the board; <kbd>F</kbd> shows the frame rate.</p>
   </aside>
   <main class="holo" id="holo"></main>
 </div>

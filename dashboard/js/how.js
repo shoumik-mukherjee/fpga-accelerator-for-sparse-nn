@@ -140,7 +140,7 @@
         ${(-prPct).toFixed(1)}% fewer cycles (${int(pr.dense)} → ${int(pr.s24)} ${tag("computed", pr.how + "; " + pr.src)}).` : ""}
         In both designs the next patch is loaded while the current one is computed.`],
       ["energy", "Energy for every drawing",
-       `Energy is power times time, so fewer clock cycles help only if the power does not rise. The board has no power sensor,
+       `Energy is power times time, so fewer clock cycles help only if the power does not rise. This design reads no power sensor,
         so the energy has to come from Vivado's power estimate. ${n.en ? "" : "For this design that figure is being updated."}`, gate]
     ];
   }

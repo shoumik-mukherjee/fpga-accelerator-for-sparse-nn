@@ -1,7 +1,8 @@
 // dashboard/js/demo.js -- the Demo page: drawing pad, board link, hologram replay and the animated reveal of the answer.
 // Uses GKCNN (bit-exact integer CNN), GKBOARD (Web Serial), GKHOLO (js/holo.js, optional), GKICONS, gsap. Registers window.GKDEMO.
 // Hologram: the 3D board forms only after a successful ping and dissolves when the board disconnects. With a v4 (Stage C)
-// board the pixel frame is sent at once, the 6.5 s replay plays, and the board's answer is held until the replay ends.
+// board the pixel frame is sent at once, the 7.5 s replay plays, and the board's answer is held until the replay ends.
+// "Replay" on the finished answer plays that same upload again from memory; nothing is sent to the board.
 // Timeout, bad reply or USB drop stop the replay at once and no answer is shown. A v3 board gets the hologram but no
 // whole-CNN replay (that design runs only the fc layer). No WebGL or no holo.js: the page works exactly without it.
 (function (root) {
@@ -16,13 +17,13 @@
                               return l ? { dense: l.dense.cycles, sparse: l.s24.cycles } : { dense: 25165, sparse: 17567 }; })();
   // All whole-CNN bitstreams answer the ping with version 4. When the scores differ from this page's model, the cycle counts
   // (dense, 2:4) tell which bitstream is probably loaded.
-  const KNOWN_V4 = [[68973, 61376, "the older bitstream of Phase 3"], [43899, 36302, "the older bitstream of Phase 4"],
+  const KNOWN_V4 = [[68973, 61376, "the older bitstream of Phase 3 (Basys 3)"], [43899, 36302, "the older bitstream of Phase 4 (Basys 3)"],
                     [33984, 26386, "the older bitstream of the job-overlap experiment (same speed as the current one)"]];
   function olderBitstream(cd, cs) {
     const k = KNOWN_V4.find(e => e[0] === cd && e[1] === cs), n = (v) => v.toLocaleString("en-US");
     return (k ? `The cycle counts ${n(cd)} / ${n(cs)} fit ${k[2]}, which holds the weights of an earlier network. `
               : `Its cycle counts ${n(cd)} / ${n(cs)} fit no design this page knows; it may be an older bitstream with other weights. `) +
-           "Load the phase5 bitstream (docs/BOARD_TEST_PHASE5.md) and connect again.";
+           "Load the current bitstream with 1_Program_Board.bat (docs/BOARD_TEST_EDGE.md) and connect again.";
   }
   const V3_NOTE = "The Stage A/B bitstream holds the last layer of an earlier network, so its answers do not fit this page's new weights.";
   let ctx = null, drawing = false, last = null, inked = false, lastResult = null, unsub = null;
@@ -82,7 +83,7 @@
             <button class="btn btn-ghost" id="d-skip" type="button" hidden>Skip to the answer<span class="pulse"></span></button>
           </div>
         </div>
-        <div class="holo d-holo" id="d-holo" hidden aria-label="Hologram of the board: a slowed-down replay of the run"></div>
+        <div class="holo d-holo" id="d-holo" hidden aria-label="Hologram of the EDGE Artix 7 board: a slowed-down replay of the run"></div>
       </div>
       <div class="reveal" id="reveal" hidden></div>
     </section>`;
@@ -137,7 +138,7 @@
   }
   function dropHolo() {
     if (holo) { try { holo.destroy(); } catch (e) {} }
-    holo = null;
+    holo = null; noReplay();
     const box = $("#d-holo"), sec = $("#demo");
     if (box) { box.hidden = true; box.innerHTML = ""; }
     if (sec) sec.classList.remove("holo-on");
@@ -155,6 +156,18 @@
     note("");
     clearTimeout(revealT);
     revealT = setTimeout(() => { lastResult = r.res; root.GKLAST = r.res; reveal(r.res, true); }, reduce ? 300 : 1100);
+  }
+  function noReplay() { const b = $("#rv-replay"); if (b) b.remove(); }
+  // the finished upload once more: the hologram draws it from its own copy, no byte goes to the board
+  function playAgain(res) {
+    const stage = $("#draw-stage"), rv = $("#reveal");
+    if (replay || !holo || !stage || !rv) return;
+    if (!holo.replay()) { noReplay(); return; }                    // e.g. the link dropped meanwhile
+    rv.hidden = true; stage.hidden = false;
+    req++; replay = { my: req, res, again: true };
+    replayButtons(true);
+    note("Replay of your last drawing. Nothing is sent to the board.");
+    holo.pause(false);
   }
   // stop the replay at once and show no answer (timeout, bad reply, USB drop)
   function stopReplay(msg) {
@@ -186,8 +199,10 @@
     chip.querySelector("span").textContent = s.connected ? (fake() ? "FAKE BOARD connected: " : "Board connected: ") + s.info.stage : "Simulation mode";
     if (s.connected && !holo) startHolo(entering);                // forms only after a successful ping
     if (!s.connected && holo) {
-      if (replay) stopReplay("The USB link dropped during the run, so no answer is shown. Reconnect the board, then press OK again.");
-      holo.disconnect();                                          // dissolves, then removes itself
+      if (replay) stopReplay(replay.again ? "The USB link dropped, so the replay stopped. Reconnect the board, then press OK again."
+                                          : "The USB link dropped during the run, so no answer is shown. Reconnect the board, then press OK again.");
+      noReplay();
+      holo.disconnect();                                        // dissolves, then removes itself
     }
     btn.firstChild.nodeValue = s.connected ? "Disconnect" : "Connect board";
     btn.disabled = !s.supported;
@@ -195,19 +210,19 @@
   async function toggleBoard() {
     const B = root.GKBOARD;
     if (B.state().connected) {
-      if (replay) stopReplay("Disconnected during the run, so no answer is shown.");
+      if (replay) stopReplay(replay.again ? "Disconnected, so the replay stopped." : "Disconnected during the run, so no answer is shown.");
       await B.disconnect(); note("Disconnected. Answers now come from the simulation, which gives exactly the same result."); return; }
     note("Choose the port called USB Serial Port in the browser's list.");
     try {
       const inf = await B.connect();
       const n = classes().length;
-      if (inf.classes === n && inf.protocol === 3 && !fake()) note(`Connected to the board: ${inf.stage}. ${V3_NOTE} Load the phase5 bitstream for a real comparison.`, true);
+      if (inf.classes === n && inf.protocol === 3 && !fake()) note(`Connected to the board: ${inf.stage}. ${V3_NOTE} Load the current bitstream (1_Program_Board.bat) for a real comparison.`, true);
       else note(inf.classes === n ? `Connected to the ${fake() ? "FAKE BOARD (test mode, not hardware)" : "board"}: ${inf.stage}, ${inf.classes} classes.`
                              : `Connected (${inf.stage}), but the board was built for ${inf.classes} classes and this page expects ${n}. Rebuild the bitstream from the same training run.`, inf.classes !== n);
     } catch (e) {
       const why = { "unsupported": "This browser cannot talk to the board. Use Chrome or Edge.",
                     "no-answer": "That port did not answer like the board. Check that the design is programmed, then try the other port.",
-                    "not-board": "Something answered, but it is not this design. Load the phase5 bitstream (docs/BOARD_TEST_PHASE5.md), then try again.",
+                    "not-board": "Something answered, but it is not this design. Load the current bitstream with 1_Program_Board.bat (docs/BOARD_TEST_EDGE.md), then try again.",
                     "bad-version": `The board runs design version ${e.version}, which this page does not support (only 3 = Stage A/B and 4 = Stage C). Not connected; answers come from the simulation.`,
                     "checksum": "The board's reply was garbled. Unplug and replug the cable, then connect again." }[e.message];
       if (e.name === "NotFoundError") note("No port chosen. Press Connect board again when the board is plugged in.");
@@ -366,7 +381,9 @@
     const stage = $("#draw-stage"), rv = $("#reveal");
     if (!stage || !rv) return;
     rv.innerHTML = revealHTML(res);
+    if (direct && holo) $("#rv-again").insertAdjacentHTML("afterend", `<button class="btn btn-ghost" id="rv-replay" type="button">Replay<span class="pulse"></span></button>`);
     const wire = () => {
+      const pb = $("#rv-replay"); if (pb) pb.addEventListener("click", () => playAgain(res));
       $("#rv-again").addEventListener("click", () => {
         rv.hidden = true; stage.hidden = false; clear(); note("");
         if (holo) { holo.clearResult(); holo.pause(false); }

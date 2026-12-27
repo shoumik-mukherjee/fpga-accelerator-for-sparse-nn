@@ -26,7 +26,7 @@
             <span class="sub-note">&minus;35.8% multiplies on the chip for the whole CNN (computed); accuracy ${ACC("dense")} &rarr; ${ACC("s24")}</span></p>
           <div class="welcome-actions" id="w-actions">
             <button class="btn" id="w-begin" type="button">Begin the demo<span class="pulse"></span></button>
-            <p class="welcome-note">Draw a digit or a quick doodle and watch a Basys&#8209;3 FPGA read it, twice: once the standard way, once with half the multiplies in conv2 and fc.</p>
+            <p class="welcome-note">Draw a digit or a quick doodle and watch an EDGE Artix&nbsp;7 FPGA board read it, twice: once the standard way, once with half the multiplies in conv2 and fc.</p>
           </div>
         </div>
         <footer class="credits" id="w-credits">
@@ -51,18 +51,17 @@
   const DOODLES = ["house", "sun", "fish", "car", "star", "clock", "tree", "apple", "flower", "smiley face"];
   const steps = [
     { short: "Plug in", title: "Plug in the board",
-      body: `Connect the Basys&#8209;3 to this laptop with its micro&#8209;USB cable, using the port labelled <b>PROG/UART</b>.
-             Slide the power switch to <b>ON</b>. A red power light comes on.`,
+      body: `Connect the EDGE Artix&nbsp;7 board to this laptop with its USB Type&#8209;B cable, in port <b>U9</b> (USB PROG / UART).
+             Set the power switch <b>SW2</b> to <b>USB</b>. The power light comes on. Connect no other FPGA board.`,
       art: () => `<div class="art-pair">${I("usb", "art-ico")}${I("board", "art-ico")}</div>` },
     { short: "Program", title: "Load the design",
-      body: `Close any Vivado Hardware Manager. Then, in a PowerShell window in the project folder, run
-             <code>scripts/board_up.py</code> with the phase5 bitstream; the exact command is in <code>docs/BOARD_TEST_PHASE5.md</code>.
-             It loads the whole-CNN design over the cable and checks that the board answers. Name the bitstream: without
-             <code>--bit</code> the script loads an older one with other weights.
-             Wait for the last line: <b>BOARD READY (version 04, 20 classes)</b>.`,
-      art: () => `<div class="art-pair">${I("chip", "art-ico")}<pre class="term-demo" aria-hidden="true">&gt; python scripts/board_up.py --bit ...
+      body: `Close Vivado. Then double-click <b>1_Program_Board.bat</b> in the project folder, or run
+             <code>python scripts/board_up_edge.py</code> there. It loads the whole-CNN design over the cable and checks that the
+             board answers. Wait for <b>BOARD READY</b>. The design is lost when the board is switched off: then do this step again.
+             Step by step, with what to do if it fails: <code>docs/BOARD_TEST_EDGE.md</code>.`,
+      art: () => `<div class="art-pair">${I("chip", "art-ico")}<pre class="term-demo" aria-hidden="true">&gt; python scripts/board_up_edge.py
 ...
-<b>BOARD READY (version 04, 20 classes)</b></pre></div>` },
+<b>BOARD READY (EDGE Artix 7, version 04, 20 classes)</b></pre></div>` },
     { short: "Connect", title: "Connect this page to the board",
       body: `On the Demo page, press <b>Connect board</b> and pick the port called <b>USB Serial Port</b>. The status turns gold.
              No board with you? Skip this step: the demo runs in simulation mode with exactly the same answers.`,
