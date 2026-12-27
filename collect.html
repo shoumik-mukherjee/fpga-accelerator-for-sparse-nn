@@ -1,0 +1,162 @@
+<!doctype html>
+<!-- collect.html: collects real drawings for the accuracy study (python/exp_real.py). Offline, open it from disk; keep it next to dashboard/.
+     The pad, the pen and the 28x28 conversion are the dashboard's own: dashboard/js/demo.js is loaded unchanged and its render(), enter() and
+     toPixels() are called. The model (data/model.js) and the network code (js/cnn.js) are NOT loaded, so this page cannot make a prediction.
+     collect.html?fake=1 = trial mode: separate storage, a banner, and files marked as fake that exp_real.py refuses. Test: scripts/test_collect.js -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing collection</title>
+<link rel="stylesheet" href="dashboard/css/app.css">
+<style>
+  .draw-side > :not(.c-side) { display: none !important; }        /* the Demo page's own controls (OK, board link) stay hidden */
+  .c-side { display: flex; flex-direction: column; gap: var(--s3); }
+  .c-side p, .start p { margin: 0; }
+  .c-count { color: var(--silk-dim); }
+  .c-word { font: 800 clamp(48px, 5.4vw, 84px)/1.1 var(--display); }
+  .c-btns { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .c-msg { min-height: 1.5em; color: var(--alarm); }
+  .start { max-width: 760px; margin: 0 auto; padding: 64px 24px; display: flex; flex-direction: column; gap: var(--s3); }
+  .start h1 { margin: 0; font: 800 56px/1.1 var(--display); }
+  .start input { font: 500 22px/1 var(--text); padding: 14px; width: 280px; border-radius: 6px; border: 2px solid var(--silk-dim); background: var(--mask-deep); color: var(--silk); }
+  .start li { margin: 12px 0; display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+  .start ul { padding: 0; margin: 0; list-style: none; }
+  .fake-bar { position: fixed; inset: 0 0 auto 0; z-index: 40; padding: 8px; text-align: center; background: var(--alarm); color: #111; font-weight: 600; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+  // demo.js asks this object for the board link on start-up; there is no board here
+  window.GKBOARD = { supported: () => true, state: () => ({ connected: false }), connect: () => Promise.reject(new Error("unsupported")),
+                     onChange: (f) => { f({ connected: false, supported: false }); return () => {}; } };
+</script>
+<script src="dashboard/js/demo.js"></script>
+<script>
+(function () {
+  "use strict";
+  const CLASSES = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "house", "sun", "fish", "car", "star", "clock", "tree", "apple", "flower", "smiley face"];
+  const ROUNDS = 5, TOTAL = ROUNDS * CLASSES.length;
+  const FAKE = new URLSearchParams(location.search).get("fake") === "1";
+  const PREFIX = FAKE ? "gkcollect-FAKE:" : "gkcollect:";
+  const app = document.getElementById("app"), $ = (s) => app.querySelector(s);
+  let S = null, shownAt = 0, pointer = "";
+
+  if (FAKE) { const b = document.createElement("div"); b.className = "fake-bar"; b.textContent = "TRIAL MODE: these drawings are marked as fake and are not counted"; document.body.append(b); }
+
+  // ---------------------------------------------------------------- storage: one entry per person, written after every step
+  const sessions = () => Object.keys(localStorage).filter(k => k.startsWith(PREFIX)).map(k => JSON.parse(localStorage.getItem(k)))
+                               .sort((a, b) => a.started < b.started ? -1 : 1);
+  const fresh = (s) => JSON.parse(localStorage.getItem(PREFIX + s.session)) || s;       // another tab may have added drawings since the list was made
+  const store = (s) => localStorage.setItem(PREFIX + s.session, JSON.stringify(s));
+  function shuffled(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function begin(person) {
+    const order = [];
+    for (let r = 0; r < ROUNDS; r++) order.push(...shuffled(CLASSES.map((_, k) => k)));      // every round has all 20 classes once
+    return { format: "gk-real-drawings", version: 1, fake: FAKE, session: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10),
+             person, started: new Date().toISOString(), browser: navigator.userAgent, classes: CLASSES, rounds: ROUNDS, order, items: [] };
+  }
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+  const button = (text, id, fn, ghost) => { const b = el("button", text, "btn btn-sm" + (ghost ? " btn-ghost" : "")); b.type = "button"; b.id = id; b.addEventListener("click", fn); return b; };
+  const saved = (s) => s.items.filter(d => d.pixels).length;
+  const say = (t) => { const m = $("#c-msg"); if (m) m.textContent = t || ""; };
+
+  // ---------------------------------------------------------------- start: a name, or go on with somebody
+  function start() {
+    S = null;
+    const box = el("section", "", "start"), list = sessions();
+    const input = el("input"); input.id = "c-name"; input.maxLength = 20; input.autocomplete = "off"; input.setAttribute("aria-label", "Short name or number");
+    const go = () => {
+      const name = input.value.trim();
+      if (!name) return say("Please type a short name or a number first.");
+      if (sessions().some(s => s.person.toLowerCase() === name.toLowerCase())) return say("This name is already in the list below. Go on there, or choose another name.");
+      const s = begin(name);
+      try { store(s); } catch (e) { return say("The browser cannot store the drawings: " + e.message); }
+      S = s; draw();
+    };
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    const row = el("div", "", "c-btns"); row.append(input, button("Start", "c-start", go));
+    const msg = el("p", "", "c-msg"); msg.id = "c-msg"; msg.setAttribute("role", "status");
+    box.append(el("h1", "Draw 100 small pictures"),
+      el("p", "The page tells you what to draw: digits and simple doodles, 5 rounds of 20. Draw them the way you normally would. You can stop at any time and go on later in this browser."),
+      el("p", "Your short name or number. Everybody needs a different one, also on another computer:"), row, msg);
+    if (list.length) {
+      box.append(el("p", "Already started in this browser:"));
+      const ul = el("ul");
+      for (const s of list) {
+        const li = el("li"); li.append(el("span", `${s.person}: ${saved(s)} drawn, ${s.items.length - saved(s)} skipped, ${TOTAL - s.items.length} to go`));
+        li.append(button(s.items.length < TOTAL ? "Go on" : "Open", "", () => { S = fresh(s); draw(); }), button("Export JSON", "", () => exportJson(fresh(s)), true));
+        ul.append(li);
+      }
+      box.append(ul);
+    }
+    app.replaceChildren(box); input.focus();
+  }
+
+  // ---------------------------------------------------------------- one drawing: the dashboard's Demo page is opened afresh for each one
+  function draw(note) {
+    const n = S.items.length;
+    if (n >= TOTAL) return done();
+    window.GKDEMO.leave();
+    app.innerHTML = window.GKDEMO.render();
+    window.GKDEMO.enter();
+    const k = S.order[n], side = el("div", "", "c-side");
+    const word = el("p", k < 10 ? "digit " + CLASSES[k] : CLASSES[k], "c-word"); word.id = "c-word";
+    const btns = el("div", "", "c-btns"), msg = el("p", note || "", "c-msg"); msg.id = "c-msg"; msg.setAttribute("role", "status");
+    btns.append(button("Save and next", "c-save", save), button("Clear", "c-clear", () => { say(""); draw(); }, true), button("Skip", "c-skip", skip, true));
+    const undo = button("Undo last", "c-undo", undoLast, true); undo.disabled = n === 0; undo.title = "Remove the last saved or skipped drawing and draw it again";
+    btns.append(undo);
+    const more = el("div", "", "c-btns");
+    more.append(button("Export JSON", "c-export", () => exportJson(S), true), button("Change person", "c-home", start, true));
+    side.append(el("p", `${S.person}: drawing ${n + 1} of ${TOTAL}, round ${Math.floor(n / CLASSES.length) + 1} of ${ROUNDS}`, "c-count"), el("p", "Please draw:"), word,
+                el("p", "Big, and in the middle."), btns, msg, more);
+    $(".draw-side").append(side);
+    pointer = ""; shownAt = Date.now();
+    $("#pad").addEventListener("pointerdown", (e) => { pointer = e.pointerType; say(""); });
+  }
+  function push(item) {
+    const n = S.items.length, k = S.order[n];
+    S.items.push(Object.assign({ n, round: Math.floor(n / CLASSES.length) + 1, class: k, label: CLASSES[k] }, item));
+    try { store(S); } catch (e) { S.items.pop(); say("Not saved, the browser's storage failed: " + e.message + ". Export the JSON file now."); return; }
+    draw();
+  }
+  function save() {
+    const pixels = window.GKDEMO.toPixels($("#pad"));
+    if (!pixels) return say("The pad is empty. Draw first, or press Skip.");
+    push({ pixels, pointer, seconds: Math.round((Date.now() - shownAt) / 100) / 10 });
+  }
+  const skip = () => push({ skipped: true });
+  function undoLast() {
+    if (!S.items.length) return;
+    const d = S.items.pop();
+    try { store(S); } catch (e) { S.items.push(d); return say("Undo failed: " + e.message); }
+    draw(`Removed: ${d.label}. Please draw it again.`);
+  }
+  function done() {
+    const box = el("section", "", "start"), msg = el("p", "", "c-msg"), btns = el("div", "", "c-btns"); msg.id = "c-msg";
+    btns.append(button("Export JSON", "c-export", () => exportJson(S)), button("Undo last", "c-undo", undoLast, true), button("Next person", "c-home", start, true));
+    box.append(el("h1", "Finished, thank you!"), el("p", `${S.person}: ${saved(S)} drawn, ${TOTAL - saved(S)} skipped.`), el("p", "Export the JSON file before the next person starts."), btns, msg);
+    app.replaceChildren(box);
+  }
+  function exportJson(s) {
+    const two = (v) => String(v).padStart(2, "0"), t = new Date();
+    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({ exported: t.toISOString() }, s))], { type: "application/json" }));
+    a.href = url;
+    a.download = `${s.fake ? "FAKE" : "real"}_${s.person.replace(/[^\w-]+/g, "_")}_${t.getFullYear()}${two(t.getMonth() + 1)}${two(t.getDate())}-${two(t.getHours())}${two(t.getMinutes())}.json`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  // the same person open in a second tab would overwrite this one's drawings: stop here instead
+  window.addEventListener("storage", (e) => {
+    if (!S && $("#c-name") && !$("#c-name").value) return start();                       // start page: show the new state
+    if (S && e.key === PREFIX + S.session) { start(); say("This person was changed in another tab. Close the other tab, then go on here."); }
+  });
+  start();
+})();
+</script>
+</body>
+</html>

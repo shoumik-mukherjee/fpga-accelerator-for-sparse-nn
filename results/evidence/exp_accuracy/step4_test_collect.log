@@ -1,0 +1,28 @@
+PASS  an empty name is refused
+PASS  normal mode has no trial banner
+PASS  the 20 classes and their order equal the dashboard model's
+PASS  5 rounds, each with all 20 classes once, each in another order
+PASS  the model and the network code are not loaded: no prediction is possible
+PASS  the dashboard's OK button, board link and answer area are not visible
+PASS  the page names the class to draw
+PASS  saving an empty pad is refused
+PASS  Clear empties the pad
+PASS  Save and Skip store the right class
+PASS  the page goes on to the next class
+PASS  Undo last removes the skip and then the drawing, and asks for them again
+PASS  progress is still there after a reload
+PASS  a name that is already used is refused
+PASS  Go on continues at the same place, in the same order
+PASS  Go on uses what another tab has saved in the meantime
+PASS  a change in another tab stops the drawing here, nothing is overwritten
+PASS  back to the two drawings made here
+PASS  1920x1080, scale 1.25: 9/9 different test drawings give the same 784 values as the dashboard (largest difference 0); pad equally big 9/9
+PASS  1366x768, scale 1: 9/9 different test drawings give the same 784 values as the dashboard (largest difference 0); pad equally big 9/9
+PASS  100 drawings lead to the end page
+PASS  1536x730, scale 1.25, no graphics card: 9/9 different test drawings give the same 784 values as the dashboard (largest difference 0); pad equally big 9/9
+PASS  Export writes one JSON file with everything (FAKE_FAKE_test_20261227-2013.json, 96 drawings)
+PASS  trial drawings do not show up in normal mode
+PASS  no errors in the console
+PASS  no network access
+PASS  no dashboard file is changed
+ALL PASS

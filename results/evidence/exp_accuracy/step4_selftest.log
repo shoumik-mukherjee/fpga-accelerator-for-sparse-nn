@@ -1,0 +1,112 @@
+made-up files, marked fake, in C:\Users\shoum\AppData\Local\Temp\FAKE_real_nslv8ucs
+files:
+  FAKE_1_old.json: older export of the same session as FAKE_1.json, not used
+  FAKE_1.json: FAKE one, 100 drawings, 0 skipped, 0 not reached
+  FAKE_2.json: FAKE two, 98 drawings, 2 skipped, 0 not reached
+PASS  2 people, 198 drawings, 2 skipped; the older export of the same session is not counted
+
+FAKE DATA, NOT A RESULT. 198 drawings (100 digits, 98 doodles) from 2 people. Integer-only Python models, not xsim or board results.
+Models: fingerprint d093a08d978183cc, as fixed before collecting
+Mean of seeds 0 1 2 [min, max of the seeds]; 'current' is one model each.
+
+model            accuracy %                digits  doodles  doodle called digit  digit called doodle  smiley -> clock
+current   dense   93.94 [ 93.94,  93.94]    96.00   91.84     2.04                0.00                40.00
+current   2:4     94.95 [ 94.95,  94.95]   100.00   89.80     0.00                0.00                40.00
+B         dense   95.96 [ 93.94,  96.97]    98.00   93.88     1.36                0.00                13.33
+B         2:4     95.62 [ 93.94,  97.98]    96.67   94.56     1.36                0.00                 6.67
+messy B   dense   96.97 [ 95.96,  97.98]    98.00   95.92     0.00                0.00                 0.00
+messy B   2:4     96.63 [ 95.96,  96.97]    97.33   95.92     0.00                0.00                 0.00
+W3        dense   96.97 [ 96.97,  96.97]    98.67   95.24     3.40                0.00                 0.00
+W3        2:4     96.63 [ 95.96,  96.97]    98.00   95.24     2.04                0.00                13.33
+messy W3  dense   97.64 [ 96.97,  98.99]    98.00   97.28     0.00                0.00                 0.00
+messy W3  2:4     97.98 [ 97.98,  97.98]    98.00   97.96     0.00                0.00                 0.00
+
+accuracy %, 2:4            n   current         B   messy B        W3  messy W3
+  person FAKE one        100     95.00     95.67     96.67     96.67     98.00   (0 skipped)
+  person FAKE two         98     94.90     95.58     96.60     96.60     97.96   (2 skipped)
+  0                       10    100.00    100.00    100.00    100.00    100.00
+  1                       10    100.00     80.00     80.00     80.00     80.00
+  2                       10    100.00    100.00    100.00    100.00    100.00
+  3                       10    100.00    100.00    100.00    100.00    100.00
+  4                       10    100.00     93.33    100.00    100.00    100.00
+  5                       10    100.00     93.33    100.00    100.00    100.00
+  6                       10    100.00    100.00    100.00    100.00    100.00
+  7                       10    100.00    100.00    100.00    100.00    100.00
+  8                       10    100.00    100.00    100.00    100.00    100.00
+  9                       10    100.00    100.00     93.33    100.00    100.00
+  house                   10    100.00    100.00    100.00    100.00    100.00
+  sun                     10    100.00    100.00    100.00    100.00    100.00
+  fish                    10     80.00     93.33     93.33    100.00     93.33
+  car                     10    100.00    100.00    100.00    100.00    100.00
+  star                    10    100.00    100.00    100.00    100.00    100.00
+  clock                    9    100.00    100.00    100.00    100.00    100.00
+  tree                     9    100.00     85.19     70.37     85.19    100.00
+  apple                   10    100.00    100.00    100.00    100.00    100.00
+  flower                  10     60.00     73.33     93.33     80.00     86.67
+  smiley face             10     60.00     93.33    100.00     86.67    100.00
+
+accuracy %, dense          n   current         B   messy B        W3  messy W3
+  person FAKE one        100     94.00     96.00     97.00     97.00     97.67   (0 skipped)
+  person FAKE two         98     93.88     95.92     96.94     96.94     97.62   (2 skipped)
+  0                       10    100.00    100.00    100.00    100.00    100.00
+  1                       10     80.00     80.00     80.00     86.67     80.00
+  2                       10    100.00    100.00    100.00    100.00    100.00
+  3                       10    100.00    100.00    100.00    100.00    100.00
+  4                       10    100.00    100.00    100.00    100.00    100.00
+  5                       10    100.00    100.00    100.00    100.00    100.00
+  6                       10    100.00    100.00    100.00    100.00    100.00
+  7                       10    100.00    100.00    100.00    100.00    100.00
+  8                       10     80.00    100.00    100.00    100.00    100.00
+  9                       10    100.00    100.00    100.00    100.00    100.00
+  house                   10    100.00    100.00    100.00    100.00    100.00
+  sun                     10    100.00    100.00    100.00    100.00    100.00
+  fish                    10     80.00     86.67     86.67    100.00     80.00
+  car                     10    100.00    100.00    100.00    100.00    100.00
+  star                    10    100.00    100.00    100.00     93.33    100.00
+  clock                    9    100.00    100.00    100.00    100.00    100.00
+  tree                     9    100.00     77.78     70.37     85.19    100.00
+  apple                   10    100.00    100.00    100.00    100.00    100.00
+  flower                  10     80.00     86.67    100.00     73.33     93.33
+  smiley face             10     60.00     86.67    100.00    100.00    100.00
+
+paired differences in points: the same drawings, mean of the seeds. 95% range over drawings; it does not cover other people or other training runs
+  2:4   messy B   minus B           +1.01  95% range [-0.67, +2.69]  per person FAKE one +1.00  FAKE two +1.02
+  2:4   messy W3  minus messy B     +1.35  95% range [-0.34, +3.37]  per person FAKE one +1.33  FAKE two +1.36
+  2:4   messy W3  minus W3          +1.35  95% range [-0.00, +2.86]  per person FAKE one +1.33  FAKE two +1.36
+  2:4   W3        minus B           +1.01  95% range [-0.17, +2.19]  per person FAKE one +1.00  FAKE two +1.02
+  2:4   messy B   minus current     +1.68  95% range [-1.68, +5.22]  per person FAKE one +1.67  FAKE two +1.70
+  2:4   messy W3  minus current     +3.03  95% range [-0.00, +6.23]  per person FAKE one +3.00  FAKE two +3.06
+  dense messy B   minus B           +1.01  95% range [-0.17, +2.36]  per person FAKE one +1.00  FAKE two +1.02
+  dense messy W3  minus messy B     +0.67  95% range [-1.01, +2.53]  per person FAKE one +0.67  FAKE two +0.68
+  dense messy W3  minus W3          +0.67  95% range [-1.35, +2.69]  per person FAKE one +0.67  FAKE two +0.68
+  dense W3        minus B           +1.01  95% range [-0.51, +2.53]  per person FAKE one +1.00  FAKE two +1.02
+  dense messy B   minus current     +3.03  95% range [-0.00, +6.40]  per person FAKE one +3.00  FAKE two +3.06
+  dense messy W3  minus current     +3.70  95% range [+1.01, +6.90]  per person FAKE one +3.67  FAKE two +3.74
+
+FAKE DATA, NOT A RESULT. RULES (2:4, mean of 3 seeds; at least 200 drawings from at least 2 people): 198 drawings, 2 people -> NOT ENOUGH, NO DECISION
+  FAKE DATA, NOT A RESULT. adopt messy B: messy B minus B = +1.010 points, limit +5.0 -> NO DECISION
+  FAKE DATA, NOT A RESULT. consider hardware for W3: messy W3 minus messy B = +1.347 points, limit +3.0 -> NO DECISION
+PASS  198 drawings: no decision
+PASS  all 26 models give the saved step 5/6 answers on 300 validation images
+files:
+  FAKE_a.json: older export of the same session as FAKE_b.json, not used
+  FAKE_b.json: FAKE, 90 drawings, 0 skipped, 10 not reached
+PASS  after Undo the later export counts, although it has fewer drawings
+files:
+  FAKE_a.json: older export of the same session as FAKE_b.json, not used
+  FAKE_b.json: FAKE, 90 drawings, 0 skipped, 10 not reached
+PASS  two sessions with the same name are refused: STOP: FAKE_c.json: the name "fake" is also used in FAKE_b.json. Two people: change "person" in one of the files. One person: add --same-person "fake"
+PASS  exactly +5.0 and +3.0 points: both rules say yes
+PASS  +4.5 and +2.5 points: both rules say no
+PASS  200 drawings from one person: no decision
+PASS  95% range for 120 of 200: [53.0, 66.5], textbook [53.2, 66.8]
+PASS  a FAKE file among real ones is refused: STOP: FAKE_x.json: marked as FAKE; fake drawings are never scored with real ones. Move it away.
+PASS  a wrong label is refused: STOP: FAKE_x.json: drawing 5: class and order do not fit
+PASS  783 pixels is refused: STOP: FAKE_x.json: drawing 1: needs 784 whole numbers from 0 to 255, not all 0
+PASS  a pixel of 256 is refused: STOP: FAKE_x.json: drawing 1: needs 784 whole numbers from 0 to 255, not all 0
+PASS  another format is refused: STOP: FAKE_x.json: not a file of collect.html
+files:
+  FAKE_FAKE_test_20261227-2013.json: FAKE test, 96 drawings, 4 skipped, 0 not reached
+PASS  a FAKE file exported by collect.html can be read: 96 drawings
+PASS  the made-up files are deleted
+ALL PASS
