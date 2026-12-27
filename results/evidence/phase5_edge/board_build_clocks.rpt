@@ -1,0 +1,59 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date         : Sun Dec 27 23:52:39 2026
+| Host         : LAPTOP-VM089JVN running 64-bit major release  (build 9200)
+| Command      : report_clocks -file D:/Shoumik/wt-phase5/board/out/phase5_edge/clocks.rpt
+| Design       : edge_phase5
+| Device       : 7a50t-ftg256
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Clock Report
+
+
+Attributes
+  P: Propagated
+  G: Generated
+  A: Auto-derived
+  R: Renamed
+  V: Virtual
+  I: Inverted
+  S: Pin phase-shifted with Latency mode
+
+Clock        Period(ns)  Waveform(ns)    Attributes  Sources
+sys_clk_pin  20.000      {0.000 10.000}  P           {clk}
+mmcm_100     10.000      {0.000 5.000}   P,G,A       {u_mmcm/CLKOUT0}
+mmcm_fb      20.000      {0.000 10.000}  P,G,A       {u_mmcm/CLKFBOUT}
+
+
+====================================================
+Generated Clocks
+====================================================
+
+Generated Clock     : mmcm_100
+Master Source       : u_mmcm/CLKIN1
+Master Clock        : sys_clk_pin
+Multiply By         : 2
+Generated Sources   : {u_mmcm/CLKOUT0}
+
+Generated Clock     : mmcm_fb
+Master Source       : u_mmcm/CLKIN1
+Master Clock        : sys_clk_pin
+Multiply By         : 1
+Generated Sources   : {u_mmcm/CLKFBOUT}
+
+
+
+====================================================
+User Uncertainty
+====================================================
+
+
+
+====================================================
+User Jitter
+====================================================
+
+

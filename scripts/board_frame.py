@@ -144,8 +144,8 @@ def main():
         print("ERROR: images must be in 0..%d" % (nimg - 1)); return 2
 
     import serial
-    print("board_frame.py: port %s %d 8N1 | pixels board/mem/sc_pix.mem | golden board/mem/scores.mem + expect.mem"
-          " | cycles exp %d/%d" % (a.port, a.baud, CYC_D, CYC_S))
+    print("board_frame.py: port %s %d 8N1 | pixels %s/sc_pix.mem | golden scores.mem + expect.mem there"
+          " | cycles exp %d/%d" % (a.port, a.baud, os.path.abspath(MEM), CYC_D, CYC_S))
     try:
         ser = serial.Serial(a.port, a.baud, bytesize=8, parity="N", stopbits=1, timeout=2)
     except serial.SerialException as e:

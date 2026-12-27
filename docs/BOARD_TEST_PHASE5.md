@@ -108,9 +108,9 @@ Start-Process msedge "file:///D:/Shoumik/wt-phase5/dashboard/index.html"
    - **Bit-exact (pass / fail):** the page says that the board's 40 scores match its own calculation, with 33984 / 26386 cycles.
      A single difference is a real FAIL.
    - **Recognised (not a pass / fail item):** was the class right? The network makes mistakes. In the accuracy study (Python, not a
-     board result) the 2:4 models of this kind got about 85% of 132 hand drawings right, digits and doodles weighted equally;
-     1 and 9 were the weakest digits (COMPUTED from Python results, mean of 3 seeds, 84.71%: `results/evidence/exp_accuracy/step4_real.md`
-     on branch `exp-accuracy`). A wrong class with matching scores is a network mistake, not a hardware fault.
+     board result) 2:4 models of this kind scored 84.71% on 132 hand drawings (digits and doodles weighted equally, mean of
+     3 seeds). On a second set, replayed strokes of other people, the digits 9, 1 and 7 were weak (Python model:
+     `results/evidence/exp_accuracy/step4_real.md` on branch `exp-accuracy`). A wrong class with matching scores is a network mistake, not a hardware fault.
 4. Close the page, or disconnect, before using `board_up.py` or `board_frame.py` again: it holds the port.
 
 ### 3e. Back to Phase 4 (after the test)

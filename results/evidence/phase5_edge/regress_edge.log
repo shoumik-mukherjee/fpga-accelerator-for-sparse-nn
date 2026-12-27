@@ -1,0 +1,6 @@
+Regression: 2 test(s), simulator=xsim, root=D:\Shoumik\wt-phase5, weights=board\mem_phase5
+----------------------------------------------------------------------------------------------------
+PASS  edge_board           42.0s  EDGE_RESULT: images=20 errs=0 dense_cycles=33984 s24_cycles=26386
+PASS  edge_board_uart      88.1s  EDGE_UART_RESULT: frames=20 runs=21 errs=0
+----------------------------------------------------------------------------------------------------
+SUMMARY: 2/2 passed, 0 skipped, 0 failed in 88s

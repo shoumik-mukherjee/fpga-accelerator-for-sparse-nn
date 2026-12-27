@@ -1,0 +1,161 @@
+
+$ D:/vivado/2026.1/Vivado\bin\xvlog.bat D:\Shoumik\wt-phase5\rtl_nn\accel24_top.v D:\Shoumik\wt-phase5\rtl_nn\accel24_top_ov.v D:\Shoumik\wt-phase5\rtl_nn\accel_ctrl.v D:\Shoumik\wt-phase5\rtl_nn\accel_ctrl_ov.v D:\Shoumik\wt-phase5\rtl_nn\accel_top.v D:\Shoumik\wt-phase5\rtl_nn\accel_top_ov.v D:\Shoumik\wt-phase5\rtl_nn\conv_runner.v D:\Shoumik\wt-phase5\rtl_nn\conv_runner_ov.v D:\Shoumik\wt-phase5\rtl_nn\fc_runner.v D:\Shoumik\wt-phase5\rtl_nn\patch_gen.v D:\Shoumik\wt-phase5\rtl_nn\pe_array.v D:\Shoumik\wt-phase5\rtl_nn\requant_pool.v D:\Shoumik\wt-phase5\rtl_nn\simple_dp_bram.v D:\Shoumik\wt-phase5\rtl_nn\sparse_mac.v D:\Shoumik\wt-phase5\rtl_nn\stagec_top.v D:\Shoumik\wt-phase5\rtl_nn\stagec_top_ov.v D:\Shoumik\wt-phase5\rtl_nn\stream_rd_24.v D:\Shoumik\wt-phase5\rtl_nn\stream_rd_24_ov.v D:\Shoumik\wt-phase5\rtl_nn\stream_rd_ctrl.v D:\Shoumik\wt-phase5\rtl_nn\stream_rd_ctrl_ov.v D:\Shoumik\wt-phase5\board\rtl\basys3_exp.v D:\Shoumik\wt-phase5\board\rtl\basys3_stagec.v D:\Shoumik\wt-phase5\board\rtl\basys3_top.v D:\Shoumik\wt-phase5\board\rtl\bin2bcd_seq.v D:\Shoumik\wt-phase5\board\rtl\edge_phase5.v D:\Shoumik\wt-phase5\board\rtl\seg7_mux.v D:\Shoumik\wt-phase5\board\rtl\uart_rx.v D:\Shoumik\wt-phase5\board\rtl\uart_tx.v D:\Shoumik\wt-phase5\board\tb\tb_edge_uart.v D:/vivado/2026.1/Vivado\data\verilog\src\glbl.v
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/accel24_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/accel24_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module accel24_top_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/accel_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/accel_ctrl_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_ctrl_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/accel_top.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/accel_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module accel_top_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/conv_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/conv_runner_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module conv_runner_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/fc_runner.v" into library work
+INFO: [VRFC 10-311] analyzing module fc_runner
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/patch_gen.v" into library work
+INFO: [VRFC 10-311] analyzing module patch_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/pe_array.v" into library work
+INFO: [VRFC 10-311] analyzing module pe_array
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/requant_pool.v" into library work
+INFO: [VRFC 10-311] analyzing module requant_pool
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/simple_dp_bram.v" into library work
+INFO: [VRFC 10-311] analyzing module simple_dp_bram
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/sparse_mac.v" into library work
+INFO: [VRFC 10-311] analyzing module sparse_mac
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/stagec_top.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/stagec_top_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module stagec_top_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/stream_rd_24.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/stream_rd_24_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_24_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/stream_rd_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/rtl_nn/stream_rd_ctrl_ov.v" into library work
+INFO: [VRFC 10-311] analyzing module stream_rd_ctrl_ov
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/board/rtl/basys3_exp.v" into library work
+INFO: [VRFC 10-311] analyzing module basys3_exp
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/board/rtl/basys3_stagec.v" into library work
+INFO: [VRFC 10-311] analyzing module basys3_stagec
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/board/rtl/basys3_top.v" into library work
+INFO: [VRFC 10-311] analyzing module basys3_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/board/rtl/bin2bcd_seq.v" into library work
+INFO: [VRFC 10-311] analyzing module bin2bcd_seq
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/board/rtl/edge_phase5.v" into library work
+INFO: [VRFC 10-311] analyzing module edge_phase5
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/board/rtl/seg7_mux.v" into library work
+INFO: [VRFC 10-311] analyzing module seg7_mux
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/board/rtl/uart_rx.v" into library work
+INFO: [VRFC 10-311] analyzing module uart_rx
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/board/rtl/uart_tx.v" into library work
+INFO: [VRFC 10-311] analyzing module uart_tx
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Shoumik/wt-phase5/board/tb/tb_edge_uart.v" into library work
+INFO: [VRFC 10-311] analyzing module tb_edge_uart
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/vivado/2026.1/data/verilog/src/glbl.v" into library work
+INFO: [VRFC 10-311] analyzing module glbl
+elab.opt:
+  -debug off
+  --timescale 1ns/1ps
+  tb_edge_uart
+  -s snap
+  glbl
+  -L unisims_ver
+  -L secureip
+
+$ D:/vivado/2026.1/Vivado\bin\xelab.bat -f elab.opt
+Vivado Simulator v2026.1
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/vivado/2026.1/Vivado/bin/unwrapped/win64.o/xelab.exe -f elab.opt 
+Multi-threading is on. Using 16 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module unisims_ver.MMCME2_ADV(CLKFBOUT_MULT_F=20.0,...
+Compiling module unisims_ver.MMCME2_BASE(CLKFBOUT_MULT_F=20.0...
+Compiling module unisims_ver.BUFG
+Compiling module unisims_ver.FDCE_default
+Compiling module work.simple_dp_bram(DATA_W=8)
+Compiling module work.simple_dp_bram(ADDR_W=11,DATA_W=...
+Compiling module work.simple_dp_bram(ADDR_W=9,DATA_W=8...
+Compiling module work.patch_gen
+Compiling module work.requant_pool
+Compiling module work.conv_runner_ov
+Compiling module work.fc_runner
+Compiling module work.accel_ctrl_ov(ADDR_W=11)
+Compiling module work.stream_rd_ctrl_ov(ADDR_W=11)
+Compiling module work.simple_dp_bram(ADDR_W=11)
+Compiling module work.sparse_mac(GATE_EN=0)
+Compiling module work.pe_array(GATE_EN=0)
+Compiling module work.accel_top_ov(ADDR_W=11,GATE_EN=0...
+Compiling module work.accel_ctrl_ov(ADDR_W=10,LAT=2)
+Compiling module work.stream_rd_24_ov(ADDR_W=10)
+Compiling module work.simple_dp_bram
+Compiling module work.simple_dp_bram(DATA_W=16)
+Compiling module work.accel24_top_ov(ADDR_W=10,GATE_EN...
+Compiling module work.stagec_top_ov_default
+Compiling module work.uart_rx(CLKS_PER_BIT=8)
+Compiling module work.uart_tx(CLKS_PER_BIT=8)
+Compiling module work.bin2bcd_seq
+Compiling module work.seg7_mux(REFRESH_BITS=3)
+Compiling module work.edge_phase5(DEB_BITS=3,REFRESH_B...
+Compiling module work.tb_edge_uart
+Compiling module work.glbl
+Built simulation snapshot snap
+
+$ D:/vivado/2026.1/Vivado\bin\xsim.bat snap -tclbatch run.tcl -onerror quit -onfinish quit
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sun Dec 27 23:49:31 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -autoloadwcfg -tclbatch {run.tcl} -onfinish quit -onerror quit
+Time resolution is 1 ps
+source run.tcl
+## run all
+ping OK: board id GK v4, 20 classes
+broken-off frame dropped OK
+ping OK: board id GK v4, 20 classes
+UART img 0 -> dense  0 (33984 cyc) | 2:4  0 (26386 cyc) | expected 0/0
+UART img1  -> dense  1 (33984 cyc) | 2:4  1 (26386 cyc) | expected 1/1
+UART img2  -> dense  2 (33984 cyc) | 2:4  2 (26386 cyc) | expected 2/2
+UART img3  -> dense  3 (33984 cyc) | 2:4  3 (26386 cyc) | expected 3/3
+UART img4  -> dense  4 (33984 cyc) | 2:4  4 (26386 cyc) | expected 4/4
+UART img5  -> dense  5 (33984 cyc) | 2:4  5 (26386 cyc) | expected 5/5
+UART img6  -> dense  6 (33984 cyc) | 2:4  6 (26386 cyc) | expected 6/6
+UART img7  -> dense  7 (33984 cyc) | 2:4  7 (26386 cyc) | expected 7/7
+UART img8  -> dense  8 (33984 cyc) | 2:4  8 (26386 cyc) | expected 8/8
+UART img9  -> dense  9 (33984 cyc) | 2:4  9 (26386 cyc) | expected 9/9
+UART img10 -> dense 10 (33984 cyc) | 2:4 10 (26386 cyc) | expected 10/10
+UART img11 -> dense 11 (33984 cyc) | 2:4 11 (26386 cyc) | expected 11/11
+UART img12 -> dense 12 (33984 cyc) | 2:4 12 (26386 cyc) | expected 12/12
+UART img13 -> dense 13 (33984 cyc) | 2:4 13 (26386 cyc) | expected 13/13
+UART img14 -> dense 14 (33984 cyc) | 2:4 14 (26386 cyc) | expected 14/14
+UART img15 -> dense 15 (33984 cyc) | 2:4 15 (26386 cyc) | expected 15/15
+UART img16 -> dense 16 (33984 cyc) | 2:4 16 (26386 cyc) | expected 16/16
+UART img17 -> dense 17 (33984 cyc) | 2:4 17 (26386 cyc) | expected 17/17
+UART img18 -> dense 18 (33984 cyc) | 2:4 18 (26386 cyc) | expected 18/18
+UART img19 -> dense 19 (33984 cyc) | 2:4 19 (26386 cyc) | expected 19/19
+bad checksum rejected OK (status 01, no run)
+Stage B frame answered unsupported OK (status 02, no run)
+button path after UART runs: dense 13, 2:4 13
+EDGE_UART_RESULT: frames=20 runs=21 errs=0
+$finish called at time : 24582170 ns : File "D:/Shoumik/wt-phase5/board/tb/tb_edge_uart.v" Line 187
+exit 0
+INFO: xsimkernel Simulation Memory Usage: 20892 KB (Peak: 20892 KB), Simulation CPU Usage: 75968 ms
+INFO: [Common 17-206] Exiting xsim at Sun Dec 27 23:50:51 2026...

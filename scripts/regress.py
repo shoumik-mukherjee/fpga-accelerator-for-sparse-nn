@@ -90,12 +90,17 @@ class Xsim:
                 sys.exit(f"ERROR: cannot find {t}. Set XILINX_VIVADO or pass --vivado <Vivado install dir>.")
             self.tool[t] = path
 
-    def run(self, wd, srcs, top, generics, runtime_ns, log, timeout):
+    def run(self, wd, srcs, top, generics, runtime_ns, log, timeout, unisims=False):
+        if unisims:                           # Xilinx primitives (MMCM, BUFG, FDCE): library models + glbl
+            vivado = os.path.dirname(os.path.dirname(self.tool["xvlog"]))
+            srcs = srcs + [os.path.join(vivado, "data", "verilog", "src", "glbl.v")]
         rc = sh([self.tool["xvlog"]] + srcs, wd, log, timeout)
         if rc:
             return rc, "compile (xvlog)"
         # Options go in a file: Windows .bat wrappers split "NAME=VALUE" at the '='.
         opts = ["-debug off", "--timescale 1ns/1ps", top, "-s snap"]
+        if unisims:
+            opts += ["glbl", "-L unisims_ver", "-L secureip"]
         opts += ['-generic_top "%s=%s"' % (k, v) for k, v in generics.items()]
         with open(os.path.join(wd, "elab.opt"), "w") as f:
             f.write("\n".join(opts) + "\n")
@@ -240,6 +245,11 @@ def tests(quick):
                   ok=r"BOARDC_RESULT: images=20 errs=0 ", bad=r"ERROR"))
     T.append(dict(name="board_exp_uart", srcs=None, board=True, top="tb_board_exp_uart", gens={}, rt=0,
                   ok=r"UARTC_RESULT: frames=20 runs=21 errs=0", bad=r"ERROR"))
+    # EDGE Artix 7 board top (edge_phase5) from the 50 MHz clock, with the real MMCM model: xsim only
+    T.append(dict(name="edge_board", srcs=None, board=True, edge=True, top="tb_edge", gens={}, rt=0,
+                  ok=r"EDGE_RESULT: images=20 errs=0 dense_cycles=33984 s24_cycles=26386", bad=r"ERROR|Error: \[Unisim"))
+    T.append(dict(name="edge_board_uart", srcs=None, board=True, edge=True, top="tb_edge_uart", gens={}, rt=0,
+                  ok=r"EDGE_UART_RESULT: frames=20 runs=21 errs=0\b", bad=r"ERROR|Error: \[Unisim"))
     # Phase-4 benchmark scoreboard (GATED default changed per variant), 20 % duty
     for label, gated, hold in [("bench_base", 0, 0), ("bench_base_hold", 0, 1), ("bench_gated", 1, 0)]:
         T.append(dict(name=label, srcs=None, bench_gated=gated, top="tb_top",
@@ -278,14 +288,18 @@ def run_test(t, sim, py, log_root, timeout):
         top_src = os.path.join(ROOT, "rtl_nn", "accel24_top.v")
         srcs = [p for p in NN_RTL if p != top_src] + [variant_copy(top_src, wd, {"GATE_EN": t["nn24_gate"], "ADDR_W": 9}),
                                                       os.path.join(ROOT, "tb", "tb_nn24.v")]
+    if t.get("edge") and sim.name != "xsim":
+        return None, "SKIP: needs the Vivado unisims library (xsim only)", log
     if t.get("board"):
         mems = sorted(glob.glob(os.path.join(MEM, "*.mem")))
         if not mems:
             return False, "board/mem/*.mem missing: run python/cnn_24.py --board (torch venv)", log
         for m in mems:
             shutil.copy(m, wd)
-        srcs = NN_RTL + sorted(glob.glob(os.path.join(ROOT, "board", "rtl", "*.v"))) + \
-               [os.path.join(ROOT, "board", "tb", t["top"] + ".v")]
+        brd = sorted(glob.glob(os.path.join(ROOT, "board", "rtl", "*.v")))
+        if not t.get("edge"):                 # the EDGE top instantiates Xilinx primitives: only its own tests compile it
+            brd = [p for p in brd if not os.path.basename(p).startswith("edge_")]
+        srcs = NN_RTL + brd + [os.path.join(ROOT, "board", "tb", t["top"] + ".v")]
     if t.get("stagec") == "top":
         gold = os.path.join(GOLD, "board")
         mem = MEM
@@ -368,7 +382,7 @@ def run_test(t, sim, py, log_root, timeout):
     for s in srcs:
         if not os.path.exists(s):
             return False, f"missing source {os.path.relpath(s, ROOT)}", log
-    rc, stage = sim.run(wd, srcs, t["top"], t["gens"], t["rt"], log, timeout)
+    rc, stage = sim.run(wd, srcs, t["top"], t["gens"], t["rt"], log, timeout, **({"unisims": True} if t.get("edge") else {}))
     out = read(log)
     if rc:
         return False, f"{stage} failed (rc={rc})", log
@@ -382,7 +396,7 @@ def run_test(t, sim, py, log_root, timeout):
         it = re.search(r"idle_toggles=(\d+)", out)
         if not it or int(it.group(1)) != 0:
             return False, "gated output toggled while idle", log
-    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*|STAGEC_\w+_RESULT:.*|RQP_RESULT:.*|PG_RESULT:.*|CR_RESULT:.*|TOP_RESULT:.*|CORE_OV_RESULT:.*|BOARDC_RESULT:.*|UARTC_RESULT:.*)", out).group(0).strip()
+    summary = re.search(r"(PASS:.*|DEMO_RESULT:.*|NN_RESULT:.*|TB_RESULT:.*|BOARD_RESULT:.*|UART_RESULT:.*|STAGEC_\w+_RESULT:.*|RQP_RESULT:.*|PG_RESULT:.*|CR_RESULT:.*|TOP_RESULT:.*|CORE_OV_RESULT:.*|BOARDC_RESULT:.*|UARTC_RESULT:.*|EDGE_RESULT:.*|EDGE_UART_RESULT:.*)", out).group(0).strip()
     return True, summary[:110], log
 
 # --------------------------------------------------------------------------
